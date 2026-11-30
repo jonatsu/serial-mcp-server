@@ -20,16 +20,15 @@ below, which says what is wrong and why it matters; remove a line when its entry
 
 01. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
 02. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
-03. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
-04. [Mirror links replace existing files](#mirror-links-replace-existing-files)
-05. [Trace file failure at start](#trace-file-failure-at-start)
-06. [Review the script support](#review-the-script-support)
-07. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-08. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-09. [Demo device end-to-end check](#demo-device-end-to-end-check)
-10. [Limits scattered across modules](#limits-scattered-across-modules)
-11. [Generate the tools reference](#generate-the-tools-reference)
-12. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
+03. [Mirror links replace existing files](#mirror-links-replace-existing-files)
+04. [Trace file failure at start](#trace-file-failure-at-start)
+05. [Review the script support](#review-the-script-support)
+06. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+07. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+08. [Demo device end-to-end check](#demo-device-end-to-end-check)
+09. [Limits scattered across modules](#limits-scattered-across-modules)
+10. [Generate the tools reference](#generate-the-tools-reference)
+11. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
 
 ## Defects
 
@@ -78,13 +77,6 @@ unexpectedly, so file-send events do not underreport completed work.
 `serial.plugin.load` resolves a relative `path` against the server's working directory, not the data directory, so\
 `.serial_mcp/plugins/name.py` works only when the client starts the server in the project root. Resolving relative\
 paths against the plugins directory would make the obvious call work everywhere.
-
-### Newline reported as a Python repr
-
-Every report of a connection's settings gives `newline` as `repr()` output (`conn_config` in `port/stack.py`): the\
-results of `serial.open` and `serial.configure`, script results, and the port log's open events. The agent therefore\
-reads `'\r\n'` with its quotes instead of the string itself. Fixing it changes result fields, which the versioning\
-rules in CONTRIBUTING treat as part of the public interface.
 
 ## Security and Operations
 

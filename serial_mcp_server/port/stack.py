@@ -52,7 +52,7 @@ def conn_config(conn: SerialConnection) -> dict[str, Any]:
         "chunk_size": pacing.chunk_size,
         "chunk_delay_ms": pacing.chunk_delay_ms,
         "encoding": conn.encoding,
-        "newline": repr(conn.newline),
+        "newline": conn.newline,
     }
 
 

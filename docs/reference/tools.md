@@ -192,7 +192,7 @@ Returns:
     "chunk_size": 0,
     "chunk_delay_ms": 0,
     "encoding": "utf-8",
-    "newline": "'\\r\\n'"
+    "newline": "\r\n"
   },
   "mirror": {
     "pty_path": "/dev/pts/3",

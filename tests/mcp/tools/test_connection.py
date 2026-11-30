@@ -555,7 +555,7 @@ class TestConfigure:
         status = await handle_connection_status(state, {"connection_id": "s1"})
 
         assert status["config"]["encoding"] == "latin-1"
-        assert status["config"]["newline"] == repr("\r")
+        assert status["config"]["newline"] == "\r"  # the string itself, as the agent passed it
         assert (status["config"]["chunk_size"], status["config"]["chunk_delay_ms"]) == (3, 7)
 
     @pytest.mark.parametrize(

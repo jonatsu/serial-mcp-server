@@ -8,6 +8,10 @@
   `io_error` while another program holds the lock. Before, the port opened shared, so a terminal program on the same\
   device could take bytes the agent was waiting for. Share the port with a person through the mirror. If another\
   program must open the port alongside the server, pass `exclusive: false`.
+- **Breaking:** a connection's `newline` setting is reported as the string itself, such as `"\r\n"` in JSON. That\
+  applies to the results of `serial.open`, `serial.configure`, and `serial.connection_status`, to script results, and\
+  to the port log's open events. Before, it was a quoted Python literal such as `"'\\r\\n'"`. A reader that strips the\
+  quotes or evaluates the old form must now take the value as it is.
 
 ### Fixed
 
