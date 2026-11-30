@@ -90,7 +90,7 @@ interface. Releases are published on GitHub only; install from this repository.
   `text` (received bytes unchanged, with optional `grabserial`-style timestamps), `jsonl` (both directions plus control\
   events), `lines` (one entry per line, with partial prompts flagged), and `raw` (received bytes, byte-exact) files\
   under `SERIAL_MCP_LOG_DIR` (default `.serial_mcp/logs/`). Off by default; files are mode `0600`. See\
-  [docs/tools.md](docs/tools.md#serialopen).
+  [docs/reference/tools.md](docs/reference/tools.md#serialopen).
 - `serial.log.start`, `serial.log.stop`, `serial.log.status`, and `serial.log.mark` start, stop, inspect, and annotate\
   the port log of an open connection. `serial.connection_status` now reports `dropped_bytes`, the received bytes the\
   read buffer discarded because nothing read them, and each drop is recorded as a `buffer_drop` event in the port log.
@@ -108,15 +108,16 @@ interface. Releases are published on GitHub only; install from this repository.
   `serial.script.cancel`, `serial.script.list`, and `serial.script.template`. Script files must stay inside\
   `SERIAL_MCP_SCRIPTS_DIR` (default `.serial_mcp/scripts/`), and inline source is limited to 256 KiB. A running script\
   owns its connection's writes and control lines. The tool-call trace strips the `source` and `vars` arguments, as it\
-  strips write `data`, from every tool, plugin tools included. See [docs/scripts.md](docs/scripts.md).
+  strips write `data`, from every tool, plugin tools included. See\
+  [docs/reference/scripts.md](docs/reference/scripts.md).
 - `SERIAL_MCP_SCRIPT_MAX_SECONDS` (default `3600`) caps each script run. Each pattern search is limited to two seconds\
   unless `SERIAL_MCP_SCRIPT_PATTERN_SECONDS` sets another, so a pattern that backtracks without end ends the run\
   `errored` with the reason `regex_timeout` instead of freezing the server.
 - `serial_mcp_script` runs one serial script on a port with no agent and no MCP server, and reports the outcome through\
   its exit status (`0` passed, `1` failed, `2` error or unusable input, `130` interrupted) and a result file. See\
-  [Running from the command line](docs/scripts.md#running-from-the-command-line).
-- [docs/plugins.md](docs/plugins.md) explains plugins, and [docs/configuration.md](docs/configuration.md) lists every\
-  variable and the data directory.
+  [Running from the command line](docs/reference/scripts.md#running-from-the-command-line).
+- [docs/how-to/use-plugins.md](docs/how-to/use-plugins.md) explains plugins, and\
+  [docs/reference/configuration.md](docs/reference/configuration.md) lists every variable and the data directory.
 
 ### Changed
 
@@ -139,7 +140,7 @@ interface. Releases are published on GitHub only; install from this repository.
   for an unknown name (it now accepts `DEBUG`, `INFO`, `WARNING`, `ERROR`, and `CRITICAL`), and\
   `SERIAL_MCP_SCRIPT_MAX_SECONDS` and the log variables failed each call that used them. `serial_mcp_script` also stops\
   on an invalid variable that only the server uses, such as `SERIAL_MCP_MIRROR`. See the\
-  [environment variables](docs/configuration.md#environment-variables).
+  [environment variables](docs/reference/configuration.md#environment-variables).
 - Every boolean variable accepts `1`, `true`, `yes`, `on`, `0`, `false`, `no`, and `off` in any case.\
   `SERIAL_MCP_TRACE=off` now disables tracing; before, only `0`, `false`, and `no` did.
 - Every tool description now opens with when to use the tool, and every property has a description. `serial.configure`,\

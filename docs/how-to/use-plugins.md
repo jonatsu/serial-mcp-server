@@ -5,8 +5,8 @@ write, read. A plugin turns a device's protocol into named operations, such as `
 the agent calls one tool instead of composing writes and reads, and gets parsed results back. The agent sees plugin\
 tools exactly like the built-in ones, in the same tool list.
 
-Plugins are optional. Without them the agent still reaches every device through the built-in tools, and a\
-[protocol spec](concepts.md#protocol-specs--teaching-the-agent-about-your-device) is often enough to teach it a\
+Plugins are optional. Without them the agent still reaches every device through the built-in tools, and a [protocol\
+spec](../explanation/concepts.md#protocol-specs--teaching-the-agent-about-your-device) is often enough to teach it a\
 protocol. Write a plugin when the same operations come up again and again, when a reply needs parsing, or when a\
 multi-step exchange should always run the same way.
 
@@ -56,7 +56,7 @@ cp examples/demo-device/demo_device_plugin.py .serial_mcp/plugins/
 ```
 
 Then start the server with `SERIAL_MCP_PLUGINS=all` and ask the agent to open the demo device; see\
-[the demo device](../examples/demo-device/README.md).
+[the demo device](../../examples/demo-device/README.md).
 
 ## Writing a plugin
 

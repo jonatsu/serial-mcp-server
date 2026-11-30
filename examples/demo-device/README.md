@@ -65,8 +65,8 @@ that project and register the copy.
 See [demo_device_plugin.py](demo_device_plugin.py). Plugins are off by default. Start the server with\
 `SERIAL_MCP_PLUGINS=all` or `SERIAL_MCP_PLUGINS=demo_device_plugin`, the plugin's file name without `.py`. The plugin\
 file must lie inside the plugins directory, `.serial_mcp/plugins/` under the data root, which `SERIAL_MCP_SPEC_ROOT`\
-moves. See [Enabling plugins](../../docs/plugins.md#enabling-plugins) and\
-[Installing a plugin](../../docs/plugins.md#installing-a-plugin) for the rules. Copy the file there and load it:
+moves. See [Enabling plugins](../../docs/how-to/use-plugins.md#enabling-plugins) and [Installing a\
+plugin](../../docs/how-to/use-plugins.md#installing-a-plugin) for the rules. Copy the file there and load it:
 
 ```
 serial.plugin.load  →  { "path": ".serial_mcp/plugins/demo_device_plugin.py" }

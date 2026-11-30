@@ -25,10 +25,10 @@ Each kind of text has one home, so a reader knows where to look and a fact is wr
 | -- | -- |
 | `README.md` | What the server is, installation, client setup, and a map of the documents. |
 | `docs/goals.md` | The project's purpose, ranked goals, constraints, and scope. |
-| `docs/concepts.md` | How the parts work and fit together, for a user deciding how to use them. |
-| `docs/configuration.md` | Every `SERIAL_MCP_*` variable and the data directory. |
-| `docs/tools.md`, `docs/scripts.md` | Reference: each tool's arguments and results, and the script language. |
-| `docs/plugins.md` | Plugins, for the people who enable and write them. |
+| `docs/explanation/concepts.md` | How the parts work and fit together, for a user deciding how to use them. |
+| `docs/reference/configuration.md` | Every `SERIAL_MCP_*` variable and the data directory. |
+| `docs/reference/tools.md`, `docs/reference/scripts.md` | Reference: each tool's arguments and results, and the script language. |
+| `docs/how-to/use-plugins.md` | Plugins, for the people who enable and write them. |
 | `docs/roadmap.md` | Known work that no plan covers yet. |
 | `CHANGELOG.md` | User-visible changes per release. |
 | `CONTRIBUTING.md` | Development: setup, code layout, conventions, tests, and releases. |
@@ -168,7 +168,7 @@ asyncio backend.
 variable once at start into a frozen `Settings`, and an invalid value stops the start with a message that names every\
 invalid variable. Handlers read `state.settings`; other code takes the values it needs as parameters. To add a\
 variable, add a field to `Settings` with its default and validation, document it in the variable table of\
-`docs/configuration.md`, and pass the value to the code that uses it. A test fails if any other module reads\
+`docs/reference/configuration.md`, and pass the value to the code that uses it. A test fails if any other module reads\
 `os.environ`. In tests, build settings with `config.load({...})`, or change one value of a test's state with\
 `tests.helpers.reconfigure`, instead of setting environment variables.
 

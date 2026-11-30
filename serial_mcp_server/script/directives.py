@@ -1,7 +1,7 @@
 """The directive table: each ``@name`` line's syntax, summary, and parser.
 
 ``DIRECTIVES`` is the one list of directives. The parser dispatches on it, the reference in
-``docs/scripts.md`` is checked against it, and ``serial.script.template`` returns it.
+``docs/reference/scripts.md`` is checked against it, and ``serial.script.template`` returns it.
 """
 
 from __future__ import annotations

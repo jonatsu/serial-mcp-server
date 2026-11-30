@@ -2,7 +2,7 @@
 
 The server and the `serial_mcp_script` command take their settings from `SERIAL_MCP_*` environment variables. Set them\
 where the MCP client starts the server: `claude mcp add -e NAME=value`, or the `env` block of the client's MCP\
-configuration (see [the README](../README.md#set-up-other-mcp-clients)). Every variable is optional.
+configuration (see [the README](../../README.md#set-up-other-mcp-clients)). Every variable is optional.
 
 ## Environment variables
 

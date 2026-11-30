@@ -98,8 +98,8 @@ They capture what was discovered, tested, and verified through real device inter
 ## Plugins — giving the agent shortcut tools
 
 Plugins add device-specific tools to the server. Instead of the agent manually composing write/read sequences, a plugin\
-provides high-level operations like `gps.get_position` or `sensor.read_temp`. [Plugins](plugins.md) covers enabling,\
-installing, and writing them; this section explains how they fit with the rest.
+provides high-level operations like `gps.get_position` or `sensor.read_temp`. [Plugins](../how-to/use-plugins.md)\
+covers enabling, installing, and writing them; this section explains how they fit with the rest.
 
 ```
 .serial_mcp/
@@ -309,7 +309,7 @@ flowchart LR
 ```
 
 The output matcher feeds the runner's `@expect`, prompt, and failure-pattern checks. See\
-[Serial Script Reference](scripts.md) for the language behavior.
+[Serial Script Reference](../reference/scripts.md) for the language behavior.
 
 Each pattern search has a time limit, two seconds by default, and releases the interpreter lock while it runs. A\
 pattern that backtracks without end therefore ends its run instead of freezing the server.

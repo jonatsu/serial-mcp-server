@@ -29,7 +29,7 @@ warnings alone unless you are already changing that code.
 - Async code uses AnyIO, never `asyncio` directly; choose the cancellation behavior of every blocking call as\
   CONTRIBUTING's "Blocking calls and cancellation" describes.
 - Only `serial_mcp_server/config.py` reads the environment. A new `SERIAL_MCP_*` variable needs a row in\
-  `docs/configuration.md`; a test fails without it.
+  `docs/reference/configuration.md`; a test fails without it.
 - Imports follow the package layers in `pyproject.toml`; `lint-imports` fails on a violation.
 - When a tool's behavior changes, change its description and property descriptions in the same commit, written for\
   agents: lead with when to use the tool.

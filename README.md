@@ -159,11 +159,11 @@ You can start with raw serial tools, then move up the stack as your device proto
 
 | Document | What it covers |
 | -- | -- |
-| [Concepts](docs/concepts.md) | How the agent works with devices: the security model, specs, plugins, the PTY mirror, the port log, and scripts. |
-| [Configuration](docs/configuration.md) | Every `SERIAL_MCP_*` variable, and the data directory. |
-| [Tools](docs/tools.md) | Every MCP tool, with its arguments and results. |
-| [Scripts](docs/scripts.md) | The serial script language and the `serial_mcp_script` command. |
-| [Plugins](docs/plugins.md) | What plugins are, enabling and installing them, and writing one. |
+| [Concepts](docs/explanation/concepts.md) | How the agent works with devices: the security model, specs, plugins, the PTY mirror, the port log, and scripts. |
+| [Configuration](docs/reference/configuration.md) | Every `SERIAL_MCP_*` variable, and the data directory. |
+| [Tools](docs/reference/tools.md) | Every MCP tool, with its arguments and results. |
+| [Scripts](docs/reference/scripts.md) | The serial script language and the `serial_mcp_script` command. |
+| [Plugins](docs/how-to/use-plugins.md) | What plugins are, enabling and installing them, and writing one. |
 | [Roadmap](docs/roadmap.md) | Known work that is not done yet. |
 | [CHANGELOG](CHANGELOG.md) | What changed in each release. |
 | [Contributing](CONTRIBUTING.md) | Development setup, code layout, conventions, and releases. |
@@ -247,7 +247,7 @@ Cursor shows a warning for tool names that contain dots, such as `serial.open`, 
 The server reads `SERIAL_MCP_*` environment variables once, when it starts; the examples above set them with `-e` or\
 `env`. The common ones are `SERIAL_MCP_PLUGINS` to enable plugins, `SERIAL_MCP_MIRROR` for the PTY mirror,\
 `SERIAL_MCP_LOG` to record every connection, and `SERIAL_MCP_TOOL_SEPARATOR` for clients that reject dots in tool\
-names. [Configuration](docs/configuration.md) lists every variable and its default.
+names. [Configuration](docs/reference/configuration.md) lists every variable and its default.
 
 ---
 
@@ -263,7 +263,7 @@ names. [Configuration](docs/configuration.md) lists every variable and its defau
 | **Tracing** | `serial.trace.status`, `serial.trace.tail` |
 | **Plugins** | `serial.plugin.template`, `serial.plugin.list`, `serial.plugin.reload`, `serial.plugin.load` |
 
-See the [serial script reference](docs/scripts.md) for script syntax and examples.
+See the [serial script reference](docs/reference/scripts.md) for script syntax and examples.
 
 ### Run a script without an agent
 
@@ -276,7 +276,8 @@ serial_mcp_script tests/uboot-smoke.serial --port /dev/ttyUSB0 --baud 115200 \
 ```
 
 The exit status is `0` when the script passed, `1` when it failed, `2` for an error or unusable input, and `130` when\
-interrupted. See [Running from the command line](docs/scripts.md#running-from-the-command-line) for every option.
+interrupted. See [Running from the command line](docs/reference/scripts.md#running-from-the-command-line) for every\
+option.
 
 ---
 
@@ -299,7 +300,7 @@ sessions. You can also write specs by hand.
 Plugins add device-specific shortcut tools to the server. Instead of the agent composing raw read/write sequences, a\
 plugin provides high-level operations like `mydevice.read_temp` or `ota.upload_firmware`. They are Python modules in\
 `.serial_mcp/plugins/`, off until `SERIAL_MCP_PLUGINS` enables them, and the agent can draft new ones for you to\
-review. [Plugins](docs/plugins.md) covers enabling, installing, and writing them.
+review. [Plugins](docs/how-to/use-plugins.md) covers enabling, installing, and writing them.
 
 ---
 
@@ -307,7 +308,7 @@ review. [Plugins](docs/plugins.md) covers enabling, installing, and writing them
 
 Every tool call is traced to `.serial_mcp/traces/trace.jsonl` and an in-memory ring buffer of the last 2000 events.\
 Tracing is on by default; `SERIAL_MCP_TRACE=0` turns it off. The agent reads recent events with `serial.trace.tail`;\
-see [Tracing](docs/tools.md#tracing) for the event format.
+see [Tracing](docs/reference/tools.md#tracing) for the event format.
 
 ---
 
@@ -337,7 +338,7 @@ screen /tmp/serial-mcp0 115200
 | `rw` | External tools can both see data and write to the device. |
 
 **Platform:** macOS and Linux only. On Windows, setting `SERIAL_MCP_MIRROR` to `ro`/`rw` logs a warning and is silently\
-ignored. [Concepts](docs/concepts.md#pty-mirror--virtual-clone-ports) explains how the mirror works.
+ignored. [Concepts](docs/explanation/concepts.md#pty-mirror--virtual-clone-ports) explains how the mirror works.
 
 ---
 

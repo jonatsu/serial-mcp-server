@@ -177,7 +177,7 @@ Returns:
 The `mirror` field is only present when `SERIAL_MCP_MIRROR` is set to `ro` or `rw`. It also includes `state`\
 (`active`, `failed`, or `closed`), `failure_reason` (null while healthy), `pending_bytes`, and `undelivered_bytes`.\
 A failed mirror retains its historical path and link in metadata; neither is attachable. See\
-[mirror delivery and recovery](concepts.md#architecture) for limits and counter meanings.
+[mirror delivery and recovery](../explanation/concepts.md#architecture) for limits and counter meanings.
 
 ### serial.close
 
@@ -804,8 +804,8 @@ Returns `{ "ok": true, "events": [{ "ts": "...", "event": "tool_call_start", "to
 ## Plugins
 
 Tools for managing user plugins. Plugins live in `.serial_mcp/plugins/` and add device-specific tools without modifying\
-the core server; they load only when `SERIAL_MCP_PLUGINS` enables them. [Plugins](plugins.md) explains enabling,\
-installing, and writing them.
+the core server; they load only when `SERIAL_MCP_PLUGINS` enables them. [Plugins](../how-to/use-plugins.md) explains\
+enabling, installing, and writing them.
 
 ### serial.plugin.template
 
