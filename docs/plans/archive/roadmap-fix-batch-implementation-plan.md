@@ -1,26 +1,29 @@
 # Roadmap fix batch implementation plan
 
-Status: in progress on branch `fix/roadmap-fix-batch`, from `main` at `41f76f8`.
+Status: implemented, 30 November 2026. All five units and the final gate are done; the\
+[Execution record](#execution-record) holds the results. Basis: `main` at `41f76f8`.
 
 ## Outcome and design basis
 
-Fix the small defects at the top of the [roadmap's fix list](../roadmap.md#fix-list-after-the-documentation-overhaul)\
-whose correct behavior the code and the documentation already settle, so each lands as a patch-level fix with no\
-public-interface break. The basis is the current implementation and the corrected references in `docs/reference/`,\
-which state the intended behavior; no separate design is needed, because no unit changes an interface. The work serves\
-the reliable-access goal and the untrusted-agent constraint in [the project goals](../goals.md).
+Fix the small defects at the top of the [roadmap's fix\
+list](../../roadmap.md#fix-list-after-the-documentation-overhaul) whose correct behavior the code and the documentation\
+already settle, so each lands as a patch-level fix with no public-interface break. The basis is the current\
+implementation and the corrected references in `docs/reference/`, which state the intended behavior; no separate design\
+is needed, because no unit changes an interface. The work serves the reliable-access goal and the untrusted-agent\
+constraint in [the project goals](../../goals.md).
 
 Four fix-list items are not in this plan, because each needs a decision or evidence first:
 
-- [Ports open shared by default](../roadmap.md#ports-open-shared-by-default) and [Newline reported as a Python\
-  repr](../roadmap.md#newline-reported-as-a-python-repr) change public results, so they need the user's decision and a\
-  minor release.
+- [Ports open shared by default](../../roadmap.md#ports-open-shared-by-default) and [Newline reported as a Python\
+  repr](../../roadmap.md#newline-reported-as-a-python-repr) change public results, so they need the user's decision and\
+  a minor release.
 - [Plugin load paths resolve against the working\
-  directory](../roadmap.md#plugin-load-paths-resolve-against-the-working-directory) needs a decision on what a relative\
-  path is relative to, because the documented `.serial_mcp/plugins/name.py` form must keep working or be replaced.
+  directory](../../roadmap.md#plugin-load-paths-resolve-against-the-working-directory) needs a decision on what a\
+  relative path is relative to, because the documented `.serial_mcp/plugins/name.py` form must keep working or be\
+  replaced.
 - [Long command lines overwrite the mirrored\
-  terminal](../roadmap.md#long-command-lines-overwrite-the-mirrored-terminal) has no confirmed cause; it waits for the\
-  evidence its investigation lists.
+  terminal](../../roadmap.md#long-command-lines-overwrite-the-mirrored-terminal) has no confirmed cause; it waits for\
+  the evidence its investigation lists.
 
 The units are independent of one another and touch disjoint code, so they can land in any order. Each is one commit\
 with its test, its documentation change, and its CHANGELOG entry under `## Unreleased`.
@@ -102,9 +105,9 @@ Verification: a test calls an unknown tool and finds both events in the trace wi
 
 | Unit | Commit | Evidence | Notes |
 | -- | -- | -- | -- |
-| 1 |  |  |  |
-| 2 |  |  |  |
-| 3 |  |  |  |
-| 4 |  |  |  |
-| 5 |  |  |  |
-| Final gate |  |  |  |
+| 1 | `2b48027`, `c734886` | `TestConnectionLimit` (no port opened past the limit; two concurrent opens at the limit open one port), red before the fix; `test_an_open_past_the_connection_limit_returns_limit_reached` through the server | The test through the server came from the conformance review. |
+| 2 | `29a66cd` | `test_walk_up_git_file_of_a_worktree`, red before the fix |  |
+| 3 | `a9f30af`, `c734886` | `TestWireTime` frame-bit cases; `send_file` and paced `serial.write` rejected at 8E2 under a cap that 8N1 fits, both red before the fix; `just integration` passed | pyserial on POSIX sends 2 stop bits for `stopbits=1.5` with 6 to 8 data bits, so the estimate runs 0.5 bit a byte short there. It is a cap estimate, so this was left as is. |
+| 4 | `02a6d47`, `c734886` | `test_reload_with_plugins_disabled_reports_the_policy`, red before the fix | The error-code table and the plugin policy table now name reload too. |
+| 5 | `c140722` | `test_unknown_tool_call_ends_its_trace`, red before the fix |  |
+| Final gate | `c734886` | `just check` clean at 117 warnings; 922 tests passed; `just integration` passed on `2b48027` (the later commit changes only tests and docs); the code review found no defect; the conformance review's two documentation lines and two missing tests were fixed in `c734886`; lychee clean | Merged into `main` by fast-forward. |
