@@ -1,8 +1,9 @@
 # Demo Device
 
-A simulated serial device for testing the Serial MCP server. Same protocol, two ways to run it:
+A simulated serial device for trying out and testing the Serial MCP server. [Getting\
+started](../../docs/getting-started.md) walks through a whole session with it. Same protocol, two ways to run it:
 
-- **`pty_server.py`** — virtual serial port using a PTY pair. Local testing on macOS/Linux, no hardware needed, pure\
+- **`pty_server.py`** — virtual serial port using a PTY pair. Local testing on Linux, no hardware needed, pure\
   stdlib.
 - **`uart_server.py`** — real UART port. Designed for Raspberry Pi but works with any serial port. Requires pyserial.
 
@@ -16,8 +17,8 @@ Output:
 
 ```
 DemoDevice pty ready.
-Connect to: /dev/ttys004
-  screen /dev/ttys004 115200
+Connect to: /dev/pts/10
+  screen /dev/pts/10 115200
   or point the Serial MCP server at this path.
 ```
 
@@ -40,7 +41,7 @@ Connect from your dev machine using the USB-to-serial adapter port (e.g. `/dev/t
 ## Test with the Serial MCP server
 
 ```
-serial.open  →  { "port": "/dev/ttys004" }
+serial.open  →  { "port": "/dev/pts/10" }
 serial.write →  { "connection_id": "...", "data": "ping", "append_newline": true }
 serial.readline → { "connection_id": "..." }
 ```
@@ -71,3 +72,6 @@ plugin](../../docs/how-to/use-plugins.md#installing-a-plugin) for the rules. Cop
 ```
 serial.plugin.load  →  { "path": ".serial_mcp/plugins/demo_device_plugin.py" }
 ```
+
+A relative `path` resolves against the server's working directory, so this one works when the server runs from the\
+project root. A plugin allowed by `SERIAL_MCP_PLUGINS` also loads by itself when the server starts.
