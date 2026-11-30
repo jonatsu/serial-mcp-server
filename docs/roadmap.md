@@ -55,6 +55,13 @@ A script file send records `bytes_written=0` on generic transport exceptions, ev
 Cooperative aborts retain their partial count. Preserve accepted-byte progress when a serial write or flush fails\
 unexpectedly, so file-send events do not underreport completed work.
 
+### Ports open shared by default
+
+`serial.open` asks the operating system for exclusive access only when the agent passes `exclusive: true`; otherwise\
+pyserial opens the port shared, so another process on the host can open it too and take bytes the agent expects. The\
+PTY mirror is the supported way for a person to share a port, so exclusive access by default would not take anything\
+away from them. Changing the default changes the public interface and needs its own release note.
+
 ## Security and Operations
 
 ### Log and result rotation
@@ -92,6 +99,13 @@ attribute access. Under protocol revision 2026-07-28, a `tools/list_changed` not
 subscribed, which changes how `serial.plugin.load` tells the client. `plugin_api` re-exports `Tool` and\
 `ToolAnnotations`, so their snake_case attributes are a breaking change for plugins and need a minor release. Version 1\
 receives only critical and security fixes, and only in its newest release.
+
+### Review the script support
+
+The script language, its runner, and `serial_mcp_script` have not been reviewed as a whole since they landed, and it is\
+not settled that their design serves the repeatable-sessions goal in [goals](goals.md) well. A review should judge the\
+language, the runner's ownership of the connection, and the limits listed under Defects, then decide what to keep,\
+change, or drop.
 
 ### Network serial ports
 
@@ -157,6 +171,14 @@ The suite has never run on Windows, and CI does not test it. The `serial.send_fi
 inodes and `/proc`, so they are weaker there and untested.
 
 ## Internal Structure and Tooling
+
+### Limits scattered across modules
+
+Fixed limits and defaults, such as the 1 MiB read cap in `mcp/tools/io.py`, the mirror's output limit in\
+`port/mirror.py`, the port log's admission limits in `portlog/log.py`, and the pulse cap in `mcp/tools/lines.py`, are\
+module constants spread across the package rather than kept in one place. The documentation repeats many of them by\
+hand and has drifted from several. Collecting them in one module would let one reference page list them and a test\
+keep that page true.
 
 ### Write jobs below the MCP layer
 
