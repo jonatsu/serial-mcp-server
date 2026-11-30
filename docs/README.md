@@ -45,3 +45,4 @@ needs.
 - Symptom long command lines overwrite the current row in a mirrored terminal: [Mirror long-line\
   investigation](investigations/mirror-long-line-overwrite.md) holds the evidence so far and what to capture.
 - Read when you need what changed between releases: [CHANGELOG](../CHANGELOG.md).
+- Read when you found a possible security problem: [SECURITY](../SECURITY.md) says how to report it privately.

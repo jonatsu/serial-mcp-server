@@ -88,6 +88,8 @@ clients, settings, and running the server with `uvx` and no install.
   plugins.
 - If something fails, the agent can read the tool-call trace with `serial.trace.tail`, and\
   `SERIAL_MCP_LOG_LEVEL=DEBUG` turns on the server's own log on standard error.
+- Report bugs in the [issues](https://github.com/jonatsu/serial-mcp-server/issues), and vulnerabilities privately as\
+  [SECURITY](SECURITY.md) describes.
 
 This project is a fork of Enrico Santagati's [es617/serial-mcp-server](https://github.com/es617/serial-mcp-server),\
 built on [pyserial](https://github.com/pyserial/pyserial). Its goals and scope are in [docs/goals.md](docs/goals.md),\

@@ -34,6 +34,7 @@ Each kind of text has one home, so a reader knows where to look and a fact is wr
 | `docs/plans/` | Designs and implementation plans; finished ones move to `docs/plans/archive/`. |
 | `docs/investigations/` | Open investigations of problems whose cause is not yet known. |
 | `CHANGELOG.md` | User-visible changes per release. |
+| `SECURITY.md` | How to report a vulnerability privately, and what counts as one. |
 | `CONTRIBUTING.md` | Development: setup, checks, tests, and releases. |
 | `AGENTS.md` (`CLAUDE.md` imports it) | The few rules a coding agent must not miss, pointing here for the rest. |
 
