@@ -13,6 +13,30 @@ Most items were collected from the archived\
 [pacing, logging, and script plan](plans/archive/pacing-logging-scripts-implementation-plan.md) and\
 [script runner design](plans/archive/script-runner-design.md) on 10 October 2026. An item with another source names it.
 
+## Fix list after the documentation overhaul
+
+These items are queued for the work that follows the documentation overhaul, in this order. Each links to its entry\
+below, which says what is wrong and why it matters; remove a line when its entry goes.
+
+01. [A refused open can still reset the device](#a-refused-open-can-still-reset-the-device)
+02. [Ports open shared by default](#ports-open-shared-by-default)
+03. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
+04. [Project root not found in Git worktrees](#project-root-not-found-in-git-worktrees)
+05. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
+06. [Wire-time estimate ignores parity and stop bits](#wire-time-estimate-ignores-parity-and-stop-bits)
+07. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
+08. [Plugin reload cannot report disabled plugins](#plugin-reload-cannot-report-disabled-plugins)
+09. [Unknown tool calls leave an unfinished trace](#unknown-tool-calls-leave-an-unfinished-trace)
+10. [Mirror links replace existing files](#mirror-links-replace-existing-files)
+11. [Trace file failure at start](#trace-file-failure-at-start)
+12. [Review the script support](#review-the-script-support)
+13. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+14. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+15. [Demo device end-to-end check](#demo-device-end-to-end-check)
+16. [Limits scattered across modules](#limits-scattered-across-modules)
+17. [Generate the tools reference](#generate-the-tools-reference)
+18. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
+
 ## Defects
 
 ### Intermittent mirror transmit-log mismatch
@@ -55,6 +79,49 @@ A script file send records `bytes_written=0` on generic transport exceptions, ev
 Cooperative aborts retain their partial count. Preserve accepted-byte progress when a serial write or flush fails\
 unexpectedly, so file-send events do not underreport completed work.
 
+### A refused open can still reset the device
+
+`serial.open` opens the port and starts its threads before `SerialState.add_connection` checks\
+`SERIAL_MCP_MAX_CONNECTIONS`, so an open past the limit returns `limit_reached` only after the port was opened and\
+closed again. Opening can toggle DTR and RTS, which resets many boards, so a refused call can still reset the device.\
+Check the limit before opening the port.
+
+### Project root not found in Git worktrees
+
+Without `SERIAL_MCP_SPEC_ROOT`, the server puts its data directory next to the nearest `.git`, but only when `.git` is\
+a directory (`config.py`). In a Git worktree or a submodule, `.git` is a file, so the data directory lands in the\
+working directory instead, and specs, plugins, and scripts are not found where the user put them.
+
+### Plugin load paths resolve against the working directory
+
+`serial.plugin.load` resolves a relative `path` against the server's working directory, not the data directory, so\
+`.serial_mcp/plugins/name.py` works only when the client starts the server in the project root. Resolving relative\
+paths against the plugins directory would make the obvious call work everywhere.
+
+### Wire-time estimate ignores parity and stop bits
+
+The estimate behind `SERIAL_MCP_MAX_WRITE_SECONDS` counts ten bits per byte (`BITS_PER_BYTE_ON_WIRE` in\
+`port/pacing.py`). A port with parity or two stop bits sends eleven or twelve, so the cap admits writes that take\
+longer than it allows.
+
+### Newline reported as a Python repr
+
+Every report of a connection's settings gives `newline` as `repr()` output (`conn_config` in `port/stack.py`): the\
+results of `serial.open` and `serial.configure`, script results, and the port log's open events. The agent therefore\
+reads `'\r\n'` with its quotes instead of the string itself. Fixing it changes result fields, which the versioning\
+rules in CONTRIBUTING treat as part of the public interface.
+
+### Plugin reload cannot report disabled plugins
+
+`serial.plugin.reload` documents `plugins_disabled`, but with plugins disabled nothing is loaded, so the handler\
+returns `not_found` first (`mcp/tools/plugin.py`). The agent then hunts for a plugin instead of learning that the\
+policy is off.
+
+### Unknown tool calls leave an unfinished trace
+
+A call to a tool the server does not have records `tool_call_start` and returns `unknown_tool` without a\
+`tool_call_end` event (`mcp/server.py`), so a trace reader pairing events sees a call that never ended.
+
 ### Ports open shared by default
 
 `serial.open` asks the operating system for exclusive access only when the agent passes `exclusive: true`; otherwise\
@@ -87,6 +154,18 @@ cover it. A per-user state directory would avoid that.
 Creating a log directory sets mode `0700` only on the last directory it creates and never tightens an existing one.\
 File contents stay private, because files are created `0600`.
 
+### Mirror links replace existing files
+
+Creating a mirror link deletes whatever file or symbolic link already has that name (`port/mirror.py`), so a\
+mistaken `SERIAL_MCP_MIRROR_LINK` can delete a user's file. A second server with the same prefix also takes over the\
+first server's links. Refusing to replace anything but a stale link of our own would remove both risks.
+
+### Trace file failure at start
+
+When the trace file cannot be opened at start, `TraceBuffer` raises from `build_server`, and the server does not start\
+(`mcp/trace.py`). What the client then shows is undocumented. Decide whether the server should start with tracing to\
+memory only and report the file error through `serial.trace.status`, as it does for failures after start.
+
 ## Features That Need a Design
 
 ### MCP Python SDK 2
@@ -104,9 +183,10 @@ receives only critical and security fixes, and only in its newest release.
 
 The script language, its runner, and `serial_mcp_script` have not been reviewed as a whole since they landed, and it is\
 not settled that their design serves the repeatable-sessions goal in [goals](goals.md) well. A review should judge the\
-language, the runner's ownership of the connection, and the limits listed under Defects, then decide what to keep,\
-change, or drop. One trap to weigh: with `@prompt` enabled, the wait after a command consumes its output, so the\
-obvious script `@prompt "> "`, `ping`, `@expect pong` times out, and checking output needs prompt waits off.
+language, the runner's ownership of the connection, the limits listed under Defects, and the limitations that [the\
+script reference](reference/scripts.md#limitations) states, then decide what to keep, change, or drop. One trap to\
+weigh: with `@prompt` enabled, the wait after a command consumes its output, so the obvious script `@prompt "> "`,\
+`ping`, `@expect pong` times out, and checking output needs prompt waits off.
 
 ### Network serial ports
 
@@ -115,11 +195,20 @@ RFC 2217 or as a raw `socket://` stream, cannot be used. pyserial opens these th
 decide how the mirror, control lines, and `exclusive` behave on such a port, and how the agent is kept to the hosts the\
 operator allows.
 
+### The command-line runner and server-only variables
+
+`serial_mcp_script` validates every `SERIAL_MCP_*` variable but uses only the data, file, log-format, and script\
+settings (`cli.py`). An invalid server-only value, such as `SERIAL_MCP_MIRROR`, stops it with exit status 2,\
+`SERIAL_MCP_LOG_LEVEL` has no effect on it, and it records a port log whatever `SERIAL_MCP_LOG` says. Decide which\
+variables the command honours, and validate only those.
+
 ### Demo plugin replies out of step
 
 The demo plugin reads up to the first `> ` prompt, so the boot banner left in the buffer answers the first command, and\
 a failed read leaves a reply that the next command then receives. Clearing the buffer before each command would fix the\
-reference example; whether plugins need a helper for it is the design question.
+reference example; whether plugins need a helper for it is the design question. The demo plugin and the example in\
+[Use plugins](how-to/use-plugins.md) also read `reply["data"]` without checking `ok`, so a failed read surfaces as a\
+confusing `not_found`.
 
 ### A cleanup block for scripts
 
@@ -180,6 +269,17 @@ Fixed limits and defaults, such as the 1 MiB read cap in `mcp/tools/io.py`, the 
 module constants spread across the package rather than kept in one place. The documentation repeats many of them by\
 hand and has drifted from several. Collecting them in one module would let one reference page list them and a test\
 keep that page true.
+
+### Generate the tools reference
+
+[The tools reference](reference/tools.md) restates every tool's schema by hand, and drifted from the code in several\
+places before the documentation overhaul. Generating its argument tables from the `Tool(...)` definitions, or a test\
+that compares them, would keep it true. The existing tests check only that the variable and directive names match.
+
+### Data directory not ignored by the repository
+
+`.gitignore` does not list `.serial_mcp/`, so the data directory that [Getting started](getting-started.md) creates in\
+a clone shows up as untracked files, logs and traces included.
 
 ### Write jobs below the MCP layer
 
