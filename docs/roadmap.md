@@ -17,26 +17,26 @@ Most items were collected from the archived\
 
 These items are queued for the work that follows the documentation overhaul, in this order. Each links to its entry\
 below, which says what is wrong and why it matters; remove a line when its entry goes. The\
-[roadmap fix batch plan](plans/roadmap-fix-batch-implementation-plan.md) takes up items 1, 4, 6, 8, and 9.
+[roadmap fix batch plan](plans/roadmap-fix-batch-implementation-plan.md) takes up the refused-open, write-estimate,\
+plugin-reload, and unknown-tool items.
 
 01. [A refused open can still reset the device](#a-refused-open-can-still-reset-the-device)
 02. [Ports open shared by default](#ports-open-shared-by-default)
 03. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
-04. [Project root not found in Git worktrees](#project-root-not-found-in-git-worktrees)
-05. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
-06. [Wire-time estimate ignores parity and stop bits](#wire-time-estimate-ignores-parity-and-stop-bits)
-07. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
-08. [Plugin reload cannot report disabled plugins](#plugin-reload-cannot-report-disabled-plugins)
-09. [Unknown tool calls leave an unfinished trace](#unknown-tool-calls-leave-an-unfinished-trace)
-10. [Mirror links replace existing files](#mirror-links-replace-existing-files)
-11. [Trace file failure at start](#trace-file-failure-at-start)
-12. [Review the script support](#review-the-script-support)
-13. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-14. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-15. [Demo device end-to-end check](#demo-device-end-to-end-check)
-16. [Limits scattered across modules](#limits-scattered-across-modules)
-17. [Generate the tools reference](#generate-the-tools-reference)
-18. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
+04. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
+05. [Wire-time estimate ignores parity and stop bits](#wire-time-estimate-ignores-parity-and-stop-bits)
+06. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
+07. [Plugin reload cannot report disabled plugins](#plugin-reload-cannot-report-disabled-plugins)
+08. [Unknown tool calls leave an unfinished trace](#unknown-tool-calls-leave-an-unfinished-trace)
+09. [Mirror links replace existing files](#mirror-links-replace-existing-files)
+10. [Trace file failure at start](#trace-file-failure-at-start)
+11. [Review the script support](#review-the-script-support)
+12. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+13. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+14. [Demo device end-to-end check](#demo-device-end-to-end-check)
+15. [Limits scattered across modules](#limits-scattered-across-modules)
+16. [Generate the tools reference](#generate-the-tools-reference)
+17. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
 
 ## Defects
 
@@ -86,12 +86,6 @@ unexpectedly, so file-send events do not underreport completed work.
 `SERIAL_MCP_MAX_CONNECTIONS`, so an open past the limit returns `limit_reached` only after the port was opened and\
 closed again. Opening can toggle DTR and RTS, which resets many boards, so a refused call can still reset the device.\
 Check the limit before opening the port.
-
-### Project root not found in Git worktrees
-
-Without `SERIAL_MCP_SPEC_ROOT`, the server puts its data directory next to the nearest `.git`, but only when `.git` is\
-a directory (`config.py`). In a Git worktree or a submodule, `.git` is a file, so the data directory lands in the\
-working directory instead, and specs, plugins, and scripts are not found where the user put them.
 
 ### Plugin load paths resolve against the working directory
 

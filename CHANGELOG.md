@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- In a Git worktree or submodule, the server now puts its data directory at the top of the checkout, beside the `.git`\
+  file. Before, it ignored that file and used the working directory, so specs, plugins, and scripts saved in the\
+  checkout's `.serial_mcp/` were not found when the client started the server in a subdirectory.
+
 ## 0.2.4
 
 ### Fixed

@@ -78,14 +78,14 @@ def find_data_root(start: Path) -> Path:
     """The ``.serial_mcp`` directory for a working directory *start*.
 
     The first existing ``.serial_mcp`` from *start* upwards, else one next to the nearest ``.git``, else one in
-    *start*.
+    *start*. ``.git`` counts as a directory or a file, because a Git worktree or submodule has a file there.
     """
     ancestors = [start, *start.parents]
     for directory in ancestors:
         if (directory / DATA_DIR_NAME).is_dir():
             return directory / DATA_DIR_NAME
     for directory in ancestors:
-        if (directory / ".git").is_dir():
+        if (directory / ".git").exists():
             return directory / DATA_DIR_NAME
     return start / DATA_DIR_NAME
 

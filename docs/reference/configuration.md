@@ -42,8 +42,8 @@ must be greater than 0. The variables that count seconds accept decimals, but no
 
 The server keeps its files in one data directory, `.serial_mcp/` by default, which `SERIAL_MCP_SPEC_ROOT` moves.\
 Without that variable, the server uses the first `.serial_mcp/` it finds from the working directory upwards. If there\
-is none, it uses one next to the nearest directory that holds a `.git/` directory, or else one in the working\
-directory. A Git worktree or submodule has a `.git` file, not a directory, so it does not count as that marker.
+is none, it uses one next to the nearest directory that holds `.git`, or else one in the working directory. `.git`\
+counts whether it is a directory or the file that a Git worktree or submodule has.
 
 ```text
 .serial_mcp/

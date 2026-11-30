@@ -266,6 +266,14 @@ class TestDataRoot:
         result = config.load({}).data_root
         assert result == tmp_path / ".serial_mcp"
 
+    def test_walk_up_git_file_of_a_worktree(self, monkeypatch, tmp_path):
+        # A Git worktree or submodule has a .git file that points at the real repository, not a directory.
+        (tmp_path / ".git").write_text("gitdir: /elsewhere/.git/worktrees/feature\n", encoding="utf-8")
+        child = tmp_path / "sub"
+        child.mkdir()
+        monkeypatch.chdir(child)
+        assert config.load({}).data_root == tmp_path / ".serial_mcp"
+
     def test_cwd_fallback(self, monkeypatch, tmp_path):
         monkeypatch.chdir(tmp_path)
         result = config.load({}).data_root
