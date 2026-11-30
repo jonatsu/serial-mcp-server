@@ -49,10 +49,10 @@ limits](../reference/configuration.md#fixed-limits).
 
 ## The mirror is how a person shares the port
 
-A serial port usually has one owner at a time. The server opens the port shared unless the agent passes\
-`exclusive: true` to `serial.open`, and a second program that opens the same device then competes with the server for\
-the received bytes, so each sees only part of the stream. To work beside the agent, a person uses the PTY mirror\
-instead.
+A serial port usually has one owner at a time. A second program that opens the same device competes with the server\
+for the received bytes, so each sees only part of the stream. The server therefore locks the port when it opens it,\
+unless the agent passes `exclusive: false` to `serial.open`. The lock is advisory, so it stops only programs that\
+check it. To work beside the agent, a person uses the PTY mirror instead.
 
 The mirror gives each connection a pseudo-terminal, a virtual serial port that a terminal program such as `screen` or\
 `minicom` can open, at a stable symlink such as `/tmp/serial-mcp0`. The reader copies every received byte to it, so the\

@@ -141,6 +141,21 @@ class TestOpen:
         assert result["config"]["timeout_ms"] == timeout_ms
         assert serial_state.connections[result["connection_id"]].timeout == timeout_ms / 1000
 
+    @pytest.mark.parametrize(("args", "expected"), [({}, True), ({"exclusive": "false"}, False)])
+    async def test_the_port_is_locked_unless_the_agent_asks_to_share_it(
+        self, serial_state, mock_serial, mock_reader, args, expected
+    ):
+        with (
+            patch(
+                "serial_mcp_server.mcp.tools.connection.pyserial.Serial", return_value=mock_serial
+            ) as open_port,
+            patch("serial_mcp_server.port.stack.create_reader", return_value=mock_reader),
+        ):
+            result = await handle_open(serial_state, {"port": "/dev/ttyUSB0", **args})
+
+        assert result["ok"]
+        assert open_port.call_args.kwargs["exclusive"] is expected
+
     async def test_open_with_character_pacing(self, serial_state, mock_serial, mock_reader):
         with (
             patch("serial_mcp_server.mcp.tools.connection.pyserial.Serial", return_value=mock_serial),

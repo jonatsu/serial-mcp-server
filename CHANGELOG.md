@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Changed
+
+- **Breaking:** `serial.open` locks the port by default (`exclusive` now defaults to `true`). An open now fails with\
+  `io_error` while another program holds the lock. Before, the port opened shared, so a terminal program on the same\
+  device could take bytes the agent was waiting for. Share the port with a person through the mirror. If another\
+  program must open the port alongside the server, pass `exclusive: false`.
+
 ### Fixed
 
 - In a Git worktree or submodule, the server now puts its data directory at the top of the checkout, beside the `.git`\

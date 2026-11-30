@@ -87,7 +87,8 @@ TOOLS: list[Tool] = [
             "connection_id that every other serial tool takes. The port stays open across calls until "
             "serial.close or the server exits. Defaults are 115200 baud, 8N1, and \\r\\n line endings. A wrong "
             "baud rate is the usual cause of garbled text, so take the settings from a protocol spec or the user "
-            "when unsure. When the user asks to log or record the session, pass log=true; the response lists the "
+            "when unsure. The port is locked by default, so the open fails with io_error while another program "
+            "holds the lock; ask the user to close it. When the user asks to log or record the session, pass log=true; the response lists the "
             "log files. After opening: 1) check serial.spec.list for the device's protocol spec and attach it "
             "with serial.spec.attach; 2) check serial.plugin.list for plugin tools that fit the device; "
             "3) call serial.read to collect the boot banner or prompt that many devices send on connect."
@@ -137,7 +138,12 @@ TOOLS: list[Tool] = [
                 **pacing_properties(per_call=False),
                 "exclusive": {
                     "type": ["boolean", "string"],
-                    "description": "Ask the operating system for exclusive access where it supports it.",
+                    "default": True,
+                    "description": (
+                        "Lock the port so another program that honors the lock cannot open it (default true). "
+                        "Pass false only when another program must open the same port alongside this server; "
+                        "a person shares the port through the mirror instead, which needs no change here."
+                    ),
                 },
                 "encoding": {
                     "type": "string",
@@ -272,7 +278,7 @@ async def handle_open(state: SerialState, args: dict[str, Any]) -> dict[str, Any
         pacing = parse_write_pacing(args)
     except ValueError as exc:
         return _err("invalid_params", str(exc))
-    exclusive = _coerce_bool(args["exclusive"]) if "exclusive" in args else None
+    exclusive = _coerce_bool(args.get("exclusive", True))
     encoding = args.get("encoding", "utf-8")
     newline = args.get("newline", "\r\n")
 
@@ -289,7 +295,7 @@ async def handle_open(state: SerialState, args: dict[str, Any]) -> dict[str, Any
         return _err("invalid_params", "Timeouts must be non-negative.")
 
     # Check for duplicate port. This knows only this server's connections: another program can hold the port,
-    # and without ``exclusive`` pyserial opens it shared.
+    # and the ``exclusive`` lock is advisory, so a program that does not check it can still open the port.
     for conn in state.connections.values():
         if conn.port == port and conn.ser.is_open:
             return _err(
@@ -318,9 +324,9 @@ async def handle_open(state: SerialState, args: dict[str, Any]) -> dict[str, Any
         "stopbits": STOPBITS_MAP[stopbits],
         "timeout": READ_POLL_MS / 1000.0,  # timeout_s stays the read tools' default wait; see READ_POLL_MS
         "write_timeout": write_timeout_s,
+        # Advisory flock on POSIX; pyserial ignores it on Windows, where a port opens exclusively anyway.
+        "exclusive": exclusive,
     }
-    if exclusive is not None:
-        kwargs["exclusive"] = exclusive
 
     # The slot is taken before the port opens, because opening can reset the device: a refused open touches nothing.
     with state.connection_slot():

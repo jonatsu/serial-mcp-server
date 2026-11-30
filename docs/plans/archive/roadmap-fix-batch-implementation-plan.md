@@ -14,9 +14,9 @@ constraint in [the project goals](../../goals.md).
 
 Four fix-list items are not in this plan, because each needs a decision or evidence first:
 
-- [Ports open shared by default](../../roadmap.md#ports-open-shared-by-default) and [Newline reported as a Python\
-  repr](../../roadmap.md#newline-reported-as-a-python-repr) change public results, so they need the user's decision and\
-  a minor release.
+- Ports open shared by default (since changed, see the [CHANGELOG](../../../CHANGELOG.md)) and [Newline reported as a\
+  Python repr](../../roadmap.md#newline-reported-as-a-python-repr) change public results, so they need the user's\
+  decision and a minor release.
 - [Plugin load paths resolve against the working\
   directory](../../roadmap.md#plugin-load-paths-resolve-against-the-working-directory) needs a decision on what a\
   relative path is relative to, because the documented `.serial_mcp/plugins/name.py` form must keep working or be\

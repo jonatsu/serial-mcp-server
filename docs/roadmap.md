@@ -18,19 +18,18 @@ Most items were collected from the archived\
 These items are queued for the work that follows the documentation overhaul, in this order. Each links to its entry\
 below, which says what is wrong and why it matters; remove a line when its entry goes.
 
-01. [Ports open shared by default](#ports-open-shared-by-default)
-02. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
-03. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
-04. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
-05. [Mirror links replace existing files](#mirror-links-replace-existing-files)
-06. [Trace file failure at start](#trace-file-failure-at-start)
-07. [Review the script support](#review-the-script-support)
-08. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-09. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-10. [Demo device end-to-end check](#demo-device-end-to-end-check)
-11. [Limits scattered across modules](#limits-scattered-across-modules)
-12. [Generate the tools reference](#generate-the-tools-reference)
-13. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
+01. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
+02. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
+03. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
+04. [Mirror links replace existing files](#mirror-links-replace-existing-files)
+05. [Trace file failure at start](#trace-file-failure-at-start)
+06. [Review the script support](#review-the-script-support)
+07. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+08. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+09. [Demo device end-to-end check](#demo-device-end-to-end-check)
+10. [Limits scattered across modules](#limits-scattered-across-modules)
+11. [Generate the tools reference](#generate-the-tools-reference)
+12. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
 
 ## Defects
 
@@ -86,13 +85,6 @@ Every report of a connection's settings gives `newline` as `repr()` output (`con
 results of `serial.open` and `serial.configure`, script results, and the port log's open events. The agent therefore\
 reads `'\r\n'` with its quotes instead of the string itself. Fixing it changes result fields, which the versioning\
 rules in CONTRIBUTING treat as part of the public interface.
-
-### Ports open shared by default
-
-`serial.open` asks the operating system for exclusive access only when the agent passes `exclusive: true`; otherwise\
-pyserial opens the port shared, so another process on the host can open it too and take bytes the agent expects. The\
-PTY mirror is the supported way for a person to share a port, so exclusive access by default would not take anything\
-away from them. Changing the default changes the public interface and needs its own release note.
 
 ## Security and Operations
 

@@ -93,11 +93,12 @@ port that the operating system cannot open returns `io_error`. When the server a
 `SERIAL_MCP_MAX_CONNECTIONS` connections, the open returns `limit_reached` without touching the port. Opens still in\
 progress count toward the limit.
 
-`exclusive` is optional. The server passes it to pyserial only when you give it. With `true`, pyserial takes a\
-non-blocking `flock` lock on the port, so another program that also locks the port cannot open it, and this open fails\
-with `io_error` when another process holds the lock. The lock is advisory: a program that does not check it can still\
-open the port. Without `exclusive`, or with `false`, the port opens shared, and another program can open it while this\
-server holds it. The `already_open` check knows only this server's own connections.
+`exclusive` defaults to `true`. pyserial then takes a non-blocking `flock` lock on the port, so another program that\
+also locks the port cannot open it, and this open fails with `io_error` when another process holds the lock. The lock\
+is advisory: a program that does not check it can still open the port. With `false`, the port opens shared, and\
+another program can open it while this server holds it. A person shares the port through the\
+[mirror](../how-to/share-a-port.md) instead, which works with the lock. The `already_open` check knows only this\
+server's own connections.
 
 `timeout_ms` is the default wait of `serial.read`, `serial.readline`, and `serial.read_until` on this connection, and\
 `0` makes them return only what is already buffered. It does not set the port's own read timeout: the server fixes that\
