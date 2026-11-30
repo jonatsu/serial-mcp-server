@@ -105,7 +105,8 @@ receives only critical and security fixes, and only in its newest release.
 The script language, its runner, and `serial_mcp_script` have not been reviewed as a whole since they landed, and it is\
 not settled that their design serves the repeatable-sessions goal in [goals](goals.md) well. A review should judge the\
 language, the runner's ownership of the connection, and the limits listed under Defects, then decide what to keep,\
-change, or drop.
+change, or drop. One trap to weigh: with `@prompt` enabled, the wait after a command consumes its output, so the\
+obvious script `@prompt "> "`, `ping`, `@expect pong` times out, and checking output needs prompt waits off.
 
 ### Network serial ports
 

@@ -93,15 +93,18 @@ Fail patterns search new output whenever the runner wakes. They also include the
 output, so a pattern split across chunks still matches. The runner thread asks for these searches, never the reader\
 thread, and every search has a time limit (see [Limits](#limits)).
 
-The matcher holds at most 1 MiB of unconsumed text. It drops older text beyond that limit. The result records\
-`window_overflow` and the exact drop count.
+The matcher holds at most 1,048,576 characters of unconsumed decoded text. It drops older text beyond that limit. The\
+result records `window_overflow` and the exact drop count.
 
 A pattern that can match the empty string, such as `@expect "x*"`, matches immediately at the cursor and consumes\
 nothing. Anchor expects on output the echo cannot produce, or require at least one character.
 
 Devices often echo input. For example, `@expect ls` after the bare command `ls` can match the echo instead of the\
-command's result. Anchor `@expect` on output that the echo cannot contain. Alternatively, enable a prompt so the runner\
-consumes each command through its prompt.
+command's result. Anchor `@expect` on output that the echo cannot contain.
+
+A prompt wait consumes everything up to and including the prompt, so the output of a command sent while `@prompt` is\
+enabled is gone before the next step runs, and an `@expect` for that output times out. To check a command's output,\
+turn prompt waits off with `@prompt --off`, then expect the output and then the prompt.
 
 ## Errors
 
@@ -121,19 +124,59 @@ while it runs. A cancel that arrives during a search takes effect when the searc
 If a pattern hits the limit, rewrite it without nested or overlapping quantifiers.
 
 `SERIAL_MCP_SCRIPT_MAX_SECONDS` and `@fail_on` remain active while writes wait, including paced `@send` and\
-`@send_file`. Runtime checks poll every 50 ms during a write wait; a running regex search can add its configured\
-search limit. A detected failure cancels a queued write or stops a running write between segments or during pacing\
-pauses. The run waits for the writer to settle before finishing. Detected runtime failures keep their reason if\
-the serial call later returns short or raises; writer closure retains the existing `writer_closed` cancellation\
-precedence. Cooperative aborts preserve the accepted byte count in file-send log events. Unexpected transport errors\
-can still report zero there even after earlier segments were accepted.
+`@send_file`. Runtime checks run every 50 ms during a write wait, and a pattern search in progress can delay one by up\
+to its time limit. A detected failure cancels a queued write, or stops a running write between segments or during a\
+pacing pause. The run waits for the writer to settle before it finishes, and it keeps the reason of the failure it\
+detected even if the interrupted serial call then returns short or raises. If the writer closes under the run, the run\
+ends `cancelled` with the reason `writer_closed`. A file send that a runtime check stops records the bytes the port\
+accepted in its port log events.
 
 A serial write or flush already blocked in the operating system must return before the run can finish. File reads\
 also remain synchronous, so the run deadline is not a hard bound on these calls. A script's writes use the run\
 deadline and are not subject to the separate `SERIAL_MCP_MAX_WRITE_SECONDS` estimate cap.
 
-Text that the connection's encoding cannot encode is found when its step runs, after earlier steps were sent. The run\
-then ends `errored` with the reason `serial_error`.
+## How a run ends
+
+A run ends in one of four states. Every state but `passed` comes with a reason, and `serial_mcp_script` turns the state\
+into its exit status.
+
+| State | Reason | When | Exit status |
+| -- | -- | -- | -- |
+| `passed` |  | Every step completed. | `0` |
+| `failed` | `timeout` | An `@expect` or prompt wait ran out of time. | `1` |
+| `failed` | `fail_pattern` | An active `@fail_on` pattern matched. | `1` |
+| `failed` | `max_duration` | The run passed `SERIAL_MCP_SCRIPT_MAX_SECONDS`. | `1` |
+| `errored` | `regex_timeout` | A pattern search passed its time limit. | `2` |
+| `errored` | `end_of_stream` | The port stopped delivering data, for example because the device was unplugged. | `2` |
+| `errored` | `serial_error` | A write was not fully accepted, a serial call failed, or text could not be encoded. | `2` |
+| `errored` | `file_error` | The `@send_file` file was missing, unreadable, or a directory when its step ran. | `2` |
+| `cancelled` | `cancelled` | `serial.script.cancel`, `serial.close`, or Ctrl-C stopped the run. | `130` after Ctrl-C, else `2` |
+| `cancelled` | `writer_closed` | The connection's writer closed under the run. | `2` |
+
+## Limitations
+
+Know these before you rely on a script:
+
+- **No cleanup after a failure.** A run stops at the failing step and leaves the device in whatever state that step\
+  left it. Run a separate reset script when the next job needs a known state.
+- **No conditionals, loops, or includes.** A script is a straight sequence of steps. It has no shell escape, and\
+  `@send_file` is its only file operation.
+- **Prompt waits consume output.** With `@prompt` enabled, a command's output is consumed with its prompt, so it cannot\
+  be checked; see [Matching device output](#matching-device-output).
+- **Output from before the run is not matched.** The matcher sees only output that arrives after the run starts.
+- **Matching works on decoded text.** Bytes the connection's encoding cannot decode become replacement characters, so\
+  binary replies are hard to match. `@sendhex` sends raw bytes, but nothing expects them.
+- **Encoding errors appear late.** Text the connection's encoding cannot encode is found only when its step runs, after\
+  earlier steps were sent. The run then ends `errored` with `serial_error`.
+- **The deadline is not a hard bound.** A serial write or flush blocked in the operating system, and a file read, must\
+  return before the run can finish; see [Limits](#limits).
+- **Mirror input is not blocked.** Bytes typed through a read/write PTY mirror reach the device during a run, between\
+  the script's writes, and the result does not flag them.
+- **Partial file sends can report zero.** When a serial write fails unexpectedly during `@send_file`, its port log\
+  events can record zero bytes even though earlier segments were accepted.
+- **One port per script.** A script drives the one connection it runs on.
+- **The command's port settings are fixed.** `serial_mcp_script` opens the port at 8N1 with UTF-8 text and the newline\
+  `\r\n`; only the baud rate can change.
 
 ## Running from the command line
 
@@ -146,10 +189,10 @@ serial_mcp_script SCRIPT --port PORT [options]
 
 | Option | Meaning |
 | -- | -- |
-| `SCRIPT` | Path of the script. Any readable path works. |
+| `SCRIPT` | Path of the script, which must be UTF-8 text. Any readable path works, and no size limit applies. |
 | `--port PORT` | Serial port to open. Required. |
 | `--baud N` | Baud rate. Default `115200`. |
-| `--var NAME=VALUE` | Set a script variable. Repeat for several. The value starts after the first `=`. The command exits with status `2` if a name breaks the [variable naming rule](#variables). |
+| `--var NAME=VALUE` | Set a script variable. Repeat for several; a repeated name keeps its last value. The value starts after the first `=`. The command exits with status `2` if a name breaks the [variable naming rule](#variables). |
 | `--log-format FORMAT` | Port log format: `text`, `jsonl`, `lines`, or `raw`. Repeat for several. Default: `SERIAL_MCP_LOG_FORMATS`, else `text`. |
 | `--no-log` | Do not record a port log. |
 | `--log-dir DIR` | Directory for the port log and, unless `--result` is set, the result file. Default: `SERIAL_MCP_LOG_DIR`, else `.serial_mcp/logs/`. |
@@ -181,10 +224,11 @@ failure, the result file path, and the log paths. Standard output stays empty.
 
 ### Result file
 
-The result file has the same structure as the one the MCP tools write: `schema_version`, `state`, `steps`, `failure`,\
-`log_paths`, and the variable names, never their values. Without `--result`, the file goes in the log directory with a\
-name that cannot collide with an earlier run. With `--result`, the command creates the file's parent directories and\
-refuses an existing file.
+The result file has the same structure as the `result` object the MCP tools return. Its keys are `schema_version`,\
+`script`, `sha256` (of the script source), `variables` (the names, never the values), `connection`, `started_at`,\
+`ended_at`, `state`, `reason`, `steps`, `marks`, `failure`, `log_paths`, and `window_overflow`. Without `--result`, the\
+file goes in the log directory with a name that cannot collide with an earlier run. With `--result`, the command\
+creates the file's parent directories and refuses an existing file.
 
 ### Interrupting
 
