@@ -272,8 +272,10 @@ class PluginManager:
 
         If the load fails, the plugin stays unloaded and its tools are gone until a later load succeeds.
 
-        Raises ``KeyError`` if the plugin is not loaded.
+        Raises ``PermissionError`` if the policy does not allow the plugin, checked first so that a disabled policy
+        is reported as such rather than as a plugin that is not loaded, and ``KeyError`` if the plugin is not loaded.
         """
+        self._check_allowed(name)
         if name not in self.loaded:
             raise KeyError(f"Plugin not loaded: {name}")
 

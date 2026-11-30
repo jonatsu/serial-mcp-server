@@ -581,6 +581,18 @@ class TestPluginHandlers:
         assert result["ok"] is False
         assert result["error"]["code"] == "not_found"
 
+    async def test_reload_with_plugins_disabled_reports_the_policy(self, tmp_path: Path) -> None:
+        from serial_mcp_server.mcp.tools.plugin import make_handlers
+
+        plugins_dir = tmp_path / "plugins"
+        plugins_dir.mkdir()
+        manager = PluginManager(plugins_dir, [], {}, enabled=False)
+        plugin_handlers = make_handlers(manager, MagicMock())
+
+        result = await plugin_handlers["serial.plugin.reload"](None, {"name": "hello"})
+        assert result["ok"] is False
+        assert result["error"]["code"] == "plugins_disabled"
+
     async def test_reload_missing_name(self, tmp_path: Path) -> None:
         plugin_handlers, manager = self._setup(tmp_path)
 

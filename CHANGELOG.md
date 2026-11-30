@@ -7,6 +7,8 @@
 - In a Git worktree or submodule, the server now puts its data directory at the top of the checkout, beside the `.git`\
   file. Before, it ignored that file and used the working directory, so specs, plugins, and scripts saved in the\
   checkout's `.serial_mcp/` were not found when the client started the server in a subdirectory.
+- `serial.plugin.reload` returns `plugins_disabled` when the plugin policy does not allow the plugin. Before, it\
+  returned `not_found` with plugins disabled, which sent the agent looking for a plugin instead of the setting.
 
 ## 0.2.4
 

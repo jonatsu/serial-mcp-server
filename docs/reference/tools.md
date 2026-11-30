@@ -1070,8 +1070,9 @@ The `meta` field is plugin-defined (optional). Common keys: `description`, `devi
 ### serial.plugin.reload
 
 Hot-reload a plugin by name. Re-imports the module and refreshes tools. If the reload fails, the plugin stays unloaded\
-and its tools are gone until a later `serial.plugin.load` succeeds. An unknown or unloaded name returns `not_found`,\
-and a failed import or validation returns `plugin_error`. The [interface\
+and its tools are gone until a later `serial.plugin.load` succeeds. When `SERIAL_MCP_PLUGINS` disables plugins or does\
+not allow the name, the call returns `plugins_disabled`. Otherwise an unknown or unloaded name returns `not_found`, and\
+a failed import or validation returns `plugin_error`. The [interface\
 reference](plugin-api.md#reload-and-failed-loads) describes what a failure leaves behind.
 
 ```json

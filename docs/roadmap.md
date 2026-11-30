@@ -18,7 +18,7 @@ Most items were collected from the archived\
 These items are queued for the work that follows the documentation overhaul, in this order. Each links to its entry\
 below, which says what is wrong and why it matters; remove a line when its entry goes. The\
 [roadmap fix batch plan](plans/roadmap-fix-batch-implementation-plan.md) takes up the refused-open, write-estimate,\
-plugin-reload, and unknown-tool items.
+and unknown-tool items.
 
 01. [A refused open can still reset the device](#a-refused-open-can-still-reset-the-device)
 02. [Ports open shared by default](#ports-open-shared-by-default)
@@ -26,17 +26,16 @@ plugin-reload, and unknown-tool items.
 04. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
 05. [Wire-time estimate ignores parity and stop bits](#wire-time-estimate-ignores-parity-and-stop-bits)
 06. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
-07. [Plugin reload cannot report disabled plugins](#plugin-reload-cannot-report-disabled-plugins)
-08. [Unknown tool calls leave an unfinished trace](#unknown-tool-calls-leave-an-unfinished-trace)
-09. [Mirror links replace existing files](#mirror-links-replace-existing-files)
-10. [Trace file failure at start](#trace-file-failure-at-start)
-11. [Review the script support](#review-the-script-support)
-12. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-13. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-14. [Demo device end-to-end check](#demo-device-end-to-end-check)
-15. [Limits scattered across modules](#limits-scattered-across-modules)
-16. [Generate the tools reference](#generate-the-tools-reference)
-17. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
+07. [Unknown tool calls leave an unfinished trace](#unknown-tool-calls-leave-an-unfinished-trace)
+08. [Mirror links replace existing files](#mirror-links-replace-existing-files)
+09. [Trace file failure at start](#trace-file-failure-at-start)
+10. [Review the script support](#review-the-script-support)
+11. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+12. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+13. [Demo device end-to-end check](#demo-device-end-to-end-check)
+14. [Limits scattered across modules](#limits-scattered-across-modules)
+15. [Generate the tools reference](#generate-the-tools-reference)
+16. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
 
 ## Defects
 
@@ -105,12 +104,6 @@ Every report of a connection's settings gives `newline` as `repr()` output (`con
 results of `serial.open` and `serial.configure`, script results, and the port log's open events. The agent therefore\
 reads `'\r\n'` with its quotes instead of the string itself. Fixing it changes result fields, which the versioning\
 rules in CONTRIBUTING treat as part of the public interface.
-
-### Plugin reload cannot report disabled plugins
-
-`serial.plugin.reload` documents `plugins_disabled`, but with plugins disabled nothing is loaded, so the handler\
-returns `not_found` first (`mcp/tools/plugin.py`). The agent then hunts for a plugin instead of learning that the\
-policy is off.
 
 ### Unknown tool calls leave an unfinished trace
 
