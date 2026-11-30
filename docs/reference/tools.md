@@ -942,10 +942,10 @@ Tools for inspecting the JSONL trace log. Tracing is enabled by default and reco
 `SERIAL_MCP_TRACE_PAYLOADS` is set, the trace strips the top-level arguments named `data`, `source`, and `vars` from\
 the traced arguments of every tool, plugin tools included.
 
-Each tool call records two events: `tool_call_start`, and `tool_call_end` with the outcome. The `connection_id` field\
-is the call's `connection_id` argument, or `null` when the call has none. A call to an unknown tool records only\
-`tool_call_start`. `ts` is a UTC timestamp with a `+00:00` offset, and `duration_ms` is in milliseconds, rounded to\
-0.1:
+Each tool call records two events: `tool_call_start`, and `tool_call_end` with the outcome. A call to an unknown tool\
+records both too, with `error_code` set to `unknown_tool`. The `connection_id` field is the call's `connection_id`\
+argument, or `null` when the call has none. `ts` is a UTC timestamp with a `+00:00` offset, and `duration_ms` is in\
+milliseconds, rounded to 0.1:
 
 ```jsonl
 {"ts":"2025-01-01T00:00:00.000000+00:00","event":"tool_call_start","tool":"serial.read","args":{"connection_id":"s1"},"connection_id":"s1"}

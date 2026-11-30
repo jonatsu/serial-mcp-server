@@ -137,6 +137,26 @@ def build_server(settings: Settings) -> tuple[Server, SerialState]:
     async def _list_tools() -> list[Tool]:
         return tools
 
+    async def _invoke(handler: Any, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        """Run *handler*, turning the exceptions handlers raise by convention into error responses."""
+        try:
+            return await handler(state, arguments)
+        except KeyError as exc:
+            return _err("not_found", str(exc))
+        except (ValueError, TypeError) as exc:
+            return _err("invalid_params", str(exc))
+        except RuntimeError as exc:
+            return _err("limit_reached", str(exc))
+        except pyserial.SerialException as exc:
+            return _err("io_error", str(exc))
+        except ConnectionError as exc:
+            return _err("disconnected", str(exc))
+        except TimeoutError:
+            return _err("timeout", "Serial operation timed out.")
+        except Exception as exc:
+            logger.error("Unhandled error in %s: %s", name, exc, exc_info=True)
+            return _err("internal", f"Internal error in {name}. Check server logs for details.")
+
     @server.call_tool()
     async def _call_tool(name: str, arguments: dict[str, Any] | None) -> list[TextContent]:
         arguments = arguments or {}
@@ -150,32 +170,14 @@ def build_server(settings: Settings) -> tuple[Server, SerialState]:
 
         handler = handlers.get(name)
         if handler is None:
-            return _result_text(_err("unknown_tool", f"No tool named {name}"))
-
-        try:
-            result = await handler(state, arguments)
-        except KeyError as exc:
-            result = _err("not_found", str(exc))
-        except (ValueError, TypeError) as exc:
-            result = _err("invalid_params", str(exc))
-        except RuntimeError as exc:
-            result = _err("limit_reached", str(exc))
-        except pyserial.SerialException as exc:
-            result = _err("io_error", str(exc))
-        except ConnectionError as exc:
-            result = _err("disconnected", str(exc))
-        except TimeoutError:
-            result = _err("timeout", "Serial operation timed out.")
-        except Exception as exc:
-            logger.error("Unhandled error in %s: %s", name, exc, exc_info=True)
-            result = _err("internal", f"Internal error in {name}. Check server logs for details.")
-
-        result = _with_renamed_mentions(result, rename_mentions)
-
-        if result.get("ok") and "connection_id" in arguments:
-            conn = state.connections.get(arguments["connection_id"])
-            if conn:
-                conn.last_seen_ts = time.time()
+            # Still falls through to the end event, so a trace reader never sees a call that did not end.
+            result = _err("unknown_tool", f"No tool named {name}")
+        else:
+            result = _with_renamed_mentions(await _invoke(handler, name, arguments), rename_mentions)
+            if result.get("ok") and "connection_id" in arguments:
+                conn = state.connections.get(arguments["connection_id"])
+                if conn:
+                    conn.last_seen_ts = time.time()
 
         if buf:
             duration_ms = round((time.monotonic() - t0) * 1000, 1)

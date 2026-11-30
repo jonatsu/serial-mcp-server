@@ -9,6 +9,8 @@
   checkout's `.serial_mcp/` were not found when the client started the server in a subdirectory.
 - `serial.plugin.reload` returns `plugins_disabled` when the plugin policy does not allow the plugin. Before, it\
   returned `not_found` with plugins disabled, which sent the agent looking for a plugin instead of the setting.
+- A call to an unknown tool now records a `tool_call_end` event in the trace, with `error_code` `unknown_tool`. Before,\
+  it recorded only `tool_call_start`, so the trace showed a call that never ended.
 
 ## 0.2.4
 

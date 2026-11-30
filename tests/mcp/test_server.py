@@ -193,6 +193,35 @@ class TestBuildServer:
         assert "serial.connections.list" not in message
 
 
+async def test_unknown_tool_call_ends_its_trace(settings):
+    from mcp.types import CallToolRequest, CallToolRequestParams, CallToolResult, TextContent
+
+    from serial_mcp_server.mcp.server import build_server
+    from serial_mcp_server.mcp.trace import get_trace_buffer
+
+    server, _state = build_server(settings)
+    buf = get_trace_buffer()
+    assert buf is not None
+    request = CallToolRequest(
+        method="tools/call",
+        params=CallToolRequestParams(name="serial.no_such_tool", arguments={"connection_id": "s1"}),
+    )
+    result = await server.request_handlers[CallToolRequest](request)
+    assert isinstance(result.root, CallToolResult)
+    content = result.root.content[0]
+    assert isinstance(content, TextContent)
+
+    assert json.loads(content.text)["error"]["code"] == "unknown_tool"
+    start, end = buf.tail()
+    assert start["event"] == "tool_call_start"
+    assert end["event"] == "tool_call_end"
+    assert end["tool"] == "serial.no_such_tool"
+    assert end["ok"] is False
+    assert end["error_code"] == "unknown_tool"
+    assert end["connection_id"] == "s1"
+    buf.close()
+
+
 @pytest.mark.parametrize("failure_event", ["tool_call_start", "tool_call_end"])
 @pytest.mark.parametrize("handler_fails", [False, True])
 async def test_trace_failure_preserves_handler_result(

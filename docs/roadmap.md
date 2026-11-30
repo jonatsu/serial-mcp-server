@@ -17,8 +17,8 @@ Most items were collected from the archived\
 
 These items are queued for the work that follows the documentation overhaul, in this order. Each links to its entry\
 below, which says what is wrong and why it matters; remove a line when its entry goes. The\
-[roadmap fix batch plan](plans/roadmap-fix-batch-implementation-plan.md) takes up the refused-open, write-estimate,\
-and unknown-tool items.
+[roadmap fix batch plan](plans/roadmap-fix-batch-implementation-plan.md) takes up the refused-open and write-estimate\
+items.
 
 01. [A refused open can still reset the device](#a-refused-open-can-still-reset-the-device)
 02. [Ports open shared by default](#ports-open-shared-by-default)
@@ -26,16 +26,15 @@ and unknown-tool items.
 04. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
 05. [Wire-time estimate ignores parity and stop bits](#wire-time-estimate-ignores-parity-and-stop-bits)
 06. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
-07. [Unknown tool calls leave an unfinished trace](#unknown-tool-calls-leave-an-unfinished-trace)
-08. [Mirror links replace existing files](#mirror-links-replace-existing-files)
-09. [Trace file failure at start](#trace-file-failure-at-start)
-10. [Review the script support](#review-the-script-support)
-11. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-12. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-13. [Demo device end-to-end check](#demo-device-end-to-end-check)
-14. [Limits scattered across modules](#limits-scattered-across-modules)
-15. [Generate the tools reference](#generate-the-tools-reference)
-16. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
+07. [Mirror links replace existing files](#mirror-links-replace-existing-files)
+08. [Trace file failure at start](#trace-file-failure-at-start)
+09. [Review the script support](#review-the-script-support)
+10. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+11. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+12. [Demo device end-to-end check](#demo-device-end-to-end-check)
+13. [Limits scattered across modules](#limits-scattered-across-modules)
+14. [Generate the tools reference](#generate-the-tools-reference)
+15. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
 
 ## Defects
 
@@ -104,11 +103,6 @@ Every report of a connection's settings gives `newline` as `repr()` output (`con
 results of `serial.open` and `serial.configure`, script results, and the port log's open events. The agent therefore\
 reads `'\r\n'` with its quotes instead of the string itself. Fixing it changes result fields, which the versioning\
 rules in CONTRIBUTING treat as part of the public interface.
-
-### Unknown tool calls leave an unfinished trace
-
-A call to a tool the server does not have records `tool_call_start` and returns `unknown_tool` without a\
-`tool_call_end` event (`mcp/server.py`), so a trace reader pairing events sees a call that never ended.
 
 ### Ports open shared by default
 
