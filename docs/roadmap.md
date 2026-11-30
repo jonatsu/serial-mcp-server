@@ -93,6 +93,13 @@ subscribed, which changes how `serial.plugin.load` tells the client. `plugin_api
 `ToolAnnotations`, so their snake_case attributes are a breaking change for plugins and need a minor release. Version 1\
 receives only critical and security fixes, and only in its newest release.
 
+### Network serial ports
+
+`serial.open` takes only local device paths, so a port served over the network, such as one exported by ser2net with\
+RFC 2217 or as a raw `socket://` stream, cannot be used. pyserial opens these through `serial_for_url`. A design should\
+decide how the mirror, control lines, and `exclusive` behave on such a port, and how the agent is kept to the hosts the\
+operator allows.
+
 ### Demo plugin replies out of step
 
 The demo plugin reads up to the first `> ` prompt, so the boot banner left in the buffer answers the first command, and\
@@ -115,6 +122,12 @@ Text that the connection's encoding cannot encode is found only when its step ru
 encoding.
 
 ## Test Coverage
+
+### Demo device end-to-end check
+
+No automated check shows that the demo device's spec and plugin work together against\
+`examples/demo-device/pty_server.py`, which is the success signal of the device-knowledge goal in\
+[goals](goals.md). An integration scenario should register and attach the spec, load the plugin, and run its tools.
 
 ### Path confinement layers
 

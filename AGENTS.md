@@ -5,6 +5,9 @@ file lists what must not be missed. Before editing a file, read each `.agents/ru
 CHANGELOG entries, tests, plans and the roadmap, and code comments. Claude Code loads them itself through\
 `.claude/rules`.
 
+The project's goals, constraints, and scope are in [docs/goals.md](docs/goals.md). The user decides changes to them.\
+Stop and ask before work that would break one.
+
 ## Before you commit
 
 - Run `just check` (Ruff, formatting, import layers, basedpyright) and `uv run --extra test python -m pytest tests -q`.\

@@ -24,6 +24,7 @@ Each kind of text has one home, so a reader knows where to look and a fact is wr
 | File | Holds |
 | -- | -- |
 | `README.md` | What the server is, installation, client setup, and a map of the documents. |
+| `docs/goals.md` | The project's purpose, ranked goals, constraints, and scope. |
 | `docs/concepts.md` | How the parts work and fit together, for a user deciding how to use them. |
 | `docs/configuration.md` | Every `SERIAL_MCP_*` variable and the data directory. |
 | `docs/tools.md`, `docs/scripts.md` | Reference: each tool's arguments and results, and the script language. |
