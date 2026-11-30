@@ -87,7 +87,7 @@ in a plugin's tool names and handler keys with that separator as it loads the pl
 
 | Value | Effect |
 | -- | -- |
-| Unset, blank, or only commas and spaces | Plugins are disabled. Nothing loads, and `serial.plugin.load` returns `plugins_disabled`. |
+| Unset, blank, or only commas and spaces | Plugins are disabled. Nothing loads, and `serial.plugin.load` and `serial.plugin.reload` return `plugins_disabled`. |
 | `all` or `*` | Every plugin may load. |
 | `name1,name2` | Only the named plugins may load. Spaces around a name are ignored. |
 

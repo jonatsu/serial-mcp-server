@@ -486,6 +486,22 @@ class TestWriteDurationCap:
 
         assert result["bytes_written"] == 2
 
+    async def test_the_wire_time_counts_parity_and_stop_bits(self, connected_entry):
+        # At 1200 baud, 1,100 bytes take 9.2 s at 8N1 (10 bits a byte) and 11 s at 8E2 (12 bits); the cap is 10 s.
+        state, conn = connected_entry
+        reconfigure(state, max_write_seconds=10.0)
+        conn.baudrate = 1200
+        conn.parity = "E"
+        conn.stopbits = 2
+
+        result = await handle_write(
+            state, {"connection_id": "s1", "data": "A" * 1100, "inter_char_delay_ms": 1}
+        )
+
+        assert result["error"]["code"] == "invalid_params"
+        assert "11.0 s" in result["error"]["message"]
+        conn.ser.write.assert_not_called()
+
     async def test_default_cap_allows_7500_characters_at_8_ms(self, connected_entry):
         state, conn = connected_entry
         conn.ser.write.side_effect = len

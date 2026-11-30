@@ -222,6 +222,32 @@ async def test_unknown_tool_call_ends_its_trace(settings):
     buf.close()
 
 
+async def test_an_open_past_the_connection_limit_returns_limit_reached(settings, monkeypatch):
+    from unittest.mock import MagicMock
+
+    from mcp.types import CallToolRequest, CallToolRequestParams, CallToolResult, TextContent
+
+    from serial_mcp_server.mcp.server import build_server
+    from serial_mcp_server.mcp.tools import connection as connection_tools
+
+    serial_class = MagicMock()
+    monkeypatch.setattr(connection_tools.pyserial, "Serial", serial_class)
+    server, state = build_server(settings.model_copy(update={"max_connections": 1}))
+    state.connections["s1"] = MagicMock()
+    request = CallToolRequest(
+        method="tools/call",
+        params=CallToolRequestParams(name="serial.open", arguments={"port": "/dev/ttyUSB0"}),
+    )
+
+    result = await server.request_handlers[CallToolRequest](request)
+
+    assert isinstance(result.root, CallToolResult)
+    content = result.root.content[0]
+    assert isinstance(content, TextContent)
+    assert json.loads(content.text)["error"]["code"] == "limit_reached"
+    serial_class.assert_not_called()
+
+
 @pytest.mark.parametrize("failure_event", ["tool_call_start", "tool_call_end"])
 @pytest.mark.parametrize("handler_fails", [False, True])
 async def test_trace_failure_preserves_handler_result(

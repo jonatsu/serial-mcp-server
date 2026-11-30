@@ -1153,5 +1153,5 @@ The server maps an exception that a tool raises to one of these codes. The same 
 | `not_logging` | `serial.log.stop` or `serial.log.mark` on a connection that is not logging. | Call `serial.log.start`. |
 | `invalid_spec` | `serial.spec.register` for a path outside the project directory, or for a file whose front matter lacks `kind: serial-protocol` or a `name`. | Move the file, or correct the front matter. |
 | `index_corrupt` | A spec tool found that the spec index exists but is not a readable JSON object. | Fix the file, or delete it to start a new index. |
-| `plugins_disabled` | `serial.plugin.load` for a plugin that `SERIAL_MCP_PLUGINS` does not allow, or while plugins are disabled. | Set `SERIAL_MCP_PLUGINS`, and restart the server. |
+| `plugins_disabled` | `serial.plugin.load` or `serial.plugin.reload` for a plugin that `SERIAL_MCP_PLUGINS` does not allow, or while plugins are disabled. | Set `SERIAL_MCP_PLUGINS`, and restart the server. |
 | `plugin_error` | A plugin load or reload failed: the path is outside the plugins directory, the module is invalid, importing it raised, its name is reserved, or a tool name collides. | Fix the plugin, and call `serial.plugin.load`. |
