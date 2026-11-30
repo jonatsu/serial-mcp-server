@@ -7,7 +7,8 @@ import threading
 import time
 import uuid
 from collections import OrderedDict
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -155,6 +156,8 @@ class SerialState:
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings: Settings = settings if settings is not None else config.load({})
         self.connections: dict[str, SerialConnection] = {}
+        # Opens that passed the connection limit and hold a slot while their port opens; see ``connection_slot``.
+        self._opening = 0
         self.script_jobs = ScriptJobs()
 
     def generate_id(self) -> str:
@@ -168,12 +171,32 @@ class SerialState:
             )
         return self.connections[connection_id]
 
+    def _limit_reached(self) -> RuntimeError:
+        return RuntimeError(
+            f"Maximum connections ({self.settings.max_connections}) reached. "
+            "Close a connection first. Set SERIAL_MCP_MAX_CONNECTIONS to adjust."
+        )
+
+    @contextmanager
+    def connection_slot(self) -> Iterator[None]:
+        """Hold one of the ``max_connections`` slots while a port opens, and release it afterwards.
+
+        Raises ``RuntimeError`` before anything opens when open connections and opens in progress fill every slot,
+        because opening a port can toggle DTR and RTS and reset the device. Opens in progress count, so two
+        concurrent opens at the limit cannot both reach the port. Like every registry change, it runs on the event
+        loop thread, so the counter needs no lock.
+        """
+        if len(self.connections) + self._opening >= self.settings.max_connections:
+            raise self._limit_reached()
+        self._opening += 1
+        try:
+            yield
+        finally:
+            self._opening -= 1
+
     def add_connection(self, conn: SerialConnection) -> None:
         if len(self.connections) >= self.settings.max_connections:
-            raise RuntimeError(
-                f"Maximum connections ({self.settings.max_connections}) reached. "
-                "Close a connection first. Set SERIAL_MCP_MAX_CONNECTIONS to adjust."
-            )
+            raise self._limit_reached()
         self.connections[conn.connection_id] = conn
 
     def remove_connection(self, connection_id: str) -> SerialConnection:

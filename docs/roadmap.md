@@ -16,23 +16,21 @@ Most items were collected from the archived\
 ## Fix list after the documentation overhaul
 
 These items are queued for the work that follows the documentation overhaul, in this order. Each links to its entry\
-below, which says what is wrong and why it matters; remove a line when its entry goes. The\
-[roadmap fix batch plan](plans/roadmap-fix-batch-implementation-plan.md) takes up the refused-open item.
+below, which says what is wrong and why it matters; remove a line when its entry goes.
 
-01. [A refused open can still reset the device](#a-refused-open-can-still-reset-the-device)
-02. [Ports open shared by default](#ports-open-shared-by-default)
-03. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
-04. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
-05. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
-06. [Mirror links replace existing files](#mirror-links-replace-existing-files)
-07. [Trace file failure at start](#trace-file-failure-at-start)
-08. [Review the script support](#review-the-script-support)
-09. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-10. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-11. [Demo device end-to-end check](#demo-device-end-to-end-check)
-12. [Limits scattered across modules](#limits-scattered-across-modules)
-13. [Generate the tools reference](#generate-the-tools-reference)
-14. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
+01. [Ports open shared by default](#ports-open-shared-by-default)
+02. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
+03. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
+04. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
+05. [Mirror links replace existing files](#mirror-links-replace-existing-files)
+06. [Trace file failure at start](#trace-file-failure-at-start)
+07. [Review the script support](#review-the-script-support)
+08. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+09. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+10. [Demo device end-to-end check](#demo-device-end-to-end-check)
+11. [Limits scattered across modules](#limits-scattered-across-modules)
+12. [Generate the tools reference](#generate-the-tools-reference)
+13. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
 
 ## Defects
 
@@ -75,13 +73,6 @@ while a writer can still touch the port.
 A script file send records `bytes_written=0` on generic transport exceptions, even if earlier segments were accepted.\
 Cooperative aborts retain their partial count. Preserve accepted-byte progress when a serial write or flush fails\
 unexpectedly, so file-send events do not underreport completed work.
-
-### A refused open can still reset the device
-
-`serial.open` opens the port and starts its threads before `SerialState.add_connection` checks\
-`SERIAL_MCP_MAX_CONNECTIONS`, so an open past the limit returns `limit_reached` only after the port was opened and\
-closed again. Opening can toggle DTR and RTS, which resets many boards, so a refused call can still reset the device.\
-Check the limit before opening the port.
 
 ### Plugin load paths resolve against the working directory
 

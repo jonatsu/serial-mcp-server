@@ -322,41 +322,45 @@ async def handle_open(state: SerialState, args: dict[str, Any]) -> dict[str, Any
     if exclusive is not None:
         kwargs["exclusive"] = exclusive
 
-    # Both threads build something that holds the port, so a cancelled request waits for them rather than
-    # abandoning them, then releases what they built; the cancellation arrives at the next checkpoint.
-    ser = await anyio.to_thread.run_sync(partial(pyserial.Serial, **kwargs))
-    build_stack = partial(
-        open_port_stack,
-        ser,
-        port=port,
-        baudrate=baudrate,
-        bytesize=bytesize,
-        parity=parity,
-        stopbits=stopbits,
-        timeout=timeout_s,
-        write_timeout=write_timeout_s,
-        encoding=encoding,
-        newline=newline,
-        pacing=pacing,
-        log_request=log_request,
-        connection_id=state.generate_id(),
-        mirror_mode=state.settings.mirror,
-        mirror_link=state.settings.mirror_link,
-    )
-    try:
-        conn = await anyio.to_thread.run_sync(build_stack)
-    except PortLogStartError as exc:
-        await run_to_completion(ser.close)
-        return _err("log_failed", str(exc))
-    except BaseException:
-        await run_to_completion(ser.close)
-        raise
-    try:
-        await anyio.lowlevel.checkpoint()  # a request cancelled while the stack was built ends here
-        state.add_connection(conn)
-    except BaseException:
-        await run_to_completion(stop_connections, [conn])  # joins the threads, closes the log and the port
-        raise
+    # The slot is taken before the port opens, because opening can reset the device: a refused open touches nothing.
+    with state.connection_slot():
+        # Both threads build something that holds the port, so a cancelled request waits for them rather than
+        # abandoning them, then releases what they built; the cancellation arrives at the next checkpoint.
+        ser = await anyio.to_thread.run_sync(partial(pyserial.Serial, **kwargs))
+        build_stack = partial(
+            open_port_stack,
+            ser,
+            port=port,
+            baudrate=baudrate,
+            bytesize=bytesize,
+            parity=parity,
+            stopbits=stopbits,
+            timeout=timeout_s,
+            write_timeout=write_timeout_s,
+            encoding=encoding,
+            newline=newline,
+            pacing=pacing,
+            log_request=log_request,
+            connection_id=state.generate_id(),
+            mirror_mode=state.settings.mirror,
+            mirror_link=state.settings.mirror_link,
+        )
+        try:
+            conn = await anyio.to_thread.run_sync(build_stack)
+        except PortLogStartError as exc:
+            await run_to_completion(ser.close)
+            return _err("log_failed", str(exc))
+        except BaseException:
+            await run_to_completion(ser.close)
+            raise
+        try:
+            await anyio.lowlevel.checkpoint()  # a request cancelled while the stack was built ends here
+            state.add_connection(conn)
+        except BaseException:
+            await run_to_completion(
+                stop_connections, [conn]
+            )  # joins the threads, closes the log and the port
+            raise
 
     result = _ok(
         message=f"Opened {port} at {baudrate} baud.",

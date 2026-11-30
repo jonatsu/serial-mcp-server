@@ -262,11 +262,59 @@ class TestConnectionStatus:
         assert result["mirror"]["pty_path"] == "/dev/ttys004"
 
 
+class TestConnectionLimit:
+    async def test_an_open_past_the_limit_never_opens_the_port(self, settings, mock_serial):
+        # Opening a port can toggle DTR and RTS and reset the device, so a refused open must not open it at all.
+        state = SerialState(settings.model_copy(update={"max_connections": 1}))
+        state.connections["s1"] = MagicMock()
+        with (
+            patch(
+                "serial_mcp_server.mcp.tools.connection.pyserial.Serial", return_value=mock_serial
+            ) as serial,
+            pytest.raises(RuntimeError, match="Maximum connections"),
+        ):
+            await handle_open(state, {"port": "/dev/ttyUSB0"})
+        serial.assert_not_called()
+
+    async def test_concurrent_opens_at_the_limit_open_one_port(self, settings, mock_serial, mock_reader):
+        state = SerialState(settings.model_copy(update={"max_connections": 1}))
+        opening = threading.Event()
+        proceed = threading.Event()
+        opened: list[str] = []
+
+        def slow_serial(**kwargs):
+            opened.append(kwargs["port"])
+            opening.set()
+            assert proceed.wait(5), "the test never let the port open"
+            return mock_serial
+
+        refused: list[BaseException] = []
+
+        async def second_open() -> None:
+            try:
+                await handle_open(state, {"port": "/dev/ttyUSB1"})
+            except RuntimeError as exc:
+                refused.append(exc)
+
+        with (
+            patch("serial_mcp_server.mcp.tools.connection.pyserial.Serial", side_effect=slow_serial),
+            patch("serial_mcp_server.port.stack.create_reader", return_value=mock_reader),
+        ):
+            async with anyio.create_task_group() as tg:
+                tg.start_soon(handle_open, state, {"port": "/dev/ttyUSB0"})
+                assert await anyio.to_thread.run_sync(opening.wait, 5)
+                await second_open()  # the first open is still inside pyserial.Serial
+                proceed.set()
+
+        assert opened == ["/dev/ttyUSB0"]
+        assert len(refused) == 1
+        assert len(state.connections) == 1
+
+
 class TestOpenResourceCleanup:
     async def test_open_cleans_up_on_add_connection_failure(self, settings):
-        """If add_connection raises (max connections), serial port and reader are closed."""
-        # Zero is not a valid configured value; the copy skips validation to force the failure.
-        state = SerialState(settings.model_copy(update={"max_connections": 0}))
+        """If add_connection raises, serial port and reader are closed."""
+        state = SerialState(settings)
         mock_ser = MagicMock()
         mock_ser.is_open = True
         mock_reader = MagicMock()
@@ -274,6 +322,9 @@ class TestOpenResourceCleanup:
         with (
             patch("serial_mcp_server.mcp.tools.connection.pyserial.Serial", return_value=mock_ser),
             patch("serial_mcp_server.port.stack.create_reader", return_value=mock_reader),
+            patch.object(
+                state, "add_connection", side_effect=RuntimeError("Maximum connections (1) reached.")
+            ),
             pytest.raises(RuntimeError),
         ):
             await handle_open(state, {"port": "/dev/ttyUSB0"})

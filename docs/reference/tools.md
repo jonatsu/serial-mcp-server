@@ -90,8 +90,8 @@ Only `port` is required. All other parameters have defaults.
 
 Any other value returns `invalid_params`. A port that this server already holds open returns `already_open`, and a\
 port that the operating system cannot open returns `io_error`. When the server already holds\
-`SERIAL_MCP_MAX_CONNECTIONS` connections, the open returns `limit_reached`. The server opens the port before it checks\
-that limit, so a refused open can still toggle DTR and RTS.
+`SERIAL_MCP_MAX_CONNECTIONS` connections, the open returns `limit_reached` without touching the port. Opens still in\
+progress count toward the limit.
 
 `exclusive` is optional. The server passes it to pyserial only when you give it. With `true`, pyserial takes a\
 non-blocking `flock` lock on the port, so another program that also locks the port cannot open it, and this open fails\

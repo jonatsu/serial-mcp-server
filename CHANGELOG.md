@@ -13,6 +13,8 @@
   it recorded only `tool_call_start`, so the trace showed a call that never ended.
 - The `SERIAL_MCP_MAX_WRITE_SECONDS` estimate counts the connection's parity and stop bits. Before, it assumed ten bits\
   per byte, so on a port with parity or two stop bits it allowed writes and file sends that took longer than the cap.
+- `serial.open` checks `SERIAL_MCP_MAX_CONNECTIONS` before it opens the port, and counts opens still in progress.\
+  Before, an open past the limit opened and closed the port first, which can toggle DTR and RTS and reset the device.
 
 ## 0.2.4
 
