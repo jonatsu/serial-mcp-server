@@ -37,6 +37,7 @@ warnings alone unless you are already changing that code.
 
 ## Documents
 
+- Read when you need any user or contributor document: [docs/README.md](docs/README.md) indexes them by task.
 - CONTRIBUTING's "Documentation" section says which file owns which kind of text. Record follow-up work in\
   `docs/roadmap.md`, and user-visible changes under `## Unreleased` in `CHANGELOG.md`.
 - Markdown prose stops at 120 characters, and a multi-line paragraph ends each line but the last with a `\` hard break.\

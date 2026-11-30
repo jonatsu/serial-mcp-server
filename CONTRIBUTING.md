@@ -24,8 +24,10 @@ Each kind of text has one home, so a reader knows where to look and a fact is wr
 | Where | Holds |
 | -- | -- |
 | `README.md` | What the server is and whether it fits, installation, and where to go next. |
+| `docs/README.md` | The index of every document, by what the reader wants to do. |
 | `docs/goals.md` | The project's purpose, ranked goals, constraints, and scope. |
-| `docs/how-to/` | One task each, such as enabling and writing plugins. |
+| `docs/getting-started.md` | The tutorial: a first session with the demo device. |
+| `docs/how-to/` | One task each, such as setting up a client or sharing a port. |
 | `docs/reference/` | Lookup material: tools, configuration, the script language, and the plugin interface. |
 | `docs/explanation/` | How the parts work and why: concepts for users, internals for contributors. |
 | `docs/roadmap.md` | Known work that no plan covers yet. |
