@@ -338,7 +338,8 @@ screen /tmp/serial-mcp0 115200
 | `rw` | External tools can both see data and write to the device. |
 
 **Platform:** macOS and Linux only. On Windows, setting `SERIAL_MCP_MIRROR` to `ro`/`rw` logs a warning and is silently\
-ignored. [Concepts](docs/explanation/concepts.md#pty-mirror--virtual-clone-ports) explains how the mirror works.
+ignored. [Concepts](docs/explanation/concepts.md#the-mirror-is-how-a-person-shares-the-port) explains how the mirror\
+works.
 
 ---
 

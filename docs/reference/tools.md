@@ -1,7 +1,17 @@
 # Tools Reference
 
-All tools return structured JSON: `{ "ok": true, ... }` on success,\
-`{ "ok": false, "error": { "code": "...", "message": "..." } }` on failure.
+Every tool returns one JSON object as a single text content block. Success is `{ "ok": true, ... }`. Failure is\
+`{ "ok": false, "error": { "code": "...", "message": "..." } }`, and [Errors](#errors) lists every code. A call whose\
+arguments fail the tool's input schema, such as one that leaves out a required argument, is rejected by the MCP SDK\
+before the tool runs, and that rejection does not use this format.
+
+Tool names here use dots, as in `serial.open`. When `SERIAL_MCP_TOOL_SEPARATOR` is set, the server replaces the dots in\
+every tool name, plugin tools included, and in the tool names that its messages and hints mention.
+
+The sections are [Serial Core](#serial-core), [Port Log](#port-log), [Scripts](#scripts),\
+[Introspection](#introspection), [Protocol Specs](#protocol-specs), [Tracing](#tracing), [Plugins](#plugins), and\
+[Errors](#errors). Limits that no variable changes, such as the read size cap, are in\
+[Fixed limits](configuration.md#fixed-limits).
 
 Built-in tools provide MCP tool annotations so clients can classify their behavior. These are hints; each client\
 decides whether to use a tool automatically or request approval. Serial read tools consume the shared buffer, so they\
@@ -42,7 +52,9 @@ Returns:
 }
 ```
 
-Fields like `vid`, `pid`, `serial_number`, `manufacturer`, and `product` are included when available.
+Each entry always has `device`, `description`, and `hwid`. The fields `name`, `vid`, `pid`, `serial_number`,\
+`manufacturer`, `product`, and `location` appear only when the platform reports a value. `vid` and `pid` are hex\
+strings such as `"0x1234"`.
 
 ### serial.open
 
@@ -67,6 +79,25 @@ Open a serial port connection. Returns a `connection_id` for use with other tool
 ```
 
 Only `port` is required. All other parameters have defaults.
+
+| Argument | Valid values |
+| -- | -- |
+| `bytesize` | 5, 6, 7, or 8 |
+| `parity` | `N`, `E`, `O`, `M`, or `S` |
+| `stopbits` | 1, 1.5, or 2 |
+| `timeout_ms`, `write_timeout_ms` | 0 or more |
+| `encoding` | A text codec; `hex` is not one |
+
+Any other value returns `invalid_params`. A port that this server already holds open returns `already_open`, and a\
+port that the operating system cannot open returns `io_error`. When the server already holds\
+`SERIAL_MCP_MAX_CONNECTIONS` connections, the open returns `limit_reached`. The server opens the port before it checks\
+that limit, so a refused open can still toggle DTR and RTS.
+
+`exclusive` is optional. The server passes it to pyserial only when you give it. With `true`, pyserial takes a\
+non-blocking `flock` lock on the port, so another program that also locks the port cannot open it, and this open fails\
+with `io_error` when another process holds the lock. The lock is advisory: a program that does not check it can still\
+open the port. Without `exclusive`, or with `false`, the port opens shared, and another program can open it while this\
+server holds it. The `already_open` check knows only this server's own connections.
 
 `timeout_ms` is the default wait of `serial.read`, `serial.readline`, and `serial.read_until` on this connection, and\
 `0` makes them return only what is already buffered. It does not set the port's own read timeout: the server fixes that\
@@ -112,8 +143,7 @@ are named `serial-mcp-log-<DDMMYYYY>-<HHMM>[-<n>].<extension>` in local time; al
 Files are created with mode `0600`, because a console log can capture passwords. If the log cannot be started, the port\
 is closed and the call returns `log_failed`. The server never deletes log files or script result files, and each\
 `serial.script.run` adds a result file and, when the connection has no active log, a port log. Point\
-`SERIAL_MCP_LOG_DIR` at a directory you clean. There is no log rotation yet; defining one is future work. A `jsonl`\
-entry looks like this:
+`SERIAL_MCP_LOG_DIR` at a directory you clean. The server does not rotate log files. A `jsonl` entry looks like this:
 
 ```json
 {
@@ -127,7 +157,8 @@ entry looks like this:
 }
 ```
 
-The `source` is `mcp` or `mirror`. Other entries have an `event` field instead of `dir`: `open`, `close`, `dtr`, `rts`,\
+The `source` of a `tx` entry is `mcp` or `mirror`; an `rx` entry has no `source`. Other entries have an `event` field\
+instead of `dir`: `open`, `close`, `dtr`, `rts`,\
 `flush`, `configure`, `mark`, `buffer_drop`, `send_file_start`, `send_file_end`, `script_start`, `script_end`,\
 `log_overflow` and `log_admission_failed`. If admission exceeds its payload, entry, or metadata limit, the log drops\
 whole new data or observational events rather than block the port. `serial.log.status` and `serial.log.stop` report\
@@ -163,7 +194,7 @@ Returns:
     "newline": "'\\r\\n'"
   },
   "mirror": {
-    "pty_path": "/dev/ttys004",
+    "pty_path": "/dev/pts/3",
     "link": "/tmp/serial-mcp0",
     "mode": "ro",
     "state": "active",
@@ -177,17 +208,22 @@ Returns:
 The `mirror` field is only present when `SERIAL_MCP_MIRROR` is set to `ro` or `rw`. It also includes `state`\
 (`active`, `failed`, or `closed`), `failure_reason` (null while healthy), `pending_bytes`, and `undelivered_bytes`.\
 A failed mirror retains its historical path and link in metadata; neither is attachable. See\
-[mirror delivery and recovery](../explanation/concepts.md#architecture) for limits and counter meanings.
+[when the mirror stops](../how-to/share-a-port.md#when-the-mirror-stops) for recovery, and\
+[Fixed limits](configuration.md#fixed-limits) for the output limit.
 
 ### serial.close
 
-Close a serial port connection and release the port.
+Close a serial port connection and release the port. If a script run is active on the connection, the server cancels it\
+first and waits up to five seconds for it to stop; it closes the connection even if the run has not stopped by then.\
+The server also stops the connection's port log.
 
 ```json
 {
   "connection_id": "s1a2b3c4"
 }
 ```
+
+Returns `{ "ok": true, "message": "Closed /dev/ttyUSB0.", "connection_id": "s1a2b3c4", "port": "/dev/ttyUSB0" }`.
 
 ### serial.connection_status
 
@@ -199,8 +235,29 @@ Check whether a serial connection is still open and return its configuration.
 }
 ```
 
-Returns `{ "ok": true, "is_open": true, "config": { ... }, "buffered_bytes": 0, "dropped_bytes": 0 }`. Includes\
-`mirror` when configured, including its failure state, and `log` when logging.
+Returns:
+
+```json
+{
+  "ok": true,
+  "message": "/dev/ttyUSB0 is open.",
+  "connection_id": "s1a2b3c4",
+  "is_open": true,
+  "config": {
+    "port": "/dev/ttyUSB0",
+    "baudrate": 115200,
+    "...": "..."
+  },
+  "opened_at": 1700000000.0,
+  "last_seen_ts": 1700000050.0,
+  "buffered_bytes": 0,
+  "dropped_bytes": 0
+}
+```
+
+`opened_at` is the time the connection opened, and `last_seen_ts` is the time of the last successful call on it, both\
+in seconds since the Unix epoch. `config` has the same shape as the `config` of the `serial.open` result. The result\
+includes `mirror` when the mirror is configured, including its failure state, and `log` when logging.
 
 `dropped_bytes` counts received bytes the 1 MiB read buffer discarded because nothing read them in time. A value above\
 zero means earlier output is lost, so read more often. Each drop also records a `buffer_drop` event in the port log.
@@ -219,16 +276,18 @@ and RTS and reset the device, so use this tool instead.
 }
 ```
 
-Pass at least one of `inter_char_delay_ms`, `chunk_size`, `chunk_delay_ms`, `encoding`, and `newline`. The pacing\
-arguments replace the whole pacing mode, as a per-write override on `serial.write` does, so\
-`{"inter_char_delay_ms": 8}` also clears any chunk pacing and `{"inter_char_delay_ms": 0}` turns pacing off. The server\
-validates every argument first; an invalid one returns `invalid_params` and leaves the connection unchanged.
+Pass at least one of `inter_char_delay_ms`, `chunk_size`, `chunk_delay_ms`, `encoding`, and `newline`. `newline` must\
+be a non-empty string, and `encoding` must be a text codec. The pacing arguments replace the whole pacing mode, as a\
+per-write override on `serial.write` does, so `{"inter_char_delay_ms": 8}` also clears any chunk pacing and\
+`{"inter_char_delay_ms": 0}` turns pacing off. The server validates every argument first; an invalid one returns\
+`invalid_params` and leaves the connection unchanged.
 
 A change applies to writes submitted afterwards, including PTY mirror input. Writes already submitted keep their\
 settings. A new `newline` becomes the default terminator for `serial.readline` and for `append_newline` on\
 `serial.write`.
 
-Returns `{ "ok": true, "config": { ... } }` in the same shape as `serial.connection_status`.
+Returns `{ "ok": true, "message": "Configured /dev/ttyUSB0.", "config": { ... } }`. `config` has the same shape as the\
+`config` of the `serial.open` result and shows the settings in force after the change.
 
 ### serial.read
 
@@ -244,7 +303,9 @@ timeout passes.
 }
 ```
 
-Only `connection_id` is required. `as` can be `"text"` (default), `"hex"`, or `"base64"`.
+Only `connection_id` is required. `nbytes` defaults to 256, and `timeout_ms` defaults to the connection's read timeout.\
+`as` can be `"text"` (default), `"hex"`, or `"base64"`. An `nbytes` above 1 MiB is clamped to 1 MiB with no error, so\
+check `n_read` in the reply. The bytes that the call does not return stay buffered.
 
 Returns:
 
@@ -259,6 +320,10 @@ Returns:
 }
 ```
 
+`encoding` appears only for `"text"`. Text decodes with replacement on each call, so an invalid byte, or a multi-byte\
+character split between two reads, becomes U+FFFD. `hex` and `base64` are exact. `serial.readline` and\
+`serial.read_until` return the same shape.
+
 ### serial.write
 
 Write data to a serial port.
@@ -271,8 +336,10 @@ Write data to a serial port.
 }
 ```
 
-- `as`: `"text"` (default), `"hex"`, or `"base64"` — how to interpret the `data` string
+- `as`: `"text"` (default), `"hex"`, or `"base64"`: how to interpret the `data` string
+- `encoding`: text encoding for this call only. The default is the connection's encoding.
 - `append_newline`: append the connection's newline (`\r\n` by default) after data
+- `newline`: the newline that `append_newline` sends, for this call only
 - `inter_char_delay_ms`: optional delay between transmitted characters, from 0 to 1000 milliseconds.
 - `chunk_size` and `chunk_delay_ms`: optional positive byte count and delay in milliseconds, up to 1000 ms. Both must\
   be set to use chunk pacing.
@@ -289,6 +356,10 @@ A delay of 8 ms per character can help receivers that overrun during long writes
 
 Returns `{ "ok": true, "message": "Wrote 12 byte(s) to /dev/ttyUSB0.", "bytes_written": 12 }`.
 
+Text that the encoding cannot represent is replaced, usually with `?`, and not rejected. Data in `hex` form that is not\
+valid hex, and data in `base64` form that cannot be decoded, return `invalid_value`. The base64 decoder skips\
+characters outside the base64 alphabet instead of rejecting them.
+
 Writes to one connection run in order on a single writer thread, so concurrent writes and mirror input never interleave\
 within a payload. If the connection closes while a write is queued, the call returns the error code\
 `connection_closed`. If a write stops early because `serial.flush` discarded it, or because the connection closed\
@@ -298,7 +369,8 @@ paced write between segments and returns no result.
 A paced write is rejected with `invalid_params` before any byte is sent when its estimated duration exceeds\
 `SERIAL_MCP_MAX_WRITE_SECONDS` (default 60). The estimate is the larger of the pauses between segments (the number of\
 segments times the delay) and the time the bytes take on the wire at the connection's baud rate, with ten bits per\
-byte. A write with no pacing is not capped. Time spent queued behind other writes is not counted. A write timeout\
+byte whatever the parity and stop bits, so the estimate runs low for a port that uses them. A write with no pacing is\
+not capped. Time spent queued behind other writes is not counted. A write timeout\
 partway through returns `write_aborted` with `bytes_written` set to the bytes of completed segments, which is a lower\
 bound because the host may have accepted part of the failed segment.
 
@@ -334,7 +406,9 @@ link sensitive files into it.
 The pacing arguments override the connection's, as on `serial.write`. Without pacing, the file goes out in 4 KiB\
 segments. The estimated duration must fit the `SERIAL_MCP_MAX_WRITE_SECONDS` cap: it is the larger of the pauses\
 between segments (the number of segments times the delay) and the time the bytes take on the wire at the connection's\
-baud rate with ten bits per byte. A transfer that stops early returns `write_aborted` with `bytes_written`, as\
+baud rate with ten bits per byte. Unlike `serial.write`, the wire time counts even without pacing. With the default cap\
+at 115200 baud, a file of more than about 690 000 bytes is refused, although an unpaced `serial.write` of that size is\
+not capped. A transfer that stops early returns `write_aborted` with `bytes_written`, as\
 `serial.write` does.
 
 With a port log active, the log records `send_file_start` and `send_file_end` events with that path, and the transfer's\
@@ -345,8 +419,8 @@ so neither the response nor the log shows the operator's directory layout.
 
 ### serial.readline
 
-Read a line from the serial port (reads until the newline character is received or `max_bytes` is reached). Uses the\
-connection's newline setting by default.
+Read a line from the serial port. The read ends when the newline arrives, when `max_bytes` is reached, or when the read\
+timeout passes. After a timeout it returns the partial line it has. Uses the connection's newline setting by default.
 
 ```json
 {
@@ -356,13 +430,15 @@ connection's newline setting by default.
 }
 ```
 
-Only `connection_id` is required. Supports `as` and `newline` overrides.
+Only `connection_id` is required. `max_bytes` defaults to 4096 and, above 1 MiB, is clamped to 1 MiB with no error.\
+Supports `as` and `newline` overrides. The returned data includes the newline when it arrived.
 
-Returns `{ "ok": true, "n_read": 15, "data": "OK 200 ready\r\n", "format": "text" }`.
+Returns `{ "ok": true, "n_read": 14, "data": "OK 200 ready\r\n", "format": "text", "encoding": "utf-8" }`.
 
 ### serial.read_until
 
-Read from the serial port until a delimiter string is received or `max_bytes` is reached.
+Read from the serial port until a delimiter string is received, `max_bytes` is reached, or the read timeout passes.\
+After a timeout it returns what it has.
 
 ```json
 {
@@ -372,7 +448,8 @@ Read from the serial port until a delimiter string is received or `max_bytes` is
 }
 ```
 
-Only `connection_id` is required. Default delimiter is `\n`.
+Only `connection_id` is required. Default delimiter is `\n`. `max_bytes` defaults to 4096 and is clamped to 1 MiB as on\
+`serial.readline`. The returned data includes the delimiter when it arrived.
 
 ### serial.flush
 
@@ -399,6 +476,9 @@ Set the DTR (Data Terminal Ready) control line. Usage is device-specific.
 }
 ```
 
+`value` is required: `true` sets the line high, `false` sets it low. Returns\
+`{ "ok": true, "message": "...", "dtr": false }`.
+
 ### serial.set_rts
 
 Set the RTS (Request To Send) control line. Usage is device-specific.
@@ -409,6 +489,8 @@ Set the RTS (Request To Send) control line. Usage is device-specific.
   "value": true
 }
 ```
+
+`value` is required, as for `serial.set_dtr`. Returns `{ "ok": true, "message": "...", "rts": true }`.
 
 ### serial.pulse_dtr
 
@@ -422,7 +504,8 @@ that began before a script run claimed the connection still sets the line high w
 }
 ```
 
-Only `connection_id` is required. Default duration is 100ms.
+Only `connection_id` is required. The default duration is 100 ms. A `duration_ms` above 10 000 is clamped to 10 000,\
+not rejected, and the result reports the duration used: `{ "ok": true, "message": "...", "duration_ms": 100 }`.
 
 ### serial.pulse_rts
 
@@ -435,6 +518,8 @@ pulse that began before a script run claimed the connection still sets the line 
   "duration_ms": 100
 }
 ```
+
+The default duration, the clamp, and the result are the same as for `serial.pulse_dtr`.
 
 ---
 
@@ -462,7 +547,27 @@ Only `connection_id` is required. The formats default to `SERIAL_MCP_LOG_FORMATS
 is `open`, with the connection's configuration. A connection that is already logging returns `already_logging`; call\
 `serial.log.stop` first. If the files cannot be created, the call returns `log_failed`.
 
-Returns `{ "ok": true, "log": { "formats": [...], "files": { "text": "<path>" }, "entries": 0, "dropped_bytes": 0 } }`.
+Returns:
+
+```json
+{
+  "ok": true,
+  "message": "Logging /dev/ttyUSB0.",
+  "connection_id": "s1a2b3c4",
+  "log": {
+    "formats": [
+      "text",
+      "jsonl"
+    ],
+    "files": {
+      "text": "<path>",
+      "jsonl": "<path>"
+    },
+    "entries": 0,
+    "dropped_bytes": 0
+  }
+}
+```
 
 ### serial.log.stop
 
@@ -474,10 +579,30 @@ Flush and close the log files. The connection stays open, and a later `serial.lo
 }
 ```
 
-Returns\
-`{ "ok": true, "files": [{ "format": "text", "path": "<path>", "bytes": 1234 }], "entries": 12, "dropped_bytes": 0 }`.\
-A connection that is not logging returns `not_logging`. The response also includes `dropped_entries`,\
-`dropped_events`, and `admission_error`, preserving the recording's failure evidence after stop.
+Returns:
+
+```json
+{
+  "ok": true,
+  "message": "Stopped logging /dev/ttyUSB0.",
+  "connection_id": "s1a2b3c4",
+  "files": [
+    {
+      "format": "text",
+      "path": "<path>",
+      "bytes": 1234
+    }
+  ],
+  "entries": 12,
+  "dropped_bytes": 0,
+  "dropped_entries": 0,
+  "dropped_events": 0,
+  "admission_error": null
+}
+```
+
+A connection that is not logging returns `not_logging`. The drop counters and `admission_error` preserve the\
+recording's failure evidence after stop.
 
 ### serial.log.status
 
@@ -546,8 +671,10 @@ Run a script on an open connection. The parser checks the whole script before th
 ```
 
 Pass exactly one of `path` or `source`. Paths must identify regular files strictly inside `SERIAL_MCP_SCRIPTS_DIR`,\
-which defaults to `.serial_mcp/scripts/`. Inline `source` is limited to 256 KiB. `vars` maps variable names to string\
-values. The parser reports every error with its source line. It sends no data if parsing fails.
+which defaults to `.serial_mcp/scripts/`. A script, whether inline `source` or the file at `path`, is limited to 256\
+KiB, and a file must be valid UTF-8. A script over the limit, a missing file, or a path outside the directory returns\
+`invalid_params`. `vars` maps variable names to string values. The parser reports every error with its source line. It\
+sends no data if parsing fails.
 
 `log` defaults to `true`. If no port log is active, the run starts one using `log_formats`. Without `log_formats`, it\
 uses `SERIAL_MCP_LOG_FORMATS`, then `text`. A log that the run starts is closed when the run ends, so the `log_paths`\
@@ -558,11 +685,12 @@ The response includes `run_id` and `state`. If the run finishes within `wait_ms`
 result. Each run also writes a result file under `SERIAL_MCP_LOG_DIR`, which the server never deletes. Parse failures\
 return `invalid_params` and an `errors` array. Each entry includes the source line, text, and message. A script `path`\
 that exists but cannot be read, or an operating-system error while the parser checks the `@send_file` paths, returns\
-`file_unreadable`. A `@send_file` file that exists but cannot be read passes that check, and the run then ends\
-`errored` with the reason `file_error`. If the port log cannot be started, the call returns `log_failed`. If the\
-connection closes while the script is starting, the call returns `not_found`. A pattern search longer than the limit\
-(`SERIAL_MCP_SCRIPT_PATTERN_SECONDS`, default 2 s) ends the run `errored` with the reason `regex_timeout`; see\
-[Limits](scripts.md#limits).
+`file_unreadable`. A `@send_file` file that exists but cannot be read passes that check. The run then ends `errored`\
+with the reason `file_error` when the file is missing, is a directory, or is unreadable by permission. Any other read\
+error ends it `errored` with the reason `serial_error`. If the port log cannot be started, the call returns\
+`log_failed`. If the connection closes while the script is starting, the call returns `not_found`. A pattern search\
+longer than the limit (`SERIAL_MCP_SCRIPT_PATTERN_SECONDS`, default 2 s) ends the run `errored` with the reason\
+`regex_timeout`; see [Limits](scripts.md#limits).
 
 `script_running` blocks `serial.write`, `serial.send_file`, `serial.configure`, `serial.flush`, `serial.set_dtr`,\
 `serial.set_rts`, `serial.pulse_dtr`, and `serial.pulse_rts`. `serial.log.start` and `serial.log.stop` also return\
@@ -572,7 +700,7 @@ reaches the device during the run, between the script's writes.
 
 ### serial.script.status
 
-Inspect a run by `run_id`, or inspect the latest run on a `connection_id`.
+Inspect a run by `run_id`, or inspect the latest run on a `connection_id`. Pass exactly one of them.
 
 ```json
 {
@@ -594,14 +722,24 @@ Request cancellation of an active run.
 }
 ```
 
-The handler waits up to five seconds for the runner to stop. If it remains active, the response includes\
-`cancel_requested: true`. Cancelling also removes a write of the run that is still queued behind other writes. An\
-unknown `run_id` returns `not_found`. The connection stays claimed until the runner returns.
+The handler waits up to five seconds for the runner to stop. Three results are possible:
+
+- The runner stopped: `{ "ok": true, "run_id": "...", "state": "...", "result": { ... } }`.
+- The runner is still active: `{ "ok": true, "run_id": "...", "state": "...", "cancel_requested": true }`.
+- The run had already finished: the same status that `serial.script.status` returns.
+
+Cancelling also removes a write of the run that is still queued behind other writes. An unknown `run_id`, including one\
+whose finished run the server no longer retains, returns `not_found`. The connection stays claimed until the runner\
+returns.
 
 ### serial.script.list
 
-List regular files in `SERIAL_MCP_SCRIPTS_DIR`, including each file's byte size and first comment line. If the\
-directory does not exist, the tool returns an empty list.
+List the regular files directly in `SERIAL_MCP_SCRIPTS_DIR`. The tool skips subdirectories and symbolic links, although\
+`serial.script.run` accepts a `path` in a subdirectory. If the directory does not exist, the tool returns an empty list.
+
+Returns\
+`{ "ok": true, "scripts": [{ "name": "boot-smoke.script", "size": 412, "description": "Boot check" }], "count": 1 }`.\
+`size` is in bytes, and `description` is the first comment line of the file, or `null` when it has none.
 
 ### serial.script.template
 
@@ -615,8 +753,9 @@ through a prompt.
 
 ### serial.connections.list
 
-List all open serial connections with their status, port, configuration, and timestamps. Useful for recovering\
-connection IDs after context loss.
+List all open serial connections with their port, open state, baud rate, encoding, timestamps, and buffered bytes.\
+Useful for recovering connection IDs after context loss. `serial.connection_status` returns the full configuration of\
+one connection.
 
 ```json
 {}
@@ -638,7 +777,7 @@ Returns:
       "last_seen_ts": 1700000050.0,
       "buffered_bytes": 0,
       "mirror": {
-        "pty_path": "/dev/ttys004",
+        "pty_path": "/dev/pts/3",
         "link": "/tmp/serial-mcp0",
         "mode": "ro",
         "state": "active",
@@ -659,13 +798,16 @@ many unread bytes are in the connection's read buffer.
 
 ## Protocol Specs
 
-Tools for managing serial device protocol specs. Specs are markdown files with YAML front-matter stored in\
-`.serial_mcp/specs/`. The spec index, `.serial_mcp/index.json`, records the registered specs. When it exists but cannot\
-be read as a JSON object, every tool that reads it returns `index_corrupt` and leaves the file as it is.
+Tools for managing serial device protocol specs. A spec is a markdown file with YAML front matter. It can be any file\
+inside the project directory, which is the parent of the data directory; `serial.spec.template` suggests a path in the\
+`specs` directory of the data directory. The spec index, `index.json` in the data directory, records the registered\
+specs. When the index exists but cannot be read as a JSON object, every tool that reads it returns `index_corrupt` and\
+leaves the file as it is. Delete the file to start a new index, which forgets every registration.
 
 ### serial.spec.template
 
-Return a markdown template for a new serial protocol spec.
+Return a markdown template for a new serial protocol spec. The suggested file name is the device name in lower case,\
+with each run of characters other than `a-z` and `0-9` replaced by `-`, and `my-device` when no name is given.
 
 ```json
 {
@@ -673,13 +815,24 @@ Return a markdown template for a new serial protocol spec.
 }
 ```
 
-Returns\
-`{ "ok": true, "template": "---\nkind: serial-protocol\n...", "suggested_path": ".serial_mcp/specs/mydevice.md" }`.
+Returns:
+
+```json
+{
+  "ok": true,
+  "template": "---\nkind: serial-protocol\n...",
+  "suggested_path": "/home/me/project/.serial_mcp/specs/mydevice.md"
+}
+```
+
+The suggested path is absolute.
 
 ### serial.spec.register
 
-Register a spec file in the index. Validates YAML front-matter (requires `kind: serial-protocol` and `name`). The path\
-must be inside the project directory.
+Register a spec file in the index. The front matter must have `kind: serial-protocol` and a non-empty `name`. The path\
+must be inside the project directory. A relative path resolves against the server's working directory, not the data\
+directory. A path outside the project directory and invalid front matter both return `invalid_spec`, and a missing file\
+returns `not_found`.
 
 ```json
 {
@@ -687,7 +840,20 @@ must be inside the project directory.
 }
 ```
 
-Returns `{ "ok": true, "spec_id": "a1b2c3d4e5f67890", "name": "MyDevice Protocol", ... }`.
+Returns:
+
+```json
+{
+  "ok": true,
+  "spec_id": "a1b2c3d4e5f67890",
+  "path": "/home/me/project/.serial_mcp/specs/mydevice.md",
+  "name": "MyDevice Protocol",
+  "kind": "serial-protocol"
+}
+```
+
+The `spec_id` is the first 16 hex digits of the SHA-256 of the file's resolved path, so registering the same path again\
+updates one entry, and a moved file gets a new id.
 
 ### serial.spec.list
 
@@ -697,12 +863,13 @@ List all registered specs with their metadata.
 {}
 ```
 
-Returns `{ "ok": true, "specs": [...], "count": 2 }`.
+Returns `{ "ok": true, "specs": [...], "count": 2 }`. Each entry has `spec_id`, `path`, `name`, and `kind`.
 
 ### serial.spec.attach
 
 Attach a registered spec to a connection session (in-memory only). The spec will be available via `serial.spec.get` for\
-the duration of the connection.
+the duration of the connection. An unknown `spec_id` or a missing file returns `not_found`. Returns\
+`{ "ok": true, "spec_id": "...", "path": "..." }`.
 
 ```json
 {
@@ -713,7 +880,9 @@ the duration of the connection.
 
 ### serial.spec.get
 
-Get the attached spec for a connection (returns `null` if none attached).
+Get the attached spec for a connection. Returns\
+`{ "ok": true, "spec": { "spec_id": "...", "path": "...", "meta": { ... } } }`, or `"spec": null` when none is\
+attached.
 
 ```json
 {
@@ -723,7 +892,9 @@ Get the attached spec for a connection (returns `null` if none attached).
 
 ### serial.spec.read
 
-Read full spec content, file path, and metadata by spec_id.
+Read full spec content, file path, and metadata by spec_id. Returns `spec_id`, `path`, `meta` (the front matter),\
+`body` (the text after the front matter), and `content` (the whole file). An unknown `spec_id` or a missing file\
+returns `not_found`.
 
 ```json
 {
@@ -733,7 +904,10 @@ Read full spec content, file path, and metadata by spec_id.
 
 ### serial.spec.search
 
-Full-text search over a spec's content. Returns matching snippets with line numbers and context.
+Search a spec line by line. The query splits on whitespace, and each term matches case-insensitively as a substring. A\
+line scores one point for each term it contains. The tool returns the best `k` lines (10 by default), highest score\
+first and then in file order, so a broad query can leave later matches out. Each result has the `line` number, its\
+`text`, its `score`, and a `context` of the line before and the line after.
 
 ```json
 {
@@ -743,20 +917,43 @@ Full-text search over a spec's content. Returns matching snippets with line numb
 }
 ```
 
+Returns:
+
+```json
+{
+  "ok": true,
+  "results": [
+    {
+      "line": 12,
+      "text": "...",
+      "score": 2,
+      "context": "11: ...\n12: ...\n13: ..."
+    }
+  ],
+  "count": 1
+}
+```
+
 ---
 
 ## Tracing
 
-Tools for inspecting the JSONL trace log. Tracing is enabled by default and records every tool call. The trace strips\
-write `data`, and the inline `source` and `vars` of `serial.script.run`, from traced args unless\
-`SERIAL_MCP_TRACE_PAYLOADS` is set.
+Tools for inspecting the JSONL trace log. Tracing is enabled by default and records every tool call. Unless\
+`SERIAL_MCP_TRACE_PAYLOADS` is set, the trace strips the top-level arguments named `data`, `source`, and `vars` from\
+the traced arguments of every tool, plugin tools included.
 
-Each tool call records two events, and `connection_id` is copied from the arguments when present:
+Each tool call records two events: `tool_call_start`, and `tool_call_end` with the outcome. The `connection_id` field\
+is the call's `connection_id` argument, or `null` when the call has none. A call to an unknown tool records only\
+`tool_call_start`. `ts` is a UTC timestamp with a `+00:00` offset, and `duration_ms` is in milliseconds, rounded to\
+0.1:
 
 ```jsonl
-{"ts":"2025-01-01T00:00:00.000Z","event":"tool_call_start","tool":"serial.read","args":{"connection_id":"s1"},"connection_id":"s1"}
-{"ts":"2025-01-01T00:00:00.050Z","event":"tool_call_end","tool":"serial.read","ok":true,"error_code":null,"duration_ms":50,"connection_id":"s1"}
+{"ts":"2025-01-01T00:00:00.000000+00:00","event":"tool_call_start","tool":"serial.read","args":{"connection_id":"s1"},"connection_id":"s1"}
+{"ts":"2025-01-01T00:00:00.050000+00:00","event":"tool_call_end","tool":"serial.read","ok":true,"error_code":null,"duration_ms":50.0,"connection_id":"s1"}
 ```
+
+The server writes each event to `traces/trace.jsonl` in the data directory and keeps the newest 2000 events in memory.\
+The trace file receives every event, and the tools below read the memory ring.
 
 ### serial.trace.status
 
@@ -773,7 +970,7 @@ Returns:
   "ok": true,
   "enabled": true,
   "event_count": 42,
-  "file_path": ".serial_mcp/traces/trace.jsonl",
+  "file_path": "/home/me/project/.serial_mcp/traces/trace.jsonl",
   "file_state": "active",
   "file_error": null,
   "payloads_logged": false,
@@ -783,13 +980,15 @@ Returns:
 
 `file_state` is `disabled`, `active`, `failed`, or `closed`; in-memory tracing remains available when the file sink\
 fails. `file_error` reports a sanitized exception class and errno, without file contents or exception text. A runtime\
-write, flush, or cleanup failure disables the sink and emits one warning without changing tool results. File-sink\
-startup failures retain their existing behavior. Restart the server to retry a failed sink.
+write, flush, or cleanup failure disables the sink and emits one warning without changing tool results. Restart the\
+server to retry a failed sink. If the server cannot open the trace file when it starts, it does not start. When tracing\
+is off, `serial.trace.status` returns only `enabled` (`false`), `file_state` (`disabled`), and `file_error` (`null`).
 
 ### serial.trace.tail
 
-Return the last N trace events (default 50). Zero returns no events; negative or invalid counts return\
-`invalid_params`, even when tracing is disabled. Positive integer strings are accepted.
+Return the last N trace events (default 50) from the memory ring, which holds at most 2000. Zero returns no events;\
+negative or invalid counts return `invalid_params`, even when tracing is disabled. Positive integer strings are\
+accepted. When tracing is off, the result is `{ "ok": true, "enabled": false }`.
 
 ```json
 {
@@ -803,13 +1002,16 @@ Returns `{ "ok": true, "events": [{ "ts": "...", "event": "tool_call_start", "to
 
 ## Plugins
 
-Tools for managing user plugins. Plugins live in `.serial_mcp/plugins/` and add device-specific tools without modifying\
-the core server; they load only when `SERIAL_MCP_PLUGINS` enables them. [Plugins](../how-to/use-plugins.md) explains\
-enabling, installing, and writing them.
+Tools for managing user plugins. Plugins live in the `plugins` directory of the data directory and add device-specific\
+tools without modifying the core server; they load only when `SERIAL_MCP_PLUGINS` enables them.\
+[Plugins](../how-to/use-plugins.md) explains enabling, installing, and writing them, and the [plugin interface\
+reference](plugin-api.md) states the module contract and the load rules.
 
 ### serial.plugin.template
 
-Return a Python plugin template. Optionally pre-fill with a device name.
+Return a Python plugin template. Optionally pre-fill with a device name. The suggested file name is the device name in\
+lower case, with each run of characters other than `a-z` and `0-9` replaced by `_`, and `my_device` when no name is\
+given.
 
 ```json
 {
@@ -817,8 +1019,17 @@ Return a Python plugin template. Optionally pre-fill with a device name.
 }
 ```
 
-Returns\
-`{ "ok": true, "template": "\"\"\"Plugin for MyDevice...", "suggested_path": ".serial_mcp/plugins/mydevice.py" }`.
+Returns:
+
+```json
+{
+  "ok": true,
+  "template": "\"\"\"Plugin for MyDevice...",
+  "suggested_path": "/home/me/project/.serial_mcp/plugins/mydevice.py"
+}
+```
+
+The suggested path is absolute.
 
 ### serial.plugin.list
 
@@ -853,11 +1064,15 @@ Returns:
 }
 ```
 
-The `meta` field is plugin-defined (optional). Common keys: `description`, `device_name_contains`.
+The `meta` field is plugin-defined (optional). Common keys: `description`, `device_name_contains`. `policy` is\
+`disabled`, `*` when every plugin may load, or the allowed plugin names as a sorted, comma-separated list.
 
 ### serial.plugin.reload
 
-Hot-reload a plugin by name. Re-imports the module and refreshes tools.
+Hot-reload a plugin by name. Re-imports the module and refreshes tools. If the reload fails, the plugin stays unloaded\
+and its tools are gone until a later `serial.plugin.load` succeeds. An unknown or unloaded name returns `not_found`,\
+and a failed import or validation returns `plugin_error`. The [interface\
+reference](plugin-api.md#reload-and-failed-loads) describes what a failure leaves behind.
 
 ```json
 {
@@ -865,17 +1080,25 @@ Hot-reload a plugin by name. Re-imports the module and refreshes tools.
 }
 ```
 
-Returns `{ "ok": true, "name": "gps", "tools": ["gps.get_position"], "notified": true }`.
+Returns `{ "ok": true, "name": "gps", "tools": ["gps.get_position"], "notified": true }`. `notified` tells whether the\
+server managed to tell the client that its tool list changed.
 
 ### serial.plugin.load
 
-Load a new plugin from a file or directory path. The path must be inside `.serial_mcp/plugins/`.
+Load a new plugin from a file or directory path. The path must be inside the plugins directory. A relative path\
+resolves against the server's working directory, so the example below works only when the server runs in the project\
+root. Otherwise pass the absolute path, built from the `plugins_dir` that `serial.plugin.list` reports. Loading a\
+plugin that is already loaded replaces it.
 
 ```json
 {
   "path": ".serial_mcp/plugins/gps.py"
 }
 ```
+
+The server checks the plugin policy before it runs any plugin code. A policy that excludes the plugin returns\
+`plugins_disabled`. A path outside the plugins directory, an invalid plugin, and a tool name that collides with an\
+existing tool return `plugin_error`. An empty `path` returns `invalid_params`.
 
 Returns:
 
@@ -890,3 +1113,44 @@ Returns:
   "hint": "Plugin loaded on the server. The client may need a restart to call the new tools."
 }
 ```
+
+---
+
+## Errors
+
+A failed call returns `{ "ok": false, "error": { "code": "...", "message": "..." } }`. Match on `code`; the `message`\
+is written for people and can change. Some errors add fields, such as `bytes_written` on `write_aborted` and `errors`\
+on a script parse failure.
+
+### Errors any tool can return
+
+The server maps an exception that a tool raises to one of these codes. The same mapping applies to plugin tools.
+
+| Code | Returned when | What to do |
+| -- | -- | -- |
+| `unknown_tool` | The name matches no registered tool. A plugin tool that is not loaded counts, and so does a dotted name when `SERIAL_MCP_TOOL_SEPARATOR` renamed the tools. | Use a name from the client's tool list. |
+| `not_found` | A lookup fails: an unknown `connection_id`, `spec_id`, or `run_id`, a spec file that no longer exists, a plugin that is not loaded, or a connection that closed while a log or script was starting. | Call `serial.connections.list` for connection IDs, or the matching list tool. |
+| `invalid_params` | An argument is the wrong type, is out of range, or conflicts with another argument. This includes a script that fails to parse, which adds an `errors` array. | Read the message, and correct the argument. |
+| `limit_reached` | The server already holds `SERIAL_MCP_MAX_CONNECTIONS` connections. Any other `RuntimeError` in a tool, including a plugin's, returns this code too. | Close a connection, or raise the variable. |
+| `io_error` | The serial layer failed: the port cannot be opened (it does not exist, you lack permission, or another process holds its lock), or an I/O call on an open port failed. | Check the port with `serial.list_ports`, and reopen it. |
+| `disconnected` | A call raised `ConnectionError`. | Check `serial.connection_status`, and reopen the connection if it is gone. |
+| `timeout` | A call raised `TimeoutError`. The message is `Serial operation timed out.` A read that finds no data does not return this: it returns an empty result. | Retry, or check the device. |
+| `internal` | Any other exception. The message names the tool and says to check the server log, which goes to stderr. | Report it, with the server log. |
+
+### Errors that belong to specific tools
+
+| Code | Returned when | What to do |
+| -- | -- | -- |
+| `already_open` | `serial.open` for a port that this server already holds open. The message names the connection. | Use that connection, or close it first. |
+| `script_running` | A script run owns the connection. [Scripts](#scripts) lists the tools it blocks. | Wait for the run, or call `serial.script.cancel`. |
+| `connection_closed` | `serial.write` or `serial.send_file` queued a write, and the connection closed before the write started. | Reopen the connection. |
+| `write_aborted` | `serial.write` or `serial.send_file` stopped early, because `serial.flush` discarded the write, the connection closed mid-write, or a write timed out. The result carries `bytes_written`. | Read `bytes_written` to see how much went out, then resend the rest. |
+| `invalid_value` | `serial.write` got `data` that is not valid hex or base64 for its `as` setting. | Correct the data or the `as` value. |
+| `file_unreadable` | A file exists but cannot be read: the target of `serial.send_file`, the `path` of `serial.script.run` or a `@send_file` path that the parser checks, or the directory that `serial.script.list` lists. | Fix the permissions on the file or directory. |
+| `log_failed` | The port log could not start in `serial.open`, `serial.log.start`, or `serial.script.run`, or `serial.log.mark` could not record its marker. A failed `serial.open` also closes the port. | Check the log directory, and the marker's size. |
+| `already_logging` | `serial.log.start` on a connection that is already logging. | Call `serial.log.stop` first. |
+| `not_logging` | `serial.log.stop` or `serial.log.mark` on a connection that is not logging. | Call `serial.log.start`. |
+| `invalid_spec` | `serial.spec.register` for a path outside the project directory, or for a file whose front matter lacks `kind: serial-protocol` or a `name`. | Move the file, or correct the front matter. |
+| `index_corrupt` | A spec tool found that the spec index exists but is not a readable JSON object. | Fix the file, or delete it to start a new index. |
+| `plugins_disabled` | `serial.plugin.load` for a plugin that `SERIAL_MCP_PLUGINS` does not allow, or while plugins are disabled. | Set `SERIAL_MCP_PLUGINS`, and restart the server. |
+| `plugin_error` | A plugin load or reload failed: the path is outside the plugins directory, the module is invalid, importing it raised, its name is reserved, or a tool name collides. | Fix the plugin, and call `serial.plugin.load`. |

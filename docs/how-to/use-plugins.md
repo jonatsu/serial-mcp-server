@@ -6,21 +6,18 @@ the agent calls one tool instead of composing writes and reads, and gets parsed 
 tools exactly like the built-in ones, in the same tool list.
 
 Plugins are optional. Without them the agent still reaches every device through the built-in tools, and a [protocol\
-spec](../explanation/concepts.md#protocol-specs--teaching-the-agent-about-your-device) is often enough to teach it a\
+spec](../explanation/concepts.md#specs-carry-knowledge-plugins-carry-shortcuts) is often enough to teach it a\
 protocol. Write a plugin when the same operations come up again and again, when a reply needs parsing, or when a\
 multi-step exchange should always run the same way.
 
+This page covers the tasks. The [plugin interface reference](../reference/plugin-api.md) states the module contract,\
+the naming rules, and the policy values.
+
 ## Enabling plugins
 
-Plugins are off by default. `SERIAL_MCP_PLUGINS` turns them on when the server starts:
-
-| Value | Effect |
-| -- | -- |
-| unset | Plugins are disabled; none load. |
-| `all` | Every plugin in the plugins directory may load. |
-| `name1,name2` | Only the named plugins may load. |
-
-Set it where the MCP client starts the server, for example:
+Plugins are off by default. `SERIAL_MCP_PLUGINS` turns them on when the server starts. Set it to `all` to allow every\
+plugin in the plugins directory, or to a comma-separated list of names, such as `gps,demo`, to allow only those. Names\
+are case-sensitive. Set it where the MCP client starts the server, for example:
 
 ```bash
 claude mcp add serial -e SERIAL_MCP_PLUGINS=all -- serial_mcp
@@ -35,17 +32,25 @@ network connections, and drive any open port. Enable only plugins you have read 
 Plugins live in the `plugins` directory of the data root, `.serial_mcp/plugins/` by default (`SERIAL_MCP_SPEC_ROOT`\
 moves the data root). A plugin is either one file, `.serial_mcp/plugins/<name>.py`, or a package directory,\
 `.serial_mcp/plugins/<name>/__init__.py`. The file or directory name is the plugin's name, which `SERIAL_MCP_PLUGINS`\
-lists; `all` is reserved.
+lists.
 
 When the server starts, it loads every allowed plugin in the directory. A plugin that fails to load is logged and\
-skipped, and the others still load. While the server runs:
+skipped, and the others still load. A plugin that the name list excludes is logged at error level and skipped. While\
+the server runs:
 
-- `serial.plugin.list` shows the loaded plugins, their tools, and whether plugins are enabled.
+- `serial.plugin.list` shows the loaded plugins, their tools, the plugins directory, and whether plugins are enabled.
 - `serial.plugin.load` loads a new plugin from the plugins directory. Paths outside it are refused.
 - `serial.plugin.reload` re-imports a loaded plugin after its file changes.
 
+A relative `path` for `serial.plugin.load` resolves against the server's working directory, not the data root. Pass the\
+absolute `plugins_dir` that `serial.plugin.list` reports, joined with the file name, unless the server runs from the\
+project root.
+
+If a reload fails, for example on a syntax error, the plugin stays unloaded and its tools disappear. Fix the file, then\
+call `serial.plugin.load` with its path. `serial.plugin.reload` returns `not_found` for a plugin that is not loaded.
+
 The server tells the client when its tool list changes, but some clients read the list only once per session. If newly\
-loaded tools do not appear, restart the client; editing an already-loaded plugin and reloading it works without a\
+loaded tools do not appear, restart the client. Editing an already-loaded plugin and reloading it works without a\
 restart.
 
 To try one, copy the demo device's plugin and load it:
@@ -55,12 +60,12 @@ mkdir -p .serial_mcp/plugins
 cp examples/demo-device/demo_device_plugin.py .serial_mcp/plugins/
 ```
 
-Then start the server with `SERIAL_MCP_PLUGINS=all` and ask the agent to open the demo device; see\
-[the demo device](../../examples/demo-device/README.md).
+Then start the server with `SERIAL_MCP_PLUGINS=all` and ask the agent to open the demo device; see [the demo\
+device](../../examples/demo-device/README.md).
 
 ## Writing a plugin
 
-A plugin module defines three names:
+A plugin module defines `TOOLS`, `HANDLERS`, and optionally `META`:
 
 ```python
 from serial_mcp_server.plugin_api import SerialState, Tool, ToolAnnotations, handle_read_until, handle_write, ok
@@ -90,24 +95,16 @@ async def version(state: SerialState, args: dict) -> dict:
 HANDLERS = {"demo.version": version}
 ```
 
-`TOOLS` lists the MCP tool definitions, and `HANDLERS` maps each tool name to an async function that takes the server\
-state and the call's arguments and returns a result. Every tool needs exactly one handler, and a tool name must not\
-collide with a built-in or another plugin's tool; name tools `<plugin>.<action>`. `META` is free-form metadata that\
-`serial.plugin.list` shows the agent, so it can match the plugin to a device; `description` and `device_name_contains`\
-are the common keys.
-
-Import only from `serial_mcp_server.plugin_api`. It provides `ok` and `err` to build results, `SerialState`, `Tool`,\
-`ToolAnnotations`, and the handlers `handle_write`, `handle_read`, `handle_readline`, and `handle_read_until`. That\
-module is the plugin interface: its names change only with a CHANGELOG entry, while the server's other modules can move\
-between releases. Reach the device through those handlers rather than the port object, because the server's reader\
-thread owns reads and its writer thread queues and paces every write, which keeps the port log, the mirror, and a\
-running script consistent. A plugin that reads the port object directly gets the server's fixed 200 ms port read\
-timeout, not the connection's `timeout_ms`, which sets only the handlers' default wait.
+Each tool in `TOOLS` needs one handler in `HANDLERS` under the same name. Name tools `<plugin>.<action>`, and keep each\
+name unique among the built-in tools and the other plugins. Import only from `serial_mcp_server.plugin_api`, and reach\
+the device through its `handle_*` functions rather than the port object, so the port log, the mirror, and a running\
+script stay consistent. The reference lists the exports and the rules.
 
 Write tool descriptions for the agent: say when to use the tool, what it returns, and what it changes on the device.\
-Add MCP `annotations`, such as `readOnlyHint`, where they apply; the server passes them to the client unchanged. An\
-exception a handler raises becomes an error result, so a `KeyError` for an unknown connection returns `not_found`, and\
-a `ValueError` returns `invalid_params`.
+Add MCP `annotations`, such as `readOnlyHint`, where they apply.
+
+A handler can return `err("code", "message")` for a failure it expects. An exception it raises becomes an error result\
+with a code the exception type picks, so a `RuntimeError` returns `limit_reached`. The reference maps every type.
 
 ## Letting the agent write plugins
 

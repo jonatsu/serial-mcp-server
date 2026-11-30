@@ -1,350 +1,165 @@
 # Concepts
 
-How the Serial MCP server works, and how the pieces fit together.
-
----
-
-## How the agent interacts with devices
-
-The server gives an AI agent (like Claude) a set of serial tools over the MCP protocol. The agent uses these tools to\
-talk to real hardware — listing ports, opening connections, sending commands, and reading responses.
-
-Everything is **stateful**: connections persist across tool calls. The agent doesn't have to re-open the port between\
-each operation.
-
-```
-┌─────────────┐       stdio/MCP        ┌──────────────────┐      serial       ┌──────────┐
-│  AI Agent   │ ◄────────────────────► │ Serial MCP Server │ ◄──────────────► │  Device  │
-│ (Claude etc)│   structured JSON      │  (this project)   │    pyserial      │          │
-└─────────────┘                        └──────────────────┘                   └──────────┘
-```
-
-The agent sees tools like `serial.open`, `serial.write`, `serial.readline`. It calls them, gets structured JSON back,\
-and reasons about what to do next.
-
----
-
-## Security model
-
-Plugins can execute arbitrary code, so they are opt-in:
-
-| `SERIAL_MCP_PLUGINS` | Effect |
-| -- | -- |
-| *(unset)* | Plugins disabled — no loading, no discovery |
-| `all` | All plugins in `.serial_mcp/plugins/` are loaded |
-| `name1,name2` | Only named plugins are loaded |
-
-The agent cannot bypass these flags. It can only use the tools the server exposes, and the server enforces the policy.
-
-Path containment is enforced for all filesystem operations:
-
-- **Plugins** must be inside `.serial_mcp/plugins/`
-- **Specs** must be inside the project directory (parent of `.serial_mcp/`)
-- **Traces** always write to `.serial_mcp/traces/trace.jsonl` (not configurable)
-
-The agent is not a trusted principal — the server enforces all safety boundaries regardless of what the agent “wants”\
-to do.
-
----
-
-## Protocol specs — teaching the agent about your device
-
-Specs are markdown files that describe a serial device's protocol: connection settings, message format, commands, and\
-multi-step flows.
-
-```
-.serial_mcp/
-  specs/
-    my-device.md      # protocol documentation
-```
-
-The agent reads specs to understand what a device can do. Without a spec, the agent can still open a port and exchange\
-data, but it won't know what commands to send or what responses mean.
-
-### How specs help the agent
-
-```
-Without spec:                         With spec:
-  "I opened /dev/ttyUSB0 at 115200.    "This is the GPS module. It uses
-   I can send bytes but I don't          9600 baud, NMEA 0183 format.
-   know what the device expects."        $GPGGA sentences contain lat/lon.
-                                         Send $PMTK314,0,1,0,0,0,0*29
-                                         to enable RMC-only output."
-```
-
-### Creating a spec
-
-Tell the agent about your device's protocol — paste a datasheet, a link to docs, or just describe the commands in chat.\
-The agent will create the spec file, register it, and use it in future sessions.
-
-You can also write specs by hand. They're just markdown files with a small YAML header.
-
-### How the agent uses specs
-
-After opening a connection, the agent can check for registered specs, attach a matching one, and reference it\
-throughout the session — looking up commands, expected responses, and multi-step flows as needed.
-
-Specs are freeform markdown. The agent reads and reasons about them — there's no rigid schema to fight, so specs can\
-evolve naturally with your protocol.
-
-### Beyond the agent
-
-Specs aren't just for the agent — they're structured protocol documentation that lives in your repo. If you're\
-designing a new serial protocol, specs created during agent sessions become the foundation for official protocol docs.\
-They capture what was discovered, tested, and verified through real device interaction.
-
----
-
-## Plugins — giving the agent shortcut tools
-
-Plugins add device-specific tools to the server. Instead of the agent manually composing write/read sequences, a plugin\
-provides high-level operations like `gps.get_position` or `sensor.read_temp`. [Plugins](../how-to/use-plugins.md)\
-covers enabling, installing, and writing them; this section explains how they fit with the rest.
-
-```
-.serial_mcp/
-  plugins/
-    gps.py           # adds gps.* tools
-    sensor.py        # adds sensor.* tools
-```
-
-### What a plugin provides
-
-```python
-TOOLS = [...]       # Tool definitions the agent can call
-HANDLERS = {...}    # Implementation for each tool
-META = {...}        # Optional: matching hints (device name patterns, description)
-```
-
-### How the agent uses plugins
-
-After opening a connection, the agent checks `serial.plugin.list`. Each plugin includes metadata that helps the agent\
-decide if it fits:
-
-```json
-{
-  "name": "gps",
-  "tools": [
-    "gps.get_position",
-    "gps.configure_output"
-  ],
-  "meta": {
-    "description": "NMEA GPS module plugin",
-    "device_name_contains": "GPS"
-  }
-}
-```
-
-### AI-authored plugins
-
-The agent can also **create** plugins. Using `serial.plugin.template`, it generates a skeleton, fills in the\
-implementation based on the device spec, and saves it to `.serial_mcp/plugins/`. `serial.plugin.load` then adds the new\
-tools without a server restart, although some clients show them only after their own restart. Review generated plugins\
-before enabling them in sensitive environments.
-
-This is the core loop: the agent explores a device, writes a plugin for it, and future sessions get shortcut tools.
-
-### Beyond the agent
-
-Plugin code runs with the same privileges as the MCP server process. It can serve as a starting point for standalone\
-test scripts, CLI tools, or production libraries. The agent writes the first draft based on the device spec, and you\
-refine it into whatever you need.
-
----
-
-## How specs and plugins connect
-
-Specs and plugins serve different roles:
-
-|  | Spec | Plugin |
-| -- | -- | -- |
-| **What** | Documentation | Code |
-| **Purpose** | Teach the agent what the device can do | Give the agent shortcut tools |
-| **Format** | Freeform markdown | Python module |
-| **Required?** | No — agent can still explore with raw tools | No — agent can use raw serial tools |
-| **Bound to** | A connection (via `serial.spec.attach`) | Global (all connections) |
-
-They work together:
-
-```
-                    ┌──────────────────┐
-                    │  Protocol Spec   │──── "What can this device do?"
-                    │  (markdown)      │     Agent reads and reasons
-                    └────────┬─────────┘
-                             │
-                     agent reasons about
-                     the spec, or creates
-                             │
-                    ┌────────▼─────────┐
-                    │     Plugin       │──── "Shortcut tools for this device"
-                    │  (Python module) │     Agent calls directly
-                    └──────────────────┘
-```
-
-A plugin doesn't require a spec, and a spec doesn't require a plugin. But when both exist for a device, the agent gets\
-the best of both: deep protocol knowledge from the spec, and fast operations from the plugin.
-
----
-
-## PTY Mirror — virtual clone ports
-
-When the MCP server opens a serial port, it has exclusive access — no other tool can read from it. PTY mirroring solves\
-this by creating a virtual clone port backed by a pseudo-terminal (PTY). External tools connect to the clone and see\
-the same byte stream the server sees.
-
-### Architecture
-
-Every open connection has a background reader thread, a thread-safe buffer, and a writer thread. All reads go through\
-the buffer, whether or not mirroring is enabled. All writes go through the writer thread, so a slow paced write never\
-delays receiving.
-
-```
-Always (all platforms):
-
-  serial port → background reader thread → SerialBuffer → MCP tools read from here
-  MCP write tools → writer thread → serial port
-
-Mirror on (macOS/Linux only):
-
-  background reader thread also → PTY master → PTY slave (external tool reads here)
-  PTY slave (rw mode) → PTY master → background reader thread (queues only) → writer thread → serial port
-```
-
-The writer thread runs one job at a time in submission order, so mirror input never lands inside an MCP write. The\
-mirror reads a paste in pieces of up to 4 KiB, each its own job, so an MCP write can land between two pieces. In `rw`\
-mode the writer holds at most 64 KiB of mirror input. Past that, the mirror stops reading the PTY, and the excess waits\
-in the kernel's PTY buffer, which slows the pasting terminal instead of losing bytes.
-
-Received output keeps its CR, LF, and escape bytes unchanged. The mirror retains partial writes and retries when the\
-terminal can accept more output. Its pending output is bounded to 1 MiB per connection. Reaching that limit fails the\
-mirror, including when no viewer is attached; it does not stop MCP reads, scripts, or the port log. An unrecoverable\
-PTY error also fails the mirror. The terminal disconnects and the symlink is removed. Writes already submitted from\
-the terminal keep their existing writer semantics; no further terminal input is accepted.
-
-Check the mirror's `state` and `failure_reason` in connection status before relying on it. `pending_bytes` counts\
-output waiting in the application queue. `undelivered_bytes` counts queued output discarded at failure, including\
-the chunk that exceeded the limit, or output abandoned on normal close. It cannot count bytes still in the kernel's\
-PTY buffer, so it is not a complete measure of what the viewer missed. Recover by closing and reopening the serial\
-connection, after stopping any running script. Reopening can toggle DTR or RTS and reset the device.
-
-The external CLI owns display wrapping, local echo, and its own newline settings. The mirror does not insert\
-linefeeds after carriage returns or alter terminal escape sequences.
-
-### Modes
-
-| Mode | Data flow |
-| -- | -- |
-| `off` | No PTY. Serial data goes to the buffer only. |
-| `ro` | Serial data is teed to both the buffer and the PTY. External tools can observe but not write. |
-| `rw` | Same as `ro`, plus data written to the PTY slave is forwarded to the real serial port. The writer thread serializes MCP writes and PTY writes, so mirror input never splits an MCP write. |
-
-### Configuration
-
-```
-SERIAL_MCP_MIRROR=off              # off (default), ro, or rw
-SERIAL_MCP_MIRROR_LINK=/tmp/serial-mcp   # symlink base path (default when mirror is enabled)
-```
-
-Each connection gets a numbered symlink: `/tmp/serial-mcp0`, `/tmp/serial-mcp1`, etc. The default base path is\
-`/tmp/serial-mcp` — override with `SERIAL_MCP_MIRROR_LINK` if you want a different name.
-
-### Platform
-
-PTY mirroring requires macOS or Linux. On Windows, the server logs a warning and ignores the setting — the buffer and\
-background reader still work normally.
-
-### When to use each mode
-
-- **`off`** — default. Use when the MCP server is the only thing talking to the device.
-- **`ro`** — use when you want to monitor traffic in another terminal (e.g. `screen`, `minicom`, a logic analyzer)\
-  while the agent drives the device.
-- **`rw`** — use when you need bidirectional access from both the agent and an external tool simultaneously. Be aware\
-  that both can write to the device, so coordinate accordingly.
-
----
-
-## Port log — recording the wire
-
-The port log is a per-connection recording of the bytes the port sends and receives. It is separate from the tool-call\
-trace, which records what the agent asked for, and from the server's stderr output. It is off by default. An operator\
-turns it on for every connection with `SERIAL_MCP_LOG=1`, or the agent turns it on for one connection with `log` on\
-`serial.open`.
-
-```
-serial port → reader thread ─┬→ SerialBuffer
-                             ├→ rx tap ─┐
-writer thread → serial port ─┴→ tx tap ─┴→ queue → disk thread → log files
-```
-
-The reader thread records each received chunk once, before it reaches the buffer, whether or not anything reads. The\
-writer thread records each segment after the port accepts it, so a paced write appears with its real timing. A single\
-disk thread writes the files, so a slow disk never blocks receiving or sending. Admission retains at most 8 MiB of\
-payload, 4,096 ordinary entries, and 1 MiB of metadata, including the entry being written. Each metadata snapshot is\
-limited to 64 KiB, depth four, and 128 values. New data or observational events that exceed a limit are dropped whole\
-and counted. Bounded loss markers record `dropped_bytes`, `dropped_entries`, and `dropped_events`; raw files have no\
-markers, so check `serial.log.status` before relying on them.
-
-If an encoding-change event cannot be retained, the log stops admitting entries and reports `admission_error`. It\
-drains the accepted prefix while serial I/O continues, rather than decode later data with stale settings. Stop and\
-restart the log on the same connection to recover. A complete log requires zero dropped entries and no admission\
-error. These bounds cover admission retention. The `lines` format separately flushes unfinished lines at 64 KiB,\
-using partial and continuation records rather than discarding output.
-
----
-
-## Script runner — repeatable device sessions
-
-A script runs on its own thread. It sends commands through the connection's writer and checks output delivered by the\
-reader, so script waits do not stop serial receiving.
+How the server works and why it works that way, for someone deciding how to use it: how an agent drives a port, who\
+else may use the port, what the server enforces, how specs and plugins carry device knowledge, and how the mirror, the\
+port log, scripts, and the trace fit around an open connection. The [tools reference](../reference/tools.md) and the\
+[configuration reference](../reference/configuration.md) hold the exact arguments, defaults, and limits.
+
+## An agent drives a port through stateful tools
+
+The server is an MCP server: an MCP client, such as Claude Code, starts it as a child process and talks to it over\
+stdin and stdout. The client offers the server's tools, such as `serial.open`, `serial.write`, and `serial.readline`,\
+to its AI agent. The agent calls them, gets structured JSON back, and decides what to do next.
 
 ```mermaid
 flowchart LR
-    source[Validated script] --> runner[Script runner thread]
-    runner -->|commands| writer[Writer thread]
-    writer --> port[Serial port]
-    port -->|received bytes| reader[Reader thread]
-    reader --> buffer[SerialBuffer]
-    reader --> matcher[Output matcher]
-    matcher -->|decoded output| runner
+    agent[AI agent in an MCP client] -- "tool calls over stdio" --> server[serial-mcp-server]
+    server -- "JSON results" --> agent
+    server -- "pyserial" --> device[Serial device]
+    device --> server
 ```
 
-The output matcher feeds the runner's `@expect`, prompt, and failure-pattern checks. See\
-[Serial Script Reference](../reference/scripts.md) for the language behavior.
+The server is stateful. A connection opened by `serial.open` stays open across tool calls until `serial.close` or the\
+end of the session, so the agent does not reopen the port for each step, and received bytes wait in the connection's\
+buffer until a tool reads them. One server serves one client.
 
-Each pattern search has a time limit, two seconds by default, and releases the interpreter lock while it runs. A\
-pattern that backtracks without end therefore ends its run instead of freezing the server.
+## Inside an open connection, receiving never waits for sending
 
-The `serial_mcp_script` command shares this engine and runs without the MCP server, so a CI job can run a script with\
-no agent.
+Every open connection runs a reader thread and a writer thread. The reader moves received bytes from the port into a\
+buffer, and every read tool takes its bytes from that buffer. Every write, from a tool, a script, or the mirror, goes\
+through the writer, which runs one job at a time in the order the jobs arrive. A slow, paced write therefore never\
+delays receiving, and two writers never interleave their bytes inside one job.
 
-While a script runs, it owns its connection's writes and control lines. The server rejects `serial.write`,\
-`serial.send_file`, `serial.configure`, `serial.flush`, the DTR and RTS tools, and `serial.log.start` and\
-`serial.log.stop` on that connection with `script_running`, so an agent cannot interleave bytes with the script. Input\
-from a read/write PTY mirror is not blocked, so an operator can still send bytes to the device during a run. Reads,\
-status, and log marks still work, and `serial.close` cancels the run before it stops the reader and writer.
-
-## The agent's decision flow
-
-After opening a connection, the agent follows this flow:
-
-```
-Open serial port
-       │
-       ▼
-Check serial.spec.list ──── matching spec? ──── yes ──► serial.spec.attach
-       │                                                       │
-       │ no                                                    │
-       ▼                                                       ▼
-Check serial.plugin.list ◄──────────────────────── Check serial.plugin.list
-       │                                                       │
-       │                                                       ▼
-       ▼                                             Present options:
-  matching plugin? ─── yes ──► use plugin tools       • use plugin tools
-       │                                              • follow spec manually
-       │ no                                           • extend plugin
-       ▼                                              • create new plugin
-  Ask user / explore
-  with raw serial tools
+```mermaid
+flowchart LR
+    port[Serial port] --> reader[Reader thread]
+    reader --> buffer[Buffer]
+    buffer --> tools[Read tools]
+    reader --> mirror[PTY mirror]
+    reader --> log[Port log]
+    reader --> matcher[Script output matcher]
+    writes[Write tools, scripts, mirror input] --> writer[Writer thread]
+    writer --> port
+    writer --> log
 ```
 
-The tool descriptions guide it through each step.
+The buffer, the mirror, and the port log are all bounded, so a device that talks faster than anything reads cannot\
+exhaust the host's memory. What happens at each bound is in the [fixed\
+limits](../reference/configuration.md#fixed-limits).
+
+## The mirror is how a person shares the port
+
+A serial port usually has one owner at a time. The server opens the port shared unless the agent passes\
+`exclusive: true` to `serial.open`, and a second program that opens the same device then competes with the server for\
+the received bytes, so each sees only part of the stream. To work beside the agent, a person uses the PTY mirror\
+instead.
+
+The mirror gives each connection a pseudo-terminal, a virtual serial port that a terminal program such as `screen` or\
+`minicom` can open, at a stable symlink such as `/tmp/serial-mcp0`. The reader copies every received byte to it, so the\
+person sees exactly what the agent sees. The `SERIAL_MCP_MIRROR` variable picks the mode for every connection:
+
+| Mode | What the person can do |
+| -- | -- |
+| `off` | Nothing; there is no mirror. This is the default. |
+| `ro` | Watch everything the device sends. |
+| `rw` | Watch, and type into the device; the typed bytes go through the writer like any other write. |
+
+The mirror passes bytes through unchanged, carriage returns, line feeds, and escape sequences included. The terminal\
+program owns line wrapping, local echo, and how it shows line endings, so a display problem is usually a terminal\
+setting. The mirror needs a Unix pseudo-terminal: it works on Linux, where it is tested, and on Windows the server logs\
+a warning and runs without it.
+
+When the person's terminal stops reading, mirror output queues up to a fixed limit. Past it, the mirror fails rather\
+than slowing the device or the agent: the terminal is disconnected and the symlink removed, while reads, scripts, and\
+the port log go on. `serial.connection_status` reports the mirror's `state`, why it failed, and how many bytes the\
+terminal missed. Closing and reopening the connection starts a new mirror; reopening can toggle DTR or RTS and so reset\
+the device.
+
+## The server treats the agent as untrusted
+
+The agent can do only what the tools allow, and the server enforces each limit itself, whatever the agent asks for:
+
+- Plugins run arbitrary Python with the server's privileges, so they are off until `SERIAL_MCP_PLUGINS` enables them,\
+  and the agent can load only plugins the policy allows, from `plugins/` in the data directory.
+- File access is confined. Script files load only from the scripts directory, `serial.send_file` reads only from the\
+  files directory, and specs register only from inside the project directory. Logs and result files are created\
+  owner-only.
+- Every tool call is recorded in the trace, so you can see afterwards what the agent did.
+
+The server does not make the device safe from the agent. A write can reset a board, erase flash, or move an actuator,\
+and the server cannot know which bytes do that. Your MCP client's approval prompts are the control over what the agent\
+may send; "always allow" lets it repeat a tool without asking again.
+
+## Specs carry knowledge, plugins carry shortcuts
+
+A protocol spec is a Markdown file with a small YAML header that describes a device's protocol: its connection\
+settings, message format, commands, and multi-step flows. The agent reads it and reasons about it. Without a spec, the\
+agent can still open the port and exchange bytes, but it has to explore to learn what the device expects. With one, it\
+knows which commands to send and what the replies mean. The agent can write a spec from a datasheet, from your\
+description, or from what it discovers, and later sessions start from it. Specs are freeform, so they can grow with the\
+protocol, and they double as protocol documentation in your repository.
+
+A plugin is a Python module that adds device-specific tools, such as the demo device's `demo.status`, so the agent\
+calls one tool instead of composing writes and reads. The agent can draft a plugin from a spec with\
+`serial.plugin.template`, and you review it before enabling it.
+
+|  | Spec | Plugin |
+| -- | -- | -- |
+| What it is | Documentation, in Markdown | Code, a Python module |
+| What it gives the agent | Knowledge of what the device can do | Tools that do it in one call |
+| Needed? | No; raw tools still work | No; raw tools still work |
+| Scope | Attached to one connection with `serial.spec.attach` | Global, for every connection |
+
+Neither needs the other. Together, the spec explains the device and the plugin makes the common operations fast.
+
+## The port log records the wire
+
+The port log is a per-connection recording of the bytes the port sends and receives, with their timing. It answers\
+"what was actually on the wire", which the trace cannot: the trace records what the agent asked for. It is off by\
+default; `SERIAL_MCP_LOG` turns it on for every connection, and the agent can turn it on for one with `log` on\
+`serial.open` or with `serial.log.start`.
+
+The reader records each received chunk before it reaches the buffer, whether or not anything reads it, and the writer\
+records each segment after the port accepts it, so a paced write appears with its real timing. One disk thread writes\
+the files, so a slow disk never blocks the port. When data arrives faster than the disk takes it, the log drops whole\
+entries past a bound and counts them rather than stall the port. A log is complete only when `serial.log.status`\
+reports no dropped entries and no admission error.
+
+## Scripts make a session repeatable
+
+A serial script is a plain-text file of lines to send and output to expect, with directives for timing, prompts, and\
+failure patterns. It turns a session an agent ran by hand into something anyone can run again: through\
+`serial.script.run`, or with no agent at all through the `serial_mcp_script` command, for example in CI. Both share one\
+engine and write result files of the same structure.
+
+While a script runs, it owns its connection's writes and control lines. The server rejects the agent's writes,\
+configuration changes, flushes, DTR and RTS tools, and log start and stop on that connection with `script_running`, so\
+the agent cannot interleave bytes with the script. Reads, status, and log marks still work, and `serial.close` cancels\
+the run first. Input typed through a `rw` mirror is not blocked, so a person can still reach the device during a run.
+
+Each pattern search has a time limit, so a regular expression that backtracks without end ends its run instead of\
+freezing the server. The [script reference](../reference/scripts.md) covers the language, its limits, and the command.
+
+## The trace records every tool call
+
+The trace is a JSON Lines file, `traces/trace.jsonl` in the data directory, with a start and an end event for each tool\
+call, and an in-memory ring of recent events that the agent reads with `serial.trace.tail`. It is on by default. Write\
+payloads and script sources are left out unless `SERIAL_MCP_TRACE_PAYLOADS` turns them on, because they can hold device\
+input and credentials.
+
+## How an agent picks its approach
+
+The tool descriptions guide an agent through the same flow each time it opens a port: it looks for a spec that matches\
+the device and attaches it, then looks for a plugin. With a plugin, it uses the plugin's tools. With a spec and no\
+plugin, it follows the spec with the raw tools, and can offer to write a plugin. With neither, it asks you or explores\
+with the raw tools.
+
+```mermaid
+flowchart TD
+    open[Open the port] --> speclist{Matching spec?}
+    speclist -- yes --> attach[Attach the spec] --> pluginlist
+    speclist -- no --> pluginlist{Matching plugin?}
+    pluginlist -- yes --> use[Use the plugin's tools]
+    pluginlist -- "no, but a spec" --> follow[Follow the spec with raw tools, or draft a plugin]
+    pluginlist -- "no spec, no plugin" --> explore[Ask the user, or explore with raw tools]
+```
