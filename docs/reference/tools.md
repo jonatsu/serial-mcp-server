@@ -368,9 +368,9 @@ paced write between segments and returns no result.
 
 A paced write is rejected with `invalid_params` before any byte is sent when its estimated duration exceeds\
 `SERIAL_MCP_MAX_WRITE_SECONDS` (default 60). The estimate is the larger of the pauses between segments (the number of\
-segments times the delay) and the time the bytes take on the wire at the connection's baud rate, with ten bits per\
-byte whatever the parity and stop bits, so the estimate runs low for a port that uses them. A write with no pacing is\
-not capped. Time spent queued behind other writes is not counted. A write timeout\
+segments times the delay) and the time the bytes take on the wire at the connection's baud rate. Each byte counts as a\
+start bit, the data bits, a parity bit unless parity is `N`, and the stop bits: ten bits at 8N1. A write with no pacing\
+is not capped. Time spent queued behind other writes is not counted. A write timeout\
 partway through returns `write_aborted` with `bytes_written` set to the bytes of completed segments, which is a lower\
 bound because the host may have accepted part of the failed segment.
 
@@ -406,10 +406,10 @@ link sensitive files into it.
 The pacing arguments override the connection's, as on `serial.write`. Without pacing, the file goes out in 4 KiB\
 segments. The estimated duration must fit the `SERIAL_MCP_MAX_WRITE_SECONDS` cap: it is the larger of the pauses\
 between segments (the number of segments times the delay) and the time the bytes take on the wire at the connection's\
-baud rate with ten bits per byte. Unlike `serial.write`, the wire time counts even without pacing. With the default cap\
-at 115200 baud, a file of more than about 690 000 bytes is refused, although an unpaced `serial.write` of that size is\
-not capped. A transfer that stops early returns `write_aborted` with `bytes_written`, as\
-`serial.write` does.
+baud rate, counting each byte's start, data, parity, and stop bits as `serial.write` does. Unlike `serial.write`, the\
+wire time counts even without pacing. With the default cap at 115200 baud and 8N1, a file of more than about 690 000\
+bytes is refused, although an unpaced `serial.write` of that size is not capped. A transfer that stops early returns\
+`write_aborted` with `bytes_written`, as `serial.write` does.
 
 With a port log active, the log records `send_file_start` and `send_file_end` events with that path, and the transfer's\
 `tx` entries sit between them, even when the transfer is cancelled.

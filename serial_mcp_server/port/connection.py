@@ -10,6 +10,7 @@ from typing import Any
 import serial as pyserial
 
 from serial_mcp_server.port.buffer import SerialBuffer
+from serial_mcp_server.port.pacing import frame_bits
 from serial_mcp_server.port.reader import ReaderThread
 from serial_mcp_server.port.writer import SerialWriter
 from serial_mcp_server.portlog.log import PortLogSlot
@@ -41,6 +42,11 @@ class SerialConnection:
     opened_at: float = field(default_factory=time.time)
     last_seen_ts: float = field(default_factory=time.time)
     spec: dict[str, Any] | None = None
+
+    @property
+    def bits_per_byte(self) -> float:
+        """Bits one byte takes on the wire with this port's frame settings, for estimating transfer times."""
+        return frame_bits(self.bytesize, self.parity, self.stopbits)
 
     @property
     def log_slot(self) -> PortLogSlot:

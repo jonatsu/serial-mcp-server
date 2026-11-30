@@ -17,24 +17,22 @@ Most items were collected from the archived\
 
 These items are queued for the work that follows the documentation overhaul, in this order. Each links to its entry\
 below, which says what is wrong and why it matters; remove a line when its entry goes. The\
-[roadmap fix batch plan](plans/roadmap-fix-batch-implementation-plan.md) takes up the refused-open and write-estimate\
-items.
+[roadmap fix batch plan](plans/roadmap-fix-batch-implementation-plan.md) takes up the refused-open item.
 
 01. [A refused open can still reset the device](#a-refused-open-can-still-reset-the-device)
 02. [Ports open shared by default](#ports-open-shared-by-default)
 03. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
 04. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
-05. [Wire-time estimate ignores parity and stop bits](#wire-time-estimate-ignores-parity-and-stop-bits)
-06. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
-07. [Mirror links replace existing files](#mirror-links-replace-existing-files)
-08. [Trace file failure at start](#trace-file-failure-at-start)
-09. [Review the script support](#review-the-script-support)
-10. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-11. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-12. [Demo device end-to-end check](#demo-device-end-to-end-check)
-13. [Limits scattered across modules](#limits-scattered-across-modules)
-14. [Generate the tools reference](#generate-the-tools-reference)
-15. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
+05. [Newline reported as a Python repr](#newline-reported-as-a-python-repr)
+06. [Mirror links replace existing files](#mirror-links-replace-existing-files)
+07. [Trace file failure at start](#trace-file-failure-at-start)
+08. [Review the script support](#review-the-script-support)
+09. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+10. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+11. [Demo device end-to-end check](#demo-device-end-to-end-check)
+12. [Limits scattered across modules](#limits-scattered-across-modules)
+13. [Generate the tools reference](#generate-the-tools-reference)
+14. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
 
 ## Defects
 
@@ -90,12 +88,6 @@ Check the limit before opening the port.
 `serial.plugin.load` resolves a relative `path` against the server's working directory, not the data directory, so\
 `.serial_mcp/plugins/name.py` works only when the client starts the server in the project root. Resolving relative\
 paths against the plugins directory would make the obvious call work everywhere.
-
-### Wire-time estimate ignores parity and stop bits
-
-The estimate behind `SERIAL_MCP_MAX_WRITE_SECONDS` counts ten bits per byte (`BITS_PER_BYTE_ON_WIRE` in\
-`port/pacing.py`). A port with parity or two stop bits sends eleven or twelve, so the cap admits writes that take\
-longer than it allows.
 
 ### Newline reported as a Python repr
 

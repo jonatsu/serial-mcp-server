@@ -47,14 +47,14 @@ TOOLS: list[Tool] = [
 ]
 
 
-def _estimated_seconds(pacing: Pacing, size: int, baudrate: int) -> float:
+def _estimated_seconds(pacing: Pacing, size: int, baudrate: int, bits_per_byte: float) -> float:
     """The larger of a transfer's pauses between segments and its time on the wire.
 
-    Unlike ``paced_transfer_seconds``, the wire time counts without pacing too. At the default 115200 baud and
-    60 s cap, a file over about 690 000 bytes is rejected even when unpaced; at 9600 baud the limit is
-    57 600 bytes.
+    Unlike ``paced_transfer_seconds``, the wire time counts without pacing too. At the default 115200 baud, 8N1
+    framing, and 60 s cap, a file over about 690 000 bytes is rejected even when unpaced; at 9600 baud the limit
+    is 57 600 bytes.
     """
-    return max(pacing.estimated_seconds(size), wire_seconds(size, baudrate))
+    return max(pacing.estimated_seconds(size), wire_seconds(size, baudrate, bits_per_byte))
 
 
 async def handle_send_file(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
@@ -75,7 +75,8 @@ async def handle_send_file(state: SerialState, args: dict[str, Any]) -> dict[str
         return _err("file_unreadable", f"Could not read {requested!r}: {exc.strerror or exc}")
 
     too_long = duration_error(
-        _estimated_seconds(pacing, len(payload), conn.baudrate), state.settings.max_write_seconds
+        _estimated_seconds(pacing, len(payload), conn.baudrate, conn.bits_per_byte),
+        state.settings.max_write_seconds,
     )
     if too_long is not None:
         return too_long

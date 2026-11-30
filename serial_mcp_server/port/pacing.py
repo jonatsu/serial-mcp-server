@@ -7,9 +7,14 @@ from dataclasses import dataclass
 
 # Longest pause between segments that a pacing setting may ask for; a larger value is rejected, not clamped.
 MAX_PACING_DELAY_MS = 1000
-# Start bit, 8 data bits, stop bit. Fixed for every connection, so the wire-time estimate runs low for a port
-# with parity, extra stop bits, or more than 8 data bits.
-BITS_PER_BYTE_ON_WIRE = 10
+# Every asynchronous serial frame starts with one start bit, whatever the connection's settings.
+START_BITS = 1
+
+
+def frame_bits(bytesize: int, parity: str, stopbits: float) -> float:
+    """Bits one byte takes on the wire: a start bit, the data bits, a parity bit unless parity is ``N``, and the stop
+    bits, which can be 1.5."""
+    return START_BITS + bytesize + (0 if parity == "N" else 1) + stopbits
 
 
 @dataclass(frozen=True)
@@ -44,12 +49,12 @@ class Pacing:
 NO_PACING = Pacing()
 
 
-def wire_seconds(size: int, baudrate: int) -> float:
-    """Time *size* bytes take on the wire at *baudrate*, with ten bits per byte."""
-    return size * BITS_PER_BYTE_ON_WIRE / baudrate if baudrate > 0 else 0.0
+def wire_seconds(size: int, baudrate: int, bits_per_byte: float) -> float:
+    """Time *size* bytes take on the wire at *baudrate*, with *bits_per_byte* from ``frame_bits``."""
+    return size * bits_per_byte / baudrate if baudrate > 0 else 0.0
 
 
-def paced_transfer_seconds(pacing: Pacing, size: int, baudrate: int) -> float:
+def paced_transfer_seconds(pacing: Pacing, size: int, baudrate: int, bits_per_byte: float) -> float:
     """Estimated time of a paced transfer: the larger of the pauses between segments and the time on the wire.
 
     The larger of the two, because large chunks make the pauses negligible while the line stays busy.
@@ -57,4 +62,4 @@ def paced_transfer_seconds(pacing: Pacing, size: int, baudrate: int) -> float:
     """
     if not pacing.is_paced:
         return 0.0
-    return max(pacing.estimated_seconds(size), wire_seconds(size, baudrate))
+    return max(pacing.estimated_seconds(size), wire_seconds(size, baudrate, bits_per_byte))

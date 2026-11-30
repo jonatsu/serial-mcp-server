@@ -11,6 +11,8 @@
   returned `not_found` with plugins disabled, which sent the agent looking for a plugin instead of the setting.
 - A call to an unknown tool now records a `tool_call_end` event in the trace, with `error_code` `unknown_tool`. Before,\
   it recorded only `tool_call_start`, so the trace showed a call that never ended.
+- The `SERIAL_MCP_MAX_WRITE_SECONDS` estimate counts the connection's parity and stop bits. Before, it assumed ten bits\
+  per byte, so on a port with parity or two stop bits it allowed writes and file sends that took longer than the cap.
 
 ## 0.2.4
 

@@ -196,6 +196,17 @@ class TestRefusals:
         assert "91.0 s" in result["error"]["message"]
         conn.ser.write.assert_not_called()
 
+    async def test_the_wire_time_counts_parity_and_stop_bits(self, connected_entry, files):
+        state, conn = connected_entry
+        conn.parity, conn.stopbits = "E", 2  # 12 bits per byte instead of 10
+        (files / "framed").write_bytes(b"x" * 600_000)  # 52.1 s at 8N1, 62.5 s at 8E2, against the 60 s cap
+
+        result = await handle_send_file(state, {**SID, "path": "framed"})
+
+        assert result["error"]["code"] == "invalid_params"
+        assert "62.5 s" in result["error"]["message"]
+        conn.ser.write.assert_not_called()
+
     @pytest.mark.parametrize("pacing", [{"chunk_size": 3}, {"inter_char_delay_ms": -1}])
     async def test_invalid_pacing_is_refused(self, connected_entry, pacing):
         state, conn = connected_entry
