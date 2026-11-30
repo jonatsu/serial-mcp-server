@@ -16,7 +16,8 @@ Most items were collected from the archived\
 ## Fix list after the documentation overhaul
 
 These items are queued for the work that follows the documentation overhaul, in this order. Each links to its entry\
-below, which says what is wrong and why it matters; remove a line when its entry goes.
+below, which says what is wrong and why it matters; remove a line when its entry goes. The\
+[roadmap fix batch plan](plans/roadmap-fix-batch-implementation-plan.md) takes up items 1, 4, 6, 8, and 9.
 
 01. [A refused open can still reset the device](#a-refused-open-can-still-reset-the-device)
 02. [Ports open shared by default](#ports-open-shared-by-default)
