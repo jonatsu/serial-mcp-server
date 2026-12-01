@@ -18,16 +18,15 @@ Most items were collected from the archived\
 These items are queued for the work that follows the documentation overhaul, in this order. Each links to its entry\
 below, which says what is wrong and why it matters; remove a line when its entry goes.
 
-01. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
-02. [Mirror links replace existing files](#mirror-links-replace-existing-files)
-03. [Trace file failure at start](#trace-file-failure-at-start)
-04. [Review the script support](#review-the-script-support)
-05. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-06. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-07. [Demo device end-to-end check](#demo-device-end-to-end-check)
-08. [Limits scattered across modules](#limits-scattered-across-modules)
-09. [Generate the tools reference](#generate-the-tools-reference)
-10. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
+1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
+2. [Mirror links replace existing files](#mirror-links-replace-existing-files)
+3. [Trace file failure at start](#trace-file-failure-at-start)
+4. [Review the script support](#review-the-script-support)
+5. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+6. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+7. [Demo device end-to-end check](#demo-device-end-to-end-check)
+8. [Limits scattered across modules](#limits-scattered-across-modules)
+9. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -217,11 +216,6 @@ keep that page true.
 [The tools reference](reference/tools.md) restates every tool's schema by hand, and drifted from the code in several\
 places before the documentation overhaul. Generating its argument tables from the `Tool(...)` definitions, or a test\
 that compares them, would keep it true. The existing tests check only that the variable and directive names match.
-
-### Data directory not ignored by the repository
-
-`.gitignore` does not list `.serial_mcp/`, so the data directory that [Getting started](getting-started.md) creates in\
-a clone shows up as untracked files, logs and traces included.
 
 ### Write jobs below the MCP layer
 
