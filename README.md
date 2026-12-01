@@ -96,4 +96,5 @@ built on [pyserial](https://github.com/pyserial/pyserial). Its goals and scope a
 and known work is in the [roadmap](docs/roadmap.md).
 
 [CONTRIBUTING](CONTRIBUTING.md) covers development and releases, and the [CHANGELOG](CHANGELOG.md) lists what changed\
-in each release. The project is licensed under the MIT License; see [LICENSE](LICENSE).
+in each release. Releases follow Semantic Versioning. The project is licensed under the MIT License; see\
+[LICENSE](LICENSE).

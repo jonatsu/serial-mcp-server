@@ -1,5 +1,8 @@
 # Changelog
 
+This project follows [Semantic Versioning](https://semver.org/). Below 1.0, a minor release (0.2 to 0.3) means\
+something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists what counts as the public interface.
+
 ## Unreleased
 
 ### Changed
