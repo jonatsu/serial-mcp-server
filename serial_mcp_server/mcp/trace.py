@@ -13,7 +13,7 @@ import logging
 import os
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, TextIO
 
 from serial_mcp_server.config import DEFAULT_TRACE_MAX_BYTES
 from serial_mcp_server.private_files import FILE_MODE
@@ -62,6 +62,23 @@ def _truncated(value: Any, max_bytes: int) -> Any:
     return value
 
 
+def _open_trace_file(file_path: str) -> TextIO:
+    """Open the trace file for appending, owner-only, without following a symbolic link at its path."""
+    p = Path(file_path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    # Open atomically without following symlinks (TOCTOU-safe)
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    if nofollow:
+        fd = os.open(file_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | nofollow, FILE_MODE)
+        # The mode above applies only to a new file; a trace file from an earlier run is tightened too.
+        os.fchmod(fd, FILE_MODE)
+        return os.fdopen(fd, "a", encoding="utf-8")
+    # O_NOFOLLOW unavailable (Windows) — fall back to check-then-open
+    if p.is_symlink():
+        raise ValueError(f"Trace path is a symlink (refusing to follow): {file_path}")
+    return open(file_path, "a", encoding="utf-8")
+
+
 # ---------------------------------------------------------------------------
 # TraceBuffer
 # ---------------------------------------------------------------------------
@@ -92,26 +109,18 @@ class TraceBuffer:
         self._max_payload_bytes = max_payload_bytes
         self._deque: collections.deque[dict[str, Any]] = collections.deque(maxlen=max_items)
         self._file_path = file_path
-        self._fh = None
+        self._fh: TextIO | None = None
         self._file_state: Literal["disabled", "active", "failed", "closed"] = "disabled"
         self._file_error: dict[str, str | int | None] | None = None
         if file_path:
-            p = Path(file_path)
-            p.parent.mkdir(parents=True, exist_ok=True)
-            # Open atomically without following symlinks (TOCTOU-safe)
-            nofollow = getattr(os, "O_NOFOLLOW", 0)
-            if nofollow:
-                fd = os.open(file_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | nofollow, FILE_MODE)
-                # The mode above applies only to a new file; a trace file from an earlier run is tightened too.
-                os.fchmod(fd, FILE_MODE)
-                self._fh = os.fdopen(fd, "a", encoding="utf-8")
+            # A file that cannot open is a failed sink, as a later write failure is: the server still starts, and
+            # memory tracing and serial.trace.status report it.
+            try:
+                self._fh = _open_trace_file(file_path)
+            except (OSError, ValueError) as exc:
+                self._record_file_failure(exc)
             else:
-                # O_NOFOLLOW unavailable (Windows) — fall back to check-then-open
-                if p.is_symlink():
-                    raise ValueError(f"Trace path is a symlink (refusing to follow): {file_path}")
-                self._fh = open(file_path, "a", encoding="utf-8")  # noqa: SIM115
-
-            self._file_state = "active"
+                self._file_state = "active"
 
     def emit(self, event: dict[str, Any]) -> None:
         event["ts"] = datetime.now(UTC).isoformat()

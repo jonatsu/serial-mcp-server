@@ -72,10 +72,13 @@ class TestTraceBuffer:
         real_file.touch()
         link = tmp_path / "link.jsonl"
         link.symlink_to(real_file)
-        # On POSIX: os.open with O_NOFOLLOW raises OSError
-        # On Windows (no O_NOFOLLOW): falls back to check-then-open raising ValueError
-        with pytest.raises((OSError, ValueError)):
-            TraceBuffer(file_path=str(link))
+        # On POSIX, os.open with O_NOFOLLOW refuses the link; on Windows the check-then-open fallback does.
+        buf = TraceBuffer(file_path=str(link))
+        buf.emit({"event": "test"})
+
+        assert buf.status()["file_state"] == "failed"
+        assert real_file.read_text() == ""
+        buf.close()
 
     def test_file_sink(self, tmp_path: Path):
         trace_file = tmp_path / "trace.jsonl"
@@ -314,6 +317,19 @@ class TestTraceFileFailures:
         assert "secret" not in caplog.text
         assert sink.close.call_count == 1
         assert sink.write.call_count == (0 if operation == "close" else 1)
+
+    def test_a_trace_file_that_cannot_open_leaves_memory_tracing_on(self, tmp_path, caplog):
+        blocker = tmp_path / "not-a-directory"
+        blocker.write_text("")
+
+        buf = TraceBuffer(file_path=str(blocker / "trace.jsonl"))
+        buf.emit({"event": "kept in memory"})
+
+        assert buf.tail()[0]["event"] == "kept in memory"
+        assert buf.status()["file_state"] == "failed"
+        assert buf.status()["file_error"] == {"class": "FileExistsError", "errno": errno.EEXIST}
+        assert len(caplog.records) == 1
+        buf.close()
 
     def test_sink_states_follow_lifecycle(self, tmp_path):
         memory = TraceBuffer()

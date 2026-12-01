@@ -29,6 +29,8 @@
 - A mirror link no longer deletes what already has its name. The server replaces only a stale link to a\
   pseudo-terminal that no longer exists. Otherwise the mirror runs without a link and reports `link` as `null`. Before,\
   a mistaken `SERIAL_MCP_MIRROR_LINK` could delete a user's file, and a second server took over the first one's links.
+- The server starts when it cannot open the trace file. Tracing then stays in memory, and `serial.trace.status` reports\
+  `file_state` `failed` with the error class and errno. Before, the server failed to start.
 - A relative `path` in `serial.plugin.load` is looked up in the plugins directory, then in the project root, so\
   `gps.py` and `.serial_mcp/plugins/gps.py` work wherever the client starts the server. Before, it resolved only\
   against the working directory, so the documented form failed outside the project root.

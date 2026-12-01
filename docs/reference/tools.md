@@ -982,7 +982,8 @@ Returns:
 `file_state` is `disabled`, `active`, `failed`, or `closed`; in-memory tracing remains available when the file sink\
 fails. `file_error` reports a sanitized exception class and errno, without file contents or exception text. A runtime\
 write, flush, or cleanup failure disables the sink and emits one warning without changing tool results. Restart the\
-server to retry a failed sink. If the server cannot open the trace file when it starts, it does not start. When tracing\
+server to retry a failed sink. A trace file that cannot open when the server starts is a failed sink too, and the\
+server starts with tracing in memory only. When tracing\
 is off, `serial.trace.status` returns only `enabled` (`false`), `file_state` (`disabled`), and `file_error` (`null`).
 
 ### serial.trace.tail

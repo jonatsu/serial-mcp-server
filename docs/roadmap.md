@@ -19,13 +19,12 @@ These items are queued for the work that follows the documentation overhaul, in 
 below, which says what is wrong and why it matters; remove a line when its entry goes.
 
 1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
-2. [Trace file failure at start](#trace-file-failure-at-start)
-3. [Review the script support](#review-the-script-support)
-4. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-5. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-6. [Demo device end-to-end check](#demo-device-end-to-end-check)
-7. [Limits scattered across modules](#limits-scattered-across-modules)
-8. [Generate the tools reference](#generate-the-tools-reference)
+2. [Review the script support](#review-the-script-support)
+3. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+4. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+5. [Demo device end-to-end check](#demo-device-end-to-end-check)
+6. [Limits scattered across modules](#limits-scattered-across-modules)
+7. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -93,12 +92,6 @@ cover it. A per-user state directory would avoid that.
 
 Creating a log directory sets mode `0700` only on the last directory it creates and never tightens an existing one.\
 File contents stay private, because files are created `0600`.
-
-### Trace file failure at start
-
-When the trace file cannot be opened at start, `TraceBuffer` raises from `build_server`, and the server does not start\
-(`mcp/trace.py`). What the client then shows is undocumented. Decide whether the server should start with tracing to\
-memory only and report the file error through `serial.trace.status`, as it does for failures after start.
 
 ## Features That Need a Design
 
