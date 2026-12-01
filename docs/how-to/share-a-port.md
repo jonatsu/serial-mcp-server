@@ -28,9 +28,9 @@ Other clients take it in the `env` block of their configuration, as [Set up MCP 
 Restart the client's server for a changed mode to take effect.
 
 Each connection gets a numbered link, `/tmp/serial-mcp0` for the first, `/tmp/serial-mcp1` for the next, and so on. To\
-put the links elsewhere, set `SERIAL_MCP_MIRROR_LINK` to another prefix. The server replaces any file or symbolic link\
-already at a link path, so choose a prefix that names nothing you keep, and give each server its own prefix when you\
-run several.
+put the links elsewhere, set `SERIAL_MCP_MIRROR_LINK` to another prefix. The server replaces only a stale link that a\
+crashed server left behind. When anything else already has the name, the mirror runs without a link, `link` is `null`\
+in the open result, and you open its `pty_path` instead. Give each server its own prefix when you run several.
 
 ## Open the mirror
 

@@ -6,6 +6,7 @@ the subclass it may build, so ``reader.py`` never imports the mirror.
 
 from __future__ import annotations
 
+import errno
 import logging
 import os
 import sys
@@ -116,16 +117,23 @@ class MirrorSession(ReaderThread):
         except (OSError, termios.error):
             pass  # Best-effort baud config.
 
-        # Create symlink if requested. Whatever file or link already has that name is replaced; a directory
-        # is not, and the failure is only logged.
+        # Create symlink if requested. Only a stale link to a pseudo-terminal that no longer exists, as a crashed
+        # server leaves behind, is replaced. Any other file or link keeps its name, so a mistaken link setting or a
+        # second server cannot delete or take it over; the mirror then runs without a link, reports none, and the
+        # failure is only logged.
         if self.link_path:
             try:
-                if os.path.islink(self.link_path) or os.path.exists(self.link_path):
+                if os.path.lexists(self.link_path):
+                    if not _is_stale_pty_link(self.link_path):
+                        raise FileExistsError(
+                            errno.EEXIST, "the name is in use and is not a stale mirror link"
+                        )
                     os.unlink(self.link_path)
                 os.symlink(self.pty_slave_path, self.link_path)
                 self._link_created = True
             except OSError as exc:
                 logger.warning("Failed to create mirror symlink %s: %s", self.link_path, exc)
+                self.link_path = None  # reported as no link, so nobody is sent to a name that is not ours
 
     def join(self) -> None:
         """Join the thread, then release the PTY, symlink, and mirror index, even if the join fails."""
@@ -346,6 +354,17 @@ def _log_forward_failure(future: Future[int]) -> None:
 
 _mirror_indices_lock = threading.Lock()
 _mirror_indices_in_use: set[int] = set()
+
+# Where Linux puts pseudo-terminal devices; a mirror link always points into it.
+_PTY_DIR = "/dev/pts/"
+
+
+def _is_stale_pty_link(path: str) -> bool:
+    """Whether *path* is a symbolic link to a pseudo-terminal that no longer exists."""
+    if not os.path.islink(path):
+        return False
+    target = os.readlink(path)
+    return target.startswith(_PTY_DIR) and not os.path.exists(target)
 
 
 def _acquire_mirror_index() -> int:

@@ -19,14 +19,13 @@ These items are queued for the work that follows the documentation overhaul, in 
 below, which says what is wrong and why it matters; remove a line when its entry goes.
 
 1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
-2. [Mirror links replace existing files](#mirror-links-replace-existing-files)
-3. [Trace file failure at start](#trace-file-failure-at-start)
-4. [Review the script support](#review-the-script-support)
-5. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-6. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-7. [Demo device end-to-end check](#demo-device-end-to-end-check)
-8. [Limits scattered across modules](#limits-scattered-across-modules)
-9. [Generate the tools reference](#generate-the-tools-reference)
+2. [Trace file failure at start](#trace-file-failure-at-start)
+3. [Review the script support](#review-the-script-support)
+4. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+5. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+6. [Demo device end-to-end check](#demo-device-end-to-end-check)
+7. [Limits scattered across modules](#limits-scattered-across-modules)
+8. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -94,12 +93,6 @@ cover it. A per-user state directory would avoid that.
 
 Creating a log directory sets mode `0700` only on the last directory it creates and never tightens an existing one.\
 File contents stay private, because files are created `0600`.
-
-### Mirror links replace existing files
-
-Creating a mirror link deletes whatever file or symbolic link already has that name (`port/mirror.py`), so a\
-mistaken `SERIAL_MCP_MIRROR_LINK` can delete a user's file. A second server with the same prefix also takes over the\
-first server's links. Refusing to replace anything but a stale link of our own would remove both risks.
 
 ### Trace file failure at start
 

@@ -65,6 +65,47 @@ class TestMirrorSession:
         # Symlink cleaned up on stop
         assert not os.path.exists(link)
 
+    @pytest.mark.parametrize("existing", ["file", "live_link"])
+    def test_a_link_name_already_in_use_is_left_alone(self, tmp_path, existing):
+        link = tmp_path / "testlink"
+        target = tmp_path / "users-file"
+        target.write_text("keep me")
+        if existing == "file":
+            link.write_text("keep me too")
+        else:
+            link.symlink_to(target)
+        ser = MagicMock()
+        ser.baudrate = 115200
+        mirror = MirrorSession(ser, SerialBuffer(), writer=SerialWriter(ser), mode="ro", link_path=str(link))
+        try:
+            info = mirror.mirror_info()
+            assert info is not None
+            assert info["link"] is None
+        finally:
+            mirror.stop()
+
+        if existing == "file":
+            assert link.read_text() == "keep me too"
+        else:
+            assert os.readlink(link) == str(target)
+        assert target.read_text() == "keep me"
+
+    def test_a_stale_link_to_a_closed_pty_is_replaced(self, tmp_path):
+        link = tmp_path / "testlink"
+        link.symlink_to(
+            "/dev/pts/999999"
+        )  # a pseudo-terminal that no longer exists, left by a crashed server
+        ser = MagicMock()
+        ser.baudrate = 115200
+        mirror = MirrorSession(ser, SerialBuffer(), writer=SerialWriter(ser), mode="ro", link_path=str(link))
+        try:
+            assert os.readlink(link) == mirror.pty_slave_path
+            info = mirror.mirror_info()
+            assert info is not None
+            assert info["link"] == str(link)
+        finally:
+            mirror.stop()
+
     def test_data_to_buffer_and_pty(self):
         ser = MagicMock()
         ser.baudrate = 115200
