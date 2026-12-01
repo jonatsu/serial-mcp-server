@@ -42,9 +42,8 @@ the server runs:
 - `serial.plugin.load` loads a new plugin from the plugins directory. Paths outside it are refused.
 - `serial.plugin.reload` re-imports a loaded plugin after its file changes.
 
-A relative `path` for `serial.plugin.load` resolves against the server's working directory, not the data root. Pass the\
-absolute `plugins_dir` that `serial.plugin.list` reports, joined with the file name, unless the server runs from the\
-project root.
+A relative `path` for `serial.plugin.load` is looked up in the plugins directory first, then in the project root, so\
+`gps.py` and `.serial_mcp/plugins/gps.py` both work wherever the server runs.
 
 If a reload fails, for example on a syntax error, the plugin stays unloaded and its tools disappear. Fix the file, then\
 call `serial.plugin.load` with its path. `serial.plugin.reload` returns `not_found` for a plugin that is not loaded.

@@ -1087,10 +1087,10 @@ server managed to tell the client that its tool list changed.
 
 ### serial.plugin.load
 
-Load a new plugin from a file or directory path. The path must be inside the plugins directory. A relative path\
-resolves against the server's working directory, so the example below works only when the server runs in the project\
-root. Otherwise pass the absolute path, built from the `plugins_dir` that `serial.plugin.list` reports. Loading a\
-plugin that is already loaded replaces it.
+Load a new plugin from a file or directory path. The path must be inside the plugins directory. A relative path is\
+looked up in the plugins directory first, then in the project root, the directory that holds `.serial_mcp/`, then in\
+the server's working directory; the first match wins. So `gps.py` and the example below both work wherever the server\
+runs. Loading a plugin that is already loaded replaces it.
 
 ```json
 {

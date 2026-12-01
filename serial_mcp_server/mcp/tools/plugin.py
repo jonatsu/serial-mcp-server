@@ -167,7 +167,11 @@ TOOLS: list[Tool] = [
             "properties": {
                 "path": {
                     "type": "string",
-                    "description": "A .py file, or a directory with __init__.py, inside the plugins directory.",
+                    "description": (
+                        "A .py file, or a directory with __init__.py, inside the plugins directory. A relative "
+                        "path is looked up in the plugins directory, then in the project root, so 'gps.py' and "
+                        "'.serial_mcp/plugins/gps.py' both work."
+                    ),
                 },
             },
             "required": ["path"],

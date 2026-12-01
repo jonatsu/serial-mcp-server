@@ -126,6 +126,7 @@ def build_server(settings: Settings) -> tuple[Server, SerialState]:
         enabled=settings.plugins.enabled,
         allowlist=settings.plugins.allowlist,
         tool_separator=settings.tool_separator,
+        project_root=settings.data_root.parent,
     )
     manager.load_all()
     handlers.update(plugin_tools.make_handlers(manager, server))

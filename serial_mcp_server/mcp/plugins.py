@@ -157,8 +157,11 @@ class PluginManager:
         enabled: bool = False,
         allowlist: AbstractSet[str] | None = None,
         tool_separator: str = ".",
+        project_root: Path | None = None,
     ) -> None:
         self.plugins_dir = plugins_dir
+        # The directory that holds the data directory, so ``.serial_mcp/plugins/name.py`` resolves from anywhere.
+        self.project_root = project_root
         self._tools = tools
         self._handlers = handlers
         self.enabled = enabled
@@ -186,6 +189,22 @@ class PluginManager:
                 f"Plugin '{name}' is not in the allowlist (SERIAL_MCP_PLUGINS={self.policy})."
             )
 
+    def _locate(self, plugin_path: Path) -> Path:
+        """Return where a relative *plugin_path* points: the first that exists of the plugins directory, the project
+        root, and the working directory, each joined with it.
+
+        An absolute path, or a relative one that exists under none of them, comes back unchanged and resolves against
+        the working directory. The plugins-directory check in ``load`` applies to the result either way.
+        """
+        if plugin_path.is_absolute():
+            return plugin_path
+        bases = [self.plugins_dir, *([self.project_root] if self.project_root is not None else [])]
+        for base in bases:
+            candidate = base / plugin_path
+            if candidate.exists():
+                return candidate
+        return plugin_path
+
     @staticmethod
     def _plugin_name_from_path(plugin_path: Path) -> str:
         """Derive the plugin name from a path without executing any code."""
@@ -198,8 +217,10 @@ class PluginManager:
         """Load a plugin and register its tools/handlers.
 
         Raises ``PermissionError`` if blocked by policy,
-        ``ValueError`` on path traversal, name collision, or validation failure.
+        ``ValueError`` on path traversal, name collision, or validation failure. A relative *plugin_path* resolves
+        as ``_locate`` describes.
         """
+        plugin_path = self._locate(plugin_path)
         resolved = plugin_path.resolve()
         plugins_root = self.plugins_dir.resolve()
         if plugins_root not in resolved.parents and resolved != plugins_root:

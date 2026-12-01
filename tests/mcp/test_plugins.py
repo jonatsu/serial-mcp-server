@@ -342,6 +342,32 @@ HANDLERS = {"test.hello": _h}
         assert "evil" not in manager.loaded
         assert not any(t.name == "test.hello" for t in tools)
 
+    @pytest.mark.parametrize("relative", ["hello.py", ".serial_mcp/plugins/hello.py"])
+    def test_a_relative_path_loads_whatever_the_working_directory(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, relative: str
+    ) -> None:
+        project = tmp_path / "project"
+        plugins_dir = project / ".serial_mcp" / "plugins"
+        _write_plugin(plugins_dir / "hello.py", VALID_PLUGIN)
+        manager = PluginManager(plugins_dir, [], {}, enabled=True, project_root=project)
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        monkeypatch.chdir(elsewhere)
+
+        info = manager.load(Path(relative))
+
+        assert info.name == "hello"
+        assert info.path == (plugins_dir / "hello.py").resolve()
+
+    def test_a_relative_path_cannot_climb_out_of_the_plugins_dir(self, tmp_path: Path) -> None:
+        manager, _, _ = self._make_manager(tmp_path)
+        _write_plugin(tmp_path / "elsewhere" / "sneaky.py", VALID_PLUGIN)
+
+        with pytest.raises(ValueError, match="must be inside"):
+            manager.load(Path("../elsewhere/sneaky.py"))
+
+        assert "sneaky" not in manager.loaded
+
     def test_load_rejects_traversal_path(self, tmp_path: Path) -> None:
         manager, tools, handlers = self._make_manager(tmp_path)
         # Write a valid plugin inside plugins dir but reference via traversal

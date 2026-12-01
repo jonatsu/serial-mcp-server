@@ -106,8 +106,8 @@ ignores names that start with a dot and `__pycache__`. A plugin that fails to lo
 skipped, and the others still load.
 
 `serial.plugin.load` loads one plugin while the server runs. Its `path` must lead to a file or directory inside the\
-plugins directory. A relative path resolves against the server's working directory, so pass the absolute `plugins_dir`\
-that `serial.plugin.list` reports, or run the server from the directory that the relative path starts in. The load\
+plugins directory. A relative path is looked up in the plugins directory, then in the project root, then in the\
+server's working directory, so `gps.py` and `.serial_mcp/plugins/gps.py` both work wherever the server runs. The load\
 imports the module and runs its top-level code, so any exception there returns `plugin_error`.
 
 A load fails with `plugin_error` when:

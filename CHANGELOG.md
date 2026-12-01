@@ -26,6 +26,9 @@
   per byte, so on a port with parity or two stop bits it allowed writes and file sends that took longer than the cap.
 - `serial.open` checks `SERIAL_MCP_MAX_CONNECTIONS` before it opens the port, and counts opens still in progress.\
   Before, an open past the limit opened and closed the port first, which can toggle DTR and RTS and reset the device.
+- A relative `path` in `serial.plugin.load` is looked up in the plugins directory, then in the project root, so\
+  `gps.py` and `.serial_mcp/plugins/gps.py` work wherever the client starts the server. Before, it resolved only\
+  against the working directory, so the documented form failed outside the project root.
 
 ## 0.2.4
 

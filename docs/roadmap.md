@@ -19,16 +19,15 @@ These items are queued for the work that follows the documentation overhaul, in 
 below, which says what is wrong and why it matters; remove a line when its entry goes.
 
 01. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
-02. [Plugin load paths resolve against the working directory](#plugin-load-paths-resolve-against-the-working-directory)
-03. [Mirror links replace existing files](#mirror-links-replace-existing-files)
-04. [Trace file failure at start](#trace-file-failure-at-start)
-05. [Review the script support](#review-the-script-support)
-06. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-07. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-08. [Demo device end-to-end check](#demo-device-end-to-end-check)
-09. [Limits scattered across modules](#limits-scattered-across-modules)
-10. [Generate the tools reference](#generate-the-tools-reference)
-11. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
+02. [Mirror links replace existing files](#mirror-links-replace-existing-files)
+03. [Trace file failure at start](#trace-file-failure-at-start)
+04. [Review the script support](#review-the-script-support)
+05. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+06. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+07. [Demo device end-to-end check](#demo-device-end-to-end-check)
+08. [Limits scattered across modules](#limits-scattered-across-modules)
+09. [Generate the tools reference](#generate-the-tools-reference)
+10. [Data directory not ignored by the repository](#data-directory-not-ignored-by-the-repository)
 
 ## Defects
 
@@ -71,12 +70,6 @@ while a writer can still touch the port.
 A script file send records `bytes_written=0` on generic transport exceptions, even if earlier segments were accepted.\
 Cooperative aborts retain their partial count. Preserve accepted-byte progress when a serial write or flush fails\
 unexpectedly, so file-send events do not underreport completed work.
-
-### Plugin load paths resolve against the working directory
-
-`serial.plugin.load` resolves a relative `path` against the server's working directory, not the data directory, so\
-`.serial_mcp/plugins/name.py` works only when the client starts the server in the project root. Resolving relative\
-paths against the plugins directory would make the obvious call work everywhere.
 
 ## Security and Operations
 

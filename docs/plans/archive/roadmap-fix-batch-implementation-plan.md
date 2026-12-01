@@ -16,10 +16,9 @@ Four fix-list items are not in this plan, because each needs a decision or evide
 
 - Ports open shared by default and Newline reported as a Python repr change public results, so they need the user's\
   decision and a minor release. Both have since changed; see the [CHANGELOG](../../../CHANGELOG.md).
-- [Plugin load paths resolve against the working\
-  directory](../../roadmap.md#plugin-load-paths-resolve-against-the-working-directory) needs a decision on what a\
-  relative path is relative to, because the documented `.serial_mcp/plugins/name.py` form must keep working or be\
-  replaced.
+- Plugin load paths resolve against the working directory needs a decision on what a relative path is relative to,\
+  because the documented `.serial_mcp/plugins/name.py` form must keep working or be replaced. It has since been fixed;\
+  see the [CHANGELOG](../../../CHANGELOG.md).
 - [Long command lines overwrite the mirrored\
   terminal](../../roadmap.md#long-command-lines-overwrite-the-mirrored-terminal) has no confirmed cause; it waits for\
   the evidence its investigation lists.
