@@ -65,13 +65,24 @@ def _step(kind: StepKind, **fields) -> Step:
     return Step(line=0, text="", kind=kind, **fields)
 
 
+def unquoted(text: str) -> str:
+    """Remove a pair of matching quotes that wraps the whole of a rest-of-line argument.
+
+    Only when the quote character appears nowhere else, so ``"help"`` becomes ``help`` and ``" "`` a space, while
+    ``say "hi"`` and ``"a" b "c"`` stay as written. A literal wrapping quote is written ``\\x22`` or ``\\x27``.
+    """
+    if len(text) >= 2 and text[0] in "\"'" and text[-1] == text[0] and text.count(text[0]) == 2:
+        return text[1:-1]
+    return text
+
+
 def _send(kind: StepKind, usage: str) -> Callable[[LineContext, list[str]], Step]:
     def parse(ctx: LineContext, words: list[str]) -> Step:
         if not words:
             if kind is StepKind.SENDLINE:
                 return _step(kind, payload="")  # only the newline, which wakes a prompt
             raise LineError(f"expected text to send; usage: {usage}")
-        return _step(kind, payload=ctx.escaped(words[0]))
+        return _step(kind, payload=ctx.escaped(unquoted(words[0])))
 
     return parse
 
@@ -185,14 +196,14 @@ def _pacing(ctx: LineContext, words: list[str]) -> Step:
 def _newline(ctx: LineContext, words: list[str]) -> Step:
     if not words:
         raise LineError("expected the newline text; usage: @newline TEXT")
-    newline = ctx.escaped(words[0])
+    newline = ctx.escaped(unquoted(words[0]))
     if not newline:
         raise LineError("the newline cannot be empty.")
     return _step(StepKind.NEWLINE, payload=newline)
 
 
 def _mark(ctx: LineContext, words: list[str]) -> Step:
-    label = ctx.text(words[0]) if words else ""
+    label = ctx.text(unquoted(words[0])) if words else ""
     if not label:
         raise LineError("expected a label; usage: @mark LABEL")
     return _step(StepKind.MARK, payload=label)

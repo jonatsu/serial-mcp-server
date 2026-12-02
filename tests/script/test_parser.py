@@ -21,7 +21,13 @@ def files_dir(tmp_path: Path) -> Path:
 @pytest.mark.parametrize(
     ("source", "kind", "expected_fields", "matching_output"),
     [
-        ('@send "quoted text"', StepKind.SEND, {"payload": '"quoted text"'}, None),
+        ('@send "quoted text"', StepKind.SEND, {"payload": "quoted text"}, None),
+        ('@send " "', StepKind.SEND, {"payload": " "}, None),
+        ("@sendline 'help'", StepKind.SENDLINE, {"payload": "help"}, None),
+        ('@sendline echo "hi"', StepKind.SENDLINE, {"payload": 'echo "hi"'}, None),
+        ('@sendline "a" b "c"', StepKind.SENDLINE, {"payload": '"a" b "c"'}, None),
+        (r"@sendline \x22help\x22", StepKind.SENDLINE, {"payload": '"help"'}, None),
+        ('"bare" line', StepKind.BARE, {"payload": '"bare" line'}, None),
         ("@sendline # text", StepKind.SENDLINE, {"payload": "# text"}, None),
         ("@sendhex 00 ff", StepKind.SENDHEX, {"data": b"\x00\xff"}, None),
         (

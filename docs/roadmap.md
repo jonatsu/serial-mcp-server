@@ -128,14 +128,10 @@ script reference](reference/scripts.md#limitations) states, then decide what to 
 weigh: with `@prompt` enabled, the wait after a command consumes its output, so the obvious script `@prompt "> "`,\
 `ping`, `@expect pong` times out, and checking output needs prompt waits off.
 
-A field report from two months of U-Boot and Linux console work (September to November 2026) adds these traps. Quotes\
-are syntax in `@expect` but literal text in `@send` and `@sendline`, so `@sendline "help"` sends the quotes; on a\
-U-Boot hush shell a stray quote opens a continuation prompt, and every later expect times out. The reference states\
-the rule, but the inconsistency still costs runs; one quoting rule for every directive, or a parse error for a quoted\
-`@send` argument, would remove it. `@sendline` with no argument is an error, though a bare newline is the usual way to\
-wake a prompt. An `@expect` after a command can match the command's echo, and the workaround of splitting the marker\
-(`echo CHK""-DONE`) is boilerplate that a `@run` directive, which sends a line and skips its echo, could replace.\
-`wait_ms` stops at 60 s, so a longer script needs `serial.script.status` polling.
+A field report from two months of U-Boot and Linux console work (September to November 2026) adds these traps. An\
+`@expect` after a command can match the command's echo, and the workaround of splitting the marker (`echo CHK""-DONE`)\
+is boilerplate that a directive which skips the echo could replace. `wait_ms` stops at 60 s, so a longer script needs\
+`serial.script.status` polling.
 
 ### Read positions in the port log
 

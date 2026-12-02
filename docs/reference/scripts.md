@@ -39,11 +39,13 @@ after optional leading whitespace begins a comment. Use `@sendline # text` to se
 | `@mark` | `@mark LABEL` | Write the remaining text as a port-log mark and record it in the result. |
 | `@send_file` | `@send_file PATH` | Send a confined regular file from `SERIAL_MCP_FILES_DIR` with current pacing. |
 
-`@send`, `@sendline`, `@sendhex`, `@newline`, and `@mark` take the rest of their line without quote processing. Quotes\
-in those lines remain literal. The parser strips leading and trailing whitespace from that text, so write `\x20` or\
-`\t` for a space or tab at either end of `@send`, `@sendline`, or `@newline` text. Other directives use POSIX\
-shell-style argument quoting, where quotes group words. The parser substitutes variables after splitting, so spaces and\
-quotes in values stay inside one argument.
+`@send`, `@sendline`, `@sendhex`, `@newline`, and `@mark` take the rest of their line as one argument, and the parser\
+strips leading and trailing whitespace from it. In all of them but `@sendhex`, when the whole text is wrapped in a pair\
+of matching quotes, `"…"` or `'…'`, and that quote character appears nowhere else in it, the parser removes the pair,\
+so `@sendline "help"` sends `help` and `@send " "` sends one space. Any other quotes are sent as written:\
+`@sendline echo "hi"` sends the quotes. To send text that starts and ends with the same quote, write it as an escape,\
+such as `@sendline \x22help\x22`. Other directives use POSIX shell-style argument quoting, where quotes group words.\
+The parser substitutes variables after splitting, so spaces and quotes in values stay inside one argument.
 
 The text directives `@send`, `@sendline`, and `@newline` decode escapes before variable substitution. Backslashes in\
 variable values therefore stay literal. An escape other than `\r`, `\n`, `\t`, `\xHH`, and `\\` is a parse error.\

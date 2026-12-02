@@ -16,6 +16,10 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ### Changed
 
+- **Breaking:** in a script, `@send`, `@sendline`, `@newline`, and `@mark` remove a pair of matching quotes that wraps\
+  their whole text, so `@sendline "help"` sends `help` and `@send " "` sends a space. Before, the quotes were sent, and\
+  on a shell such as U-Boot's a stray quote opened a continuation prompt that made every later step time out. Quotes\
+  inside the text are still sent. To send text that starts and ends with the same quote, write it as `\x22` or `\x27`.
 - **Breaking:** `serial.open` locks the port by default (`exclusive` now defaults to `true`). An open now fails with\
   `io_error` while another program holds the lock. Before, the port opened shared, so a terminal program on the same\
   device could take bytes the agent was waiting for. Share the port with a person through the mirror. If another\

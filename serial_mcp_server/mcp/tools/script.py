@@ -463,6 +463,13 @@ def _script_template() -> str:
 | --- | --- | --- |
 {reference}
 
+## Quoting
+
+Quotes group the arguments of `@expect`, `@prompt`, `@fail_on`, and the other directives, as in a POSIX shell.
+`@send`, `@sendline`, `@newline`, and `@mark` take the rest of the line; a pair of matching quotes around the whole
+text is removed, so `@sendline "help"` sends `help` and `@send " "` sends a space, and other quotes are sent as written.
+A bare line is sent exactly as written, quotes included.
+
 ## Echo pitfall
 
 Devices often echo commands. An `@expect` immediately after a command may match its echo instead of the device's
