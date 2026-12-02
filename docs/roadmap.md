@@ -18,13 +18,18 @@ Most items were collected from the archived\
 These items are queued for the work that follows the documentation overhaul, in this order. Each links to its entry\
 below, which says what is wrong and why it matters; remove a line when its entry goes.
 
-1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
-2. [Review the script support](#review-the-script-support)
-3. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-4. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-5. [Demo device end-to-end check](#demo-device-end-to-end-check)
-6. [Limits scattered across modules](#limits-scattered-across-modules)
-7. [Generate the tools reference](#generate-the-tools-reference)
+01. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
+02. [Large read results](#large-read-results)
+03. [Review the script support](#review-the-script-support)
+04. [Terminal control sequences in the text log](#terminal-control-sequences-in-the-text-log)
+05. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+06. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+07. [Default write pacing](#default-write-pacing)
+08. [Stable port names](#stable-port-names)
+09. [Server version for the agent](#server-version-for-the-agent)
+10. [Demo device end-to-end check](#demo-device-end-to-end-check)
+11. [Limits scattered across modules](#limits-scattered-across-modules)
+12. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -70,6 +75,14 @@ unexpectedly, so file-send events do not underreport completed work.
 
 ## Security and Operations
 
+### Terminal control sequences in the text log
+
+The `text` and `lines` log formats write device output as decoded text, control characters included. A getty or\
+systemd can send terminal queries, such as `ESC[6n` and DCS `+q` requests, and printing such a log with `cat` makes the\
+reader's terminal answer them into its own input; in the field report the terminal had to be killed. Tool results are\
+JSON and safe. A sanitizing option for the text formats, which escapes control sequences visibly, would make the log\
+safe to print.
+
 ### Log and result rotation
 
 The server never deletes port logs or script result files, and a log never rotates, so a long-lived deployment fills\
@@ -114,6 +127,43 @@ language, the runner's ownership of the connection, the limits listed under Defe
 script reference](reference/scripts.md#limitations) states, then decide what to keep, change, or drop. One trap to\
 weigh: with `@prompt` enabled, the wait after a command consumes its output, so the obvious script `@prompt "> "`,\
 `ping`, `@expect pong` times out, and checking output needs prompt waits off.
+
+A field report from two months of U-Boot and Linux console work (September to November 2026) adds these traps. Quotes\
+are syntax in `@expect` but literal text in `@send` and `@sendline`, so `@sendline "help"` sends the quotes; on a\
+U-Boot hush shell a stray quote opens a continuation prompt, and every later expect times out. The reference states\
+the rule, but the inconsistency still costs runs; one quoting rule for every directive, or a parse error for a quoted\
+`@send` argument, would remove it. `@sendline` with no argument is an error, though a bare newline is the usual way to\
+wake a prompt. An `@expect` after a command can match the command's echo, and the workaround of splitting the marker\
+(`echo CHK""-DONE`) is boilerplate that a `@run` directive, which sends a line and skips its echo, could replace.\
+`wait_ms` stops at 60 s, so a longer script needs `serial.script.status` polling.
+
+### Large read results
+
+A read that drains a boot log returns everything up to `max_bytes` (at most 1 MiB) as one string. In the field report,\
+`serial.read_until` with the delimiter `login:` returned 57,000 to 110,000 characters fifteen times, the client\
+refused each result as too large, and the agent needed only the last few hundred bytes. After a reboot the whole boot\
+output also sits in the buffer ahead of the next command, so draining it runs into the same limit. `serial.flush`\
+discards the input buffer, but it reports no byte count, and the read tools' descriptions do not point to it. A\
+design should decide on a tail-only or discard mode for the reads, which keeps the full stream in the port log, and\
+whether each result should report its position in the port log so the caller can read the range from there.
+
+### Default write pacing
+
+Pacing is off by default. On a target whose UART overruns, a long unpaced line loses characters, and the field report\
+saw lines of 198 to 217 bytes lose characters until `inter_char_delay_ms: 8` was set. A conservative default, or\
+pacing remembered per port or per spec, would prevent the loss at the cost of slower writes to devices that need none.
+
+### Stable port names
+
+A USB adapter can come back under another name, such as `/dev/ttyACM1` after `/dev/ttyACM0`, and the field report\
+opened the wrong port twice. `serial.open` accepts a `/dev/serial/by-id/` path, but `serial.list_ports` does not show\
+it next to each port. Listing that path, or letting `serial.open` match a USB serial number, would avoid the mix-up.
+
+### Server version for the agent
+
+A client keeps the tool list of the server version it started, and nothing the agent sees tells it the installed\
+server is newer. The version reaches the client only in the MCP handshake. Reporting it in a tool result, such as\
+`serial.connections.list` or `serial.open`, would let the agent notice the mismatch and ask for a restart.
 
 ### Network serial ports
 
