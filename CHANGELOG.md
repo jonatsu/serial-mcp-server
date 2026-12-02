@@ -5,6 +5,8 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ## Unreleased
 
+## 0.3.0
+
 ### Added
 
 - `serial.read`, `serial.readline`, and `serial.read_until` take `tail_bytes`, which returns only the end of what the\
