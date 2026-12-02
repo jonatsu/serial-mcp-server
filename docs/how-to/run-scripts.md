@@ -15,26 +15,22 @@ device](../../examples/demo-device/README.md), which answers each command and th
 
 ```text
 # Smoke test: the device answers and runs the expected firmware
-@prompt --off
+@prompt "> "
 @timeout 5s
 @fail_on "ERROR"
-@sendline ping
+ping
 @expect pong
-@expect "> "
-@sendline version
+version
 @expect "DemoDevice v{{VERSION}}"
-@expect "> "
 ```
 
-The first comment line becomes the script's description. `@timeout` sets how long each `@expect` waits, and `@fail_on`\
-fails the run at once if the device prints `ERROR`. `@sendline` sends a command with the connection's newline. Each\
-command is followed by an `@expect` for its reply and an `@expect` for the prompt, so the next command starts only when\
-the device is ready. `{{VERSION}}` is a variable that you set when you run the script.
+The first comment line becomes the script's description. `@prompt` makes each command wait for the device's prompt, so\
+the next command starts only when the device is ready. `@timeout` sets how long each wait lasts, and `@fail_on` fails\
+the run at once if the device prints `ERROR`. A line that is not a directive or a comment, such as `ping`, is a\
+command: it is sent with the connection's newline. `{{VERSION}}` is a variable that you set when you run the script.
 
-**Check output with prompt waits off.** `@prompt` makes every command wait for the prompt, and that wait consumes\
-everything before the prompt, the reply included. A following `@expect` for the reply then has nothing left to match\
-and times out. The `@prompt --off` line and the explicit `@expect "> "` lines avoid that. Use `@prompt` only for\
-commands whose output you do not check.
+The prompt wait keeps the command's reply, so the `@expect` after a command checks that reply. The reply is dropped\
+when the script sends the next command, so an `@expect` cannot match an earlier command's output.
 
 If the device echoes commands, an `@expect` right after a command can match the echo instead of the reply. Expect text\
 that the echo cannot contain, such as `pong` after `ping`.
@@ -86,12 +82,12 @@ The command prints its progress and a summary to standard error. Against the dem
 version check fails and the summary shows what the device actually sent:
 
 ```text
-line 9: @expect "DemoDevice v{{VERSION}}"
+line 8: @expect "DemoDevice v{{VERSION}}"
 Run failed (timeout).
-Stopped at line 9: @expect "DemoDevice v{{VERSION}}"
+Stopped at line 8: @expect "DemoDevice v{{VERSION}}"
 Device output before it stopped:
 DemoDevice v1.0.0
->
+
 Result: results/fail.json
 Log: logs/serial-mcp-log-30112026-2004-1.txt
 ```
@@ -108,7 +104,7 @@ show. The port log holds every byte sent and received, with timing.
 
 | What you see | Why | What to do |
 | -- | -- | -- |
-| An `@expect` times out right after a command, but the port log shows the reply | A prompt wait consumed the reply | Turn prompt waits off with `@prompt --off`, and expect the prompt yourself |
+| An `@expect` for the prompt times out right after a command | The prompt wait already removed that prompt | Leave the prompt to `@prompt`, or turn prompt waits off with `@prompt --off` and expect the prompt yourself |
 | An `@expect` passes too early | It matched the command's echo | Expect text the echo cannot contain |
 | The run ends `errored` with `regex_timeout` | A pattern backtracks without end | Rewrite it without nested or overlapping quantifiers |
 | Exit status `2` and nothing was sent | A syntax error, a busy or missing port, or an existing `--result` file | Read the message; it names every syntax error with its line |

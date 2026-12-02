@@ -262,7 +262,8 @@ DIRECTIVES: dict[str, Directive] = dict(
         _directive(
             "prompt",
             "@prompt REGEX | @prompt --off",
-            "After each bare line and @sendline, wait for REGEX with the current timeout, consuming it.",
+            "After each bare line and @sendline, wait for REGEX with the current timeout. The wait removes the "
+            "prompt and keeps the command's output for @expect until the next send.",
             _switchable_pattern(StepKind.PROMPT, "--off", "@prompt REGEX | @prompt --off"),
         ),
         _directive(

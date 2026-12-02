@@ -124,9 +124,7 @@ receives only critical and security fixes, and only in its newest release.
 The script language, its runner, and `serial_mcp_script` have not been reviewed as a whole since they landed, and it is\
 not settled that their design serves the repeatable-sessions goal in [goals](goals.md) well. A review should judge the\
 language, the runner's ownership of the connection, the limits listed under Defects, and the limitations that [the\
-script reference](reference/scripts.md#limitations) states, then decide what to keep, change, or drop. One trap to\
-weigh: with `@prompt` enabled, the wait after a command consumes its output, so the obvious script `@prompt "> "`,\
-`ping`, `@expect pong` times out, and checking output needs prompt waits off.
+script reference](reference/scripts.md#limitations) states, then decide what to keep, change, or drop.
 
 A field report from two months of U-Boot and Linux console work (September to November 2026) adds these traps. An\
 `@expect` after a command can match the command's echo, and the workaround of splitting the marker (`echo CHK""-DONE`)\

@@ -286,7 +286,10 @@ class ScriptRunner:
         self,
         deadline: float,
         pattern: _ScriptPattern | None = None,
+        *,
+        prompt: bool = False,
     ) -> str | None:
+        """Wait for *pattern* and consume through it; a *prompt* match removes only the prompt and holds the rest."""
         while True:
             self._check_stop()
             snapshot = self._matcher.snapshot()
@@ -295,7 +298,12 @@ class ScriptRunner:
             if pattern is not None:
                 match = self._search(pattern, snapshot.text)
                 if match is not None:
-                    if self._matcher.consume(snapshot, match.end()):
+                    taken = (
+                        self._matcher.take_prompt(snapshot, match.start(), match.end())
+                        if prompt
+                        else self._matcher.consume(snapshot, match.end())
+                    )
+                    if taken:
                         return match.group(0)
                     continue
 
@@ -365,6 +373,7 @@ class ScriptRunner:
             self._request_stop(self._termination_for_exception(exc))
 
     def _write(self, data: bytes, pacing: Pacing | None) -> None:
+        self._matcher.release_held()  # the last command's output answers no wait after the next input
         try:
             accepted = self._session.write(
                 data, pacing, self._stop_event, check_runtime=self._poll_write_runtime
@@ -386,6 +395,7 @@ class ScriptRunner:
             expected = path.stat().st_size
         except Exception as exc:
             self._raise_termination(exc, default_reason="file_error")
+        self._matcher.release_held()
         try:
             accepted = self._session.send_file(
                 path, pacing, self._stop_event, check_runtime=self._poll_write_runtime
@@ -424,14 +434,14 @@ class ScriptRunner:
                 data = (step.payload + settings.newline).encode(self._session.encoding)
                 self._write(data, settings.pacing)
                 if settings.prompt is not None:
-                    _ = self._wait_until(time.monotonic() + settings.timeout, settings.prompt)
+                    _ = self._wait_until(time.monotonic() + settings.timeout, settings.prompt, prompt=True)
             case StepKind.SEND:
                 self._write(step.payload.encode(self._session.encoding), settings.pacing)
             case StepKind.SENDLINE:
                 data = (step.payload + settings.newline).encode(self._session.encoding)
                 self._write(data, settings.pacing)
                 if settings.prompt is not None:
-                    _ = self._wait_until(time.monotonic() + settings.timeout, settings.prompt)
+                    _ = self._wait_until(time.monotonic() + settings.timeout, settings.prompt, prompt=True)
             case StepKind.SENDHEX:
                 self._write(step.data, settings.pacing)
             case StepKind.EXPECT:

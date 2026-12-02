@@ -629,19 +629,25 @@ async def check_script_pass(srv: Any, device: Device, work: Path) -> tuple[Check
         log.raw == b"DemoDevice v1.0.0\r\n> pong\r\n> ",
         "raw log == the two replies, each followed by the prompt",
     )
-    # Control: with a prompt enabled, the wait after @sendline consumes the reply through "> ", so the following @expect pong
-    # starves. The passing run above therefore shows that automatic prompt waits were really off.
+    # Control: with a prompt enabled, the wait after @sendline removes the "> " but keeps the reply, so @expect pong
+    # passes and the @expect "> " after it starves. The passing run above therefore shows that prompt waits were off.
     control = await srv.call_ok(
         "serial.script.run",
         connection_id=cid,
-        source='@prompt "> "\n@timeout 2s\n@sendline ping\n@expect pong\n',
+        source='@prompt "> "\n@timeout 2s\n@sendline ping\n@expect pong\n@expect "> " --timeout 500ms\n',
         wait_ms=30000,
     )
     control_failure = control["result"]["failure"]
-    check.note(f"control, prompt enabled: state={control['state']} failure={control_failure}")
+    control_outcomes = [step["outcome"] for step in control["result"]["steps"]]
+    check.note(
+        f"control, prompt enabled: state={control['state']} outcomes={control_outcomes} failure={control_failure}"
+    )
     check.expect(
-        control["state"] == "failed" and control_failure is not None and control_failure["line"] == 4,
-        "contrast: with @prompt \"> \" the wait after @sendline eats the reply and '@expect pong' (line 4) times out",
+        control["state"] == "failed"
+        and control_failure is not None
+        and control_failure["line"] == 5
+        and control_outcomes[3] == "passed",
+        "contrast: with @prompt \"> \" the reply survives the prompt wait ('@expect pong' passes) and the prompt does not",
     )
     await srv.call_ok("serial.close", connection_id=cid)
     check.expect(result["failure"] is None and not result["marks"], "no failure recorded")

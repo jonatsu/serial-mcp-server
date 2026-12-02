@@ -325,6 +325,25 @@ def test_missing_expect_fails_at_its_line_with_trailing_output(tmp_path: Path) -
     assert payload["failure"]["output_tail"].endswith("version\n")
 
 
+PROMPT_RESPONSES = {b"ping\n": b"pong\r\n> ", b"status\n": b"ok\r\n> "}
+
+
+def test_a_prompt_wait_leaves_the_commands_output_for_the_next_expect(tmp_path: Path) -> None:
+    session = FakePortSession(PROMPT_RESPONSES)
+
+    result = run_to_end('@prompt "> "\nping\n@expect pong\nstatus\n@expect ok', session, tmp_path)
+
+    assert result.state is RunState.PASSED
+
+
+def test_the_next_command_drops_the_output_a_prompt_wait_held(tmp_path: Path) -> None:
+    session = FakePortSession(PROMPT_RESPONSES)
+
+    result = run_to_end('@prompt "> "\nping\nstatus\n@expect pong --timeout 50ms', session, tmp_path)
+
+    assert (result.state, result.reason) == (RunState.FAILED, "timeout")
+
+
 def test_timeout_directive_bounds_prompt_wait_and_stops_following_steps(tmp_path: Path) -> None:
     session = FakePortSession()
     runner, _ = make_runner(

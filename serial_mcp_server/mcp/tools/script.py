@@ -473,14 +473,19 @@ A bare line is sent exactly as written, quotes included.
 ## Echo pitfall
 
 Devices often echo commands. An `@expect` immediately after a command may match its echo instead of the device's
-response. Anchor expects on text the echo cannot contain, or configure `@prompt` to consume output through the prompt.
+response. Anchor expects on text the echo cannot contain.
+
+## Prompts
+
+With `@prompt "> "`, each command waits for the prompt and keeps its output for the next `@expect`, so `ping` followed
+by `@expect pong` checks the reply. The output is dropped when the script sends its next input.
 
 ## Skeleton
 
 ```text
 # Describe the device and test
 @timeout 10s
-@prompt --off
+@prompt "> "
 @fail_on "(?i)error|panic"
 
 version

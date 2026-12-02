@@ -26,7 +26,7 @@ after optional leading whitespace begins a comment. Use `@sendline # text` to se
 | `@sendline` | `@sendline [TEXT]` | Send the remaining text, append the configured newline, and wait for an enabled prompt. Without text, send only the newline, which wakes most prompts. |
 | `@sendhex` | `@sendhex HEX` | Send raw bytes decoded from hexadecimal digits. Spaces are allowed. |
 | `@expect` | `@expect REGEX [--timeout D]` | Wait for a regular expression after the cursor. Consume through the match; `--timeout` overrides this step's timeout. |
-| `@prompt` | `@prompt REGEX` or `@prompt --off` | Set the prompt consumed after bare lines and `@sendline`, or disable prompt waits. Prompt waiting starts disabled. |
+| `@prompt` | `@prompt REGEX` or `@prompt --off` | Set the prompt waited for after bare lines and `@sendline`, or disable prompt waits. The wait removes the prompt and keeps the command's output for `@expect`. Prompt waiting starts disabled. |
 | `@fail_on` | `@fail_on REGEX` or `@fail_on --clear` | Add a failure pattern; several can stay active. Clear all active patterns with `--clear`. |
 | `@timeout` | `@timeout D` | Set the default timeout for expects and prompt waits. It starts at `10s`. |
 | `@sleep` | `@sleep D` | Wait for a duration while checking active failure patterns. |
@@ -88,8 +88,13 @@ the port log.
 A matcher stores decoded output that arrives after a run subscribes to the reader. It decodes bytes incrementally with\
 the connection's encoding and replaces invalid sequences.
 
-A cursor marks the start of unconsumed text. `@expect` and prompt waits search after the cursor, then move it through\
-the match. One occurrence cannot satisfy two waits.
+A cursor marks the start of unconsumed text. `@expect` searches after the cursor, then moves it through the match. One\
+occurrence cannot satisfy two waits.
+
+A prompt wait removes only the prompt. The command's output before the prompt stays unconsumed, so an `@expect` after\
+the command still finds it, as in `@prompt "> "`, `ping`, `@expect pong`. That output stays until the script sends its\
+next input, with a bare line or any `@send` directive, and is then dropped, so an `@expect` after a later command\
+cannot match an earlier command's output.
 
 Fail patterns search new output whenever the runner wakes. They also include the 256 characters before the latest\
 output, so a pattern split across chunks still matches. The runner thread asks for these searches, never the reader\
@@ -103,10 +108,6 @@ nothing. Anchor expects on output the echo cannot produce, or require at least o
 
 Devices often echo input. For example, `@expect ls` after the bare command `ls` can match the echo instead of the\
 command's result. Anchor `@expect` on output that the echo cannot contain.
-
-A prompt wait consumes everything up to and including the prompt, so the output of a command sent while `@prompt` is\
-enabled is gone before the next step runs, and an `@expect` for that output times out. To check a command's output,\
-turn prompt waits off with `@prompt --off`, then expect the output and then the prompt.
 
 ## Errors
 
@@ -163,8 +164,6 @@ Know these before you rely on a script:
   left it. Run a separate reset script when the next job needs a known state.
 - **No conditionals, loops, or includes.** A script is a straight sequence of steps. It has no shell escape, and\
   `@send_file` is its only file operation.
-- **Prompt waits consume output.** With `@prompt` enabled, a command's output is consumed with its prompt, so it cannot\
-  be checked; see [Matching device output](#matching-device-output).
 - **Output from before the run is not matched.** The matcher sees only output that arrives after the run starts.
 - **Matching works on decoded text.** Bytes the connection's encoding cannot decode become replacement characters, so\
   binary replies are hard to match. `@sendhex` sends raw bytes, but nothing expects them.

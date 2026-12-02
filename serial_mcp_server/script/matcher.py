@@ -32,12 +32,16 @@ class OutputMatcher:
     character split between two chunks is held until it completes. Two views of the same output exist: the
     window that ``@expect`` and ``@prompt`` consume from, which ``@discard`` empties, and a separate feed for
     ``@fail_on`` that consumption never removes.
+
+    A prompt wait removes only the prompt. The command output before it stays at the start of the window, held for
+    the next ``@expect``, until the runner sends again and calls ``release_held``.
     """
 
     def __init__(self, encoding: str) -> None:
         self._decoder: codecs.IncrementalDecoder = codecs.getincrementaldecoder(encoding)(errors="replace")
         self._condition: threading.Condition = threading.Condition()
         self._window: str = ""
+        self._held: int = 0  # characters at the start of the window that the last prompt wait left in place
         self._revision: int = 0
         self._dropped_chars: int = 0
         self._new_output: str = ""
@@ -81,8 +85,31 @@ class OutputMatcher:
                 return False
             if end:
                 self._window = self._window[end:]
+                self._held = max(0, self._held - end)
                 self._revision += 1
             return True
+
+    def take_prompt(self, snapshot: OutputSnapshot, start: int, end: int) -> bool:
+        """Remove the prompt at *start*:*end* in *snapshot* and hold the text before it, or reject a stale snapshot."""
+        with self._condition:
+            if snapshot.revision != self._revision:
+                return False
+            if not 0 <= start <= end <= len(snapshot.text):
+                raise ValueError("prompt span is outside the output snapshot")
+            if not self._window.startswith(snapshot.text[:end]):
+                return False
+            self._window = self._window[:start] + self._window[end:]
+            self._held = start
+            self._revision += 1
+            return True
+
+    def release_held(self) -> None:
+        """Drop the command output a prompt wait held, because the runner is about to send the next input."""
+        with self._condition:
+            if self._held:
+                self._window = self._window[self._held :]
+                self._held = 0
+                self._revision += 1
 
     def take_since_fail_check(self) -> str:
         """Return new output with the 256-character overlap from the previous check."""
@@ -99,6 +126,7 @@ class OutputMatcher:
         with self._condition:
             if self._window:
                 self._window = ""
+                self._held = 0
                 self._revision += 1
 
     def wait(self, deadline: float) -> bool:
@@ -155,5 +183,6 @@ class OutputMatcher:
         excess = len(self._window) - _MAX_WINDOW_CHARS
         if excess > 0:
             self._window = self._window[excess:]
+            self._held = max(0, self._held - excess)
             self._dropped_chars += excess
             self._revision += 1

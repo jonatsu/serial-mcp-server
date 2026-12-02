@@ -16,6 +16,10 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ### Changed
 
+- **Breaking:** in a script, a prompt wait removes only the prompt and keeps the command's output for the next\
+  `@expect`, until the script sends its next input. `@prompt "> "`, `ping`, `@expect pong` now passes. Before, the\
+  wait consumed the reply with the prompt, the `@expect` timed out, and checking output needed `@prompt --off`. A\
+  script that expected the prompt itself after a prompt wait must drop that `@expect`, because the prompt is gone.
 - **Breaking:** in a script, `@send`, `@sendline`, `@newline`, and `@mark` remove a pair of matching quotes that wraps\
   their whole text, so `@sendline "help"` sends `help` and `@send " "` sends a space. Before, the quotes were sent, and\
   on a shell such as U-Boot's a stray quote opened a continuation prompt that made every later step time out. Quotes\
