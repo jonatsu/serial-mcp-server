@@ -68,6 +68,8 @@ def _step(kind: StepKind, **fields) -> Step:
 def _send(kind: StepKind, usage: str) -> Callable[[LineContext, list[str]], Step]:
     def parse(ctx: LineContext, words: list[str]) -> Step:
         if not words:
+            if kind is StepKind.SENDLINE:
+                return _step(kind, payload="")  # only the newline, which wakes a prompt
             raise LineError(f"expected text to send; usage: {usage}")
         return _step(kind, payload=ctx.escaped(words[0]))
 
@@ -227,9 +229,10 @@ DIRECTIVES: dict[str, Directive] = dict(
         ),
         _directive(
             "sendline",
-            "@sendline TEXT",
-            "As @send, then the newline and the prompt wait. For lines that need escapes or start with # or @.",
-            _send(StepKind.SENDLINE, "@sendline TEXT"),
+            "@sendline [TEXT]",
+            "As @send, then the newline and the prompt wait. For lines that need escapes or start with # or @; "
+            "without TEXT, sends only the newline.",
+            _send(StepKind.SENDLINE, "@sendline [TEXT]"),
             rest_of_line=True,
         ),
         _directive(

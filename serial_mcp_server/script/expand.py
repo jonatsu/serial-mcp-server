@@ -23,21 +23,36 @@ class LineError(Exception):
 
 @dataclass(frozen=True)
 class LineContext:
-    """What a directive handler needs: the variables and the files directory."""
+    """What a directive handler needs: the variables, the files directory, and the encoding sent text uses."""
 
     variables: Mapping[str, str]
     files_dir: Path
+    encoding: str = "utf-8"
 
     def text(self, template: str) -> str:
         """Substitute ``{{NAME}}`` variables; values are inserted verbatim."""
         return expand(template, self.variables)
 
+    def sent(self, template: str) -> str:
+        """As ``text``, for text the runner sends; checks that the encoding can encode it."""
+        return self._encodable(self.text(template))
+
     def escaped(self, template: str) -> str:
         """Decode ``\\r \\n \\t \\xHH \\\\`` in the template, then substitute variables verbatim.
 
-        Decoding first means a backslash inside a variable value stays a backslash.
+        Decoding first means a backslash inside a variable value stays a backslash. The result is text the runner
+        sends, so the encoding must be able to encode it.
         """
-        return expand(template, self.variables, decode_escapes=True)
+        return self._encodable(expand(template, self.variables, decode_escapes=True))
+
+    def _encodable(self, text: str) -> str:
+        try:
+            _ = text.encode(self.encoding)
+        except UnicodeEncodeError as exc:
+            raise LineError(
+                f"{text[exc.start : exc.end]!r} cannot be sent in the connection's encoding, {self.encoding}."
+            ) from exc
+        return text
 
     def pattern(self, template: str) -> str:
         """Substitute variables with ``regex.escape`` so their values match literally, and check the pattern.

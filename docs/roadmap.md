@@ -194,11 +194,6 @@ until then, a CI job can run a separate reset script.
 Operator input through a read/write mirror reaches the device mid-run and can change the outcome. The port log records\
 it with source `mirror`, but the result does not flag it.
 
-### Encoding checks at parse time
-
-Text that the connection's encoding cannot encode is found only when its step runs, because the parser takes no\
-encoding.
-
 ## Test Coverage
 
 ### Demo device end-to-end check

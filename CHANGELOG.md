@@ -11,6 +11,8 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   call read and reports the rest in `n_omitted`. An agent can now wait through a whole boot log for `login:` and get\
   back the last lines, not a reply too large for its client.
 - `serial.flush` reports `n_discarded`, the buffered bytes that flushing input dropped.
+- In a script, `@sendline` with no text sends only the newline, the usual way to wake a prompt. Before, it was a\
+  syntax error, and a bare newline needed `@send \r`.
 
 ### Changed
 
@@ -29,6 +31,9 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ### Fixed
 
+- A script line whose text the connection's encoding cannot encode is now a syntax error, reported with the other\
+  errors before anything is sent. Before, the run sent the earlier steps and then ended `errored` with `serial_error`\
+  at that line.
 - In a Git worktree or submodule, the server now puts its data directory at the top of the checkout, beside the `.git`\
   file. Before, it ignored that file and used the working directory, so specs, plugins, and scripts saved in the\
   checkout's `.serial_mcp/` were not found when the client started the server in a subdirectory.

@@ -23,7 +23,7 @@ after optional leading whitespace begins a comment. Use `@sendline # text` to se
 | Directive | Syntax | Effect |
 | -- | -- | -- |
 | `@send` | `@send TEXT` | Send the remaining text without a newline. Decode `\r`, `\n`, `\t`, `\xHH`, and `\\`. |
-| `@sendline` | `@sendline TEXT` | Send the remaining text, append the configured newline, and wait for an enabled prompt. |
+| `@sendline` | `@sendline [TEXT]` | Send the remaining text, append the configured newline, and wait for an enabled prompt. Without text, send only the newline, which wakes most prompts. |
 | `@sendhex` | `@sendhex HEX` | Send raw bytes decoded from hexadecimal digits. Spaces are allowed. |
 | `@expect` | `@expect REGEX [--timeout D]` | Wait for a regular expression after the cursor. Consume through the match; `--timeout` overrides this step's timeout. |
 | `@prompt` | `@prompt REGEX` or `@prompt --off` | Set the prompt consumed after bare lines and `@sendline`, or disable prompt waits. Prompt waiting starts disabled. |
@@ -109,8 +109,8 @@ turn prompt waits off with `@prompt --off`, then expect the output and then the 
 ## Errors
 
 The parser returns every syntax error together, with its source line. Unknown directives, malformed arguments, invalid\
-regular expressions, undefined variables, unitless durations, and rejected `@send_file` paths produce errors. Fix them\
-before starting a run.
+regular expressions, undefined variables, unitless durations, rejected `@send_file` paths, and text to send that the\
+connection's encoding cannot encode produce errors. Fix them before starting a run.
 
 The script language has no shell escape or include directive. `@send_file` is its only file operation, and it is\
 confined to the configured files directory.
@@ -166,8 +166,6 @@ Know these before you rely on a script:
 - **Output from before the run is not matched.** The matcher sees only output that arrives after the run starts.
 - **Matching works on decoded text.** Bytes the connection's encoding cannot decode become replacement characters, so\
   binary replies are hard to match. `@sendhex` sends raw bytes, but nothing expects them.
-- **Encoding errors appear late.** Text the connection's encoding cannot encode is found only when its step runs, after\
-  earlier steps were sent. The run then ends `errored` with `serial_error`.
 - **The deadline is not a hard bound.** A serial write or flush blocked in the operating system, and a file read, must\
   return before the run can finish; see [Limits](#limits).
 - **Mirror input is not blocked.** Bytes typed through a read/write PTY mirror reach the device during a run, between\

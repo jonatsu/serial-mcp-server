@@ -152,6 +152,18 @@ class TestRun:
         conn.ser.write.assert_not_called()
         assert state.script_jobs.active_for_connection("s1") is None
 
+    async def test_text_the_connection_cannot_encode_is_a_parse_error_before_anything_is_sent(
+        self, connected_entry, script_env
+    ):
+        state, conn = connected_entry
+        conn.encoding = "ascii"
+
+        result = await handle_script_run(state, {**SID, "source": "hello\ncafé\n@send \\xe9\n", "log": False})
+
+        assert result["error"]["code"] == "invalid_params"
+        assert [error["line"] for error in result["errors"]] == [2, 3]
+        conn.ser.write.assert_not_called()
+
     async def test_send_file_cannot_leave_the_files_directory_and_nothing_is_sent_or_started(
         self, connected_entry, script_env, tmp_path
     ):

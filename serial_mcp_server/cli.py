@@ -106,7 +106,7 @@ def _load_script(path: Path, variables: dict[str, str], files_root: Path) -> Scr
     except (OSError, UnicodeError) as exc:
         raise _CliError(f"cannot read script {path}: {exc}") from exc
     try:
-        return parse(source, variables, files_root)
+        return parse(source, variables, files_root, encoding=_ENCODING)
     except ScriptSyntaxError as exc:
         lines = [f"{path} has {len(exc.errors)} error(s); nothing was sent."]
         lines += [f"  line {error.line}: {error.message}\n    {error.text}" for error in exc.errors]

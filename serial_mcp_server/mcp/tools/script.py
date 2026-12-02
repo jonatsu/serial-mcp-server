@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import logging
 import stat
 import time
@@ -256,7 +257,10 @@ async def handle_script_run(state: SerialState, args: dict[str, Any]) -> dict[st
         return loaded
     source, script_name = loaded
     try:
-        script = await anyio.to_thread.run_sync(parse, source, variables, files_root, abandon_on_cancel=True)
+        script = await anyio.to_thread.run_sync(
+            functools.partial(parse, source, variables, files_root, encoding=conn.encoding),
+            abandon_on_cancel=True,
+        )
     except ScriptSyntaxError as exc:
         return _parse_error_result(exc)
     except ValueError as exc:

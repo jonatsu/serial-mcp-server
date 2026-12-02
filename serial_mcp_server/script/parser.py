@@ -23,7 +23,7 @@ _LINE_END = re.compile(r"\r?\n")
 _DIRECTIVE_LINE = re.compile(r"@([A-Za-z_][A-Za-z0-9_]*)(?:\s+(.*))?\s*", re.DOTALL)
 
 
-def parse(source: str, variables: Mapping[str, str], files_dir: Path) -> Script:
+def parse(source: str, variables: Mapping[str, str], files_dir: Path, *, encoding: str = "utf-8") -> Script:
     """Parse *source* into a ``Script``.
 
     A line is blank, a comment (``#`` after optional whitespace), a bare line that is sent as
@@ -34,6 +34,7 @@ def parse(source: str, variables: Mapping[str, str], files_dir: Path) -> Script:
         source: The script text.
         variables: Variable names and values. A value stays one argument, whatever it contains.
         files_dir: The directory ``@send_file`` paths must resolve inside.
+        encoding: The connection's encoding; text that it cannot encode is a syntax error on its line.
 
     Raises:
         ValueError: A variable name is invalid.
@@ -45,7 +46,7 @@ def parse(source: str, variables: Mapping[str, str], files_dir: Path) -> Script:
                 f"Invalid variable name {name!r}: use letters, digits, and underscores, "
                 "and start with a letter or underscore."
             )
-    context = LineContext(variables, files_dir)
+    context = LineContext(variables, files_dir, encoding)
     steps: list[Step] = []
     errors: list[ScriptError] = []
     description: str | None = None
@@ -86,10 +87,10 @@ def _parse_line(text: str, context: LineContext) -> Step | None:
     if not text.strip() or _is_comment(text):
         return None
     if text.startswith(ESCAPED_DIRECTIVE_MARKER):
-        return Step(line=0, text="", kind=StepKind.BARE, payload=context.text(text[1:]))
+        return Step(line=0, text="", kind=StepKind.BARE, payload=context.sent(text[1:]))
     if text.startswith(DIRECTIVE_MARKER):
         return _parse_directive(text, context)
-    return Step(line=0, text="", kind=StepKind.BARE, payload=context.text(text))
+    return Step(line=0, text="", kind=StepKind.BARE, payload=context.sent(text))
 
 
 def _parse_directive(text: str, context: LineContext) -> Step:
