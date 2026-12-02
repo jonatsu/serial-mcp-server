@@ -5,6 +5,13 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ## Unreleased
 
+### Added
+
+- `serial.read`, `serial.readline`, and `serial.read_until` take `tail_bytes`, which returns only the end of what the\
+  call read and reports the rest in `n_omitted`. An agent can now wait through a whole boot log for `login:` and get\
+  back the last lines, not a reply too large for its client.
+- `serial.flush` reports `n_discarded`, the buffered bytes that flushing input dropped.
+
 ### Changed
 
 - **Breaking:** `serial.open` locks the port by default (`exclusive` now defaults to `true`). An open now fails with\

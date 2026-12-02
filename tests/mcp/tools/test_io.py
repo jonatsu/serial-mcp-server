@@ -251,8 +251,28 @@ class TestReadUntil:
         assert result["ok"]
         assert result["data"] == "hello>"
 
+    @pytest.mark.parametrize(("tail_bytes", "expected"), [(7, "login: "), (0, "")])
+    async def test_tail_bytes_returns_only_the_end_of_a_long_read(
+        self, connected_entry, tail_bytes, expected
+    ):
+        state, conn = connected_entry
+        conn.buffer.write(b"x" * 5000 + b"login: ")
+        result = await handle_read_until(
+            state,
+            {"connection_id": "s1", "delimiter": "login: ", "max_bytes": 1_000_000, "tail_bytes": tail_bytes},
+        )
+        assert result["data"] == expected
+        assert (result["n_read"], result["n_omitted"]) == (5007, 5007 - tail_bytes)
+        assert conn.buffer.available == 0
+
 
 class TestFlush:
+    async def test_flushing_input_reports_the_discarded_bytes(self, connected_entry):
+        state, conn = connected_entry
+        conn.buffer.write(b"boot log\r\n")
+        result = await handle_flush(state, {"connection_id": "s1", "what": "input"})
+        assert result["n_discarded"] == 10
+
     async def test_flush_both(self, connected_entry):
         state, conn = connected_entry
         result = await handle_flush(state, {"connection_id": "s1"})

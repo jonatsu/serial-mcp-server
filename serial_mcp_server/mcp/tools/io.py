@@ -21,6 +21,7 @@ from serial_mcp_server.mcp.tools.schemas import (
     CONNECTION_ID,
     DATA_FORMAT,
     READ_TIMEOUT_MS,
+    TAIL_BYTES,
     max_bytes,
     pacing_properties,
 )
@@ -60,6 +61,39 @@ def _format_data(raw: bytes, fmt: str, encoding: str) -> dict[str, Any]:
         return {"data": base64.b64encode(raw).decode("ascii"), "format": "base64"}
     # default: text
     return {"data": raw.decode(encoding, errors="replace"), "format": "text", "encoding": encoding}
+
+
+def _parse_tail_bytes(value: Any) -> int | None:
+    """Parse ``tail_bytes``: absent means the whole read, otherwise a non-negative integer."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise ValueError("tail_bytes must be a non-negative integer.")
+    try:
+        tail = int(value)
+    except ValueError as exc:
+        raise ValueError("tail_bytes must be a non-negative integer.") from exc
+    if tail < 0:
+        raise ValueError("tail_bytes must be a non-negative integer.")
+    return tail
+
+
+def _read_result(port: str, raw: bytes, fmt: str, encoding: str, tail_bytes: int | None) -> dict[str, Any]:
+    """The reply of a read tool: the bytes read, or only their last *tail_bytes* with ``n_omitted``.
+
+    The tail is cut in bytes before decoding, so text whose first character was cut in half starts with U+FFFD.
+    """
+    returned = raw
+    extra: dict[str, Any] = {}
+    if tail_bytes is not None:
+        returned = raw[-tail_bytes:] if tail_bytes else b""  # raw[-0:] would be all of raw
+        extra["n_omitted"] = len(raw) - len(returned)
+    return _ok(
+        message=f"Read {len(raw)} byte(s) from {port}.",
+        n_read=len(raw),
+        **extra,
+        **_format_data(returned, fmt, encoding),
+    )
 
 
 def _parse_pacing_number(value: Any, name: str, maximum: int | None = None) -> int:
@@ -107,7 +141,8 @@ TOOLS: list[Tool] = [
             "Use to see what the device sent: after opening, after each write, or whenever output may have "
             "arrived. Returns as soon as any bytes are buffered, up to nbytes, or an empty result once the read "
             "timeout passes. Reading consumes the bytes. For a reply that ends in a known line ending or prompt, "
-            "serial.readline and serial.read_until wait for the whole of it."
+            "serial.readline and serial.read_until wait for the whole of it. To drop stale output, such as a boot "
+            "log, before a command, call serial.flush with what=input; to keep only its end, set tail_bytes."
         ),
         inputSchema={
             "type": "object",
@@ -116,6 +151,7 @@ TOOLS: list[Tool] = [
                 "nbytes": max_bytes(256),
                 "timeout_ms": READ_TIMEOUT_MS,
                 "as": DATA_FORMAT,
+                "tail_bytes": TAIL_BYTES,
             },
             "required": ["connection_id"],
         },
@@ -187,6 +223,7 @@ TOOLS: list[Tool] = [
                     "description": "Line ending to wait for, for this call only; default the connection's.",
                 },
                 "as": DATA_FORMAT,
+                "tail_bytes": TAIL_BYTES,
             },
             "required": ["connection_id"],
         },
@@ -198,7 +235,8 @@ TOOLS: list[Tool] = [
         description=(
             "Use to wait for a prompt or marker, such as '> ' or 'OK': reads until the delimiter arrives, "
             "max_bytes is reached, or the read timeout passes, and returns what it has, including the delimiter "
-            "when it arrived."
+            "when it arrived. To wait through a long output, such as a boot log up to 'login:', set a large "
+            "max_bytes and a small tail_bytes, so the reply holds only the end."
         ),
         inputSchema={
             "type": "object",
@@ -212,6 +250,7 @@ TOOLS: list[Tool] = [
                 "timeout_ms": READ_TIMEOUT_MS,
                 "max_bytes": max_bytes(4096),
                 "as": DATA_FORMAT,
+                "tail_bytes": TAIL_BYTES,
             },
             "required": ["connection_id"],
         },
@@ -223,7 +262,8 @@ TOOLS: list[Tool] = [
         description=(
             "Use to start from a clean state, for example to drop stale output before sending a command whose "
             "reply you want to read alone. Discards pending data in the input buffer, the output buffer, or both. "
-            "Flushing output also cancels writes still queued, which return write_aborted."
+            "Flushing output also cancels writes still queued, which return write_aborted. Flushing input returns "
+            "n_discarded, the bytes the server had buffered."
         ),
         inputSchema={
             "type": "object",
@@ -260,15 +300,12 @@ async def handle_read(state: SerialState, args: dict[str, Any]) -> dict[str, Any
     timeout_ms = args.get("timeout_ms")
     timeout_s = int(timeout_ms) / 1000.0 if timeout_ms is not None else conn.timeout
 
+    tail_bytes = _parse_tail_bytes(args.get("tail_bytes"))
+
     raw = await anyio.to_thread.run_sync(conn.buffer.read, nbytes, timeout_s, abandon_on_cancel=True)
 
     conn.last_seen_ts = time.time()
-    formatted = _format_data(raw, fmt, conn.encoding)
-    return _ok(
-        message=f"Read {len(raw)} byte(s) from {conn.port}.",
-        n_read=len(raw),
-        **formatted,
-    )
+    return _read_result(conn.port, raw, fmt, conn.encoding, tail_bytes)
 
 
 async def handle_write(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
@@ -331,18 +368,14 @@ async def handle_readline(state: SerialState, args: dict[str, Any]) -> dict[str,
     newline = args.get("newline", conn.newline)
     expected = newline.encode(conn.encoding, errors="replace")
     timeout_s = int(timeout_ms) / 1000.0 if timeout_ms is not None else conn.timeout
+    tail_bytes = _parse_tail_bytes(args.get("tail_bytes"))
 
     raw = await anyio.to_thread.run_sync(
         conn.buffer.read_until, expected, max_bytes, timeout_s, abandon_on_cancel=True
     )
 
     conn.last_seen_ts = time.time()
-    formatted = _format_data(raw, fmt, conn.encoding)
-    return _ok(
-        message=f"Read {len(raw)} byte(s) from {conn.port}.",
-        n_read=len(raw),
-        **formatted,
-    )
+    return _read_result(conn.port, raw, fmt, conn.encoding, tail_bytes)
 
 
 async def handle_read_until(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
@@ -353,18 +386,14 @@ async def handle_read_until(state: SerialState, args: dict[str, Any]) -> dict[st
     timeout_ms = args.get("timeout_ms")
     expected = delimiter.encode(conn.encoding, errors="replace")
     timeout_s = int(timeout_ms) / 1000.0 if timeout_ms is not None else conn.timeout
+    tail_bytes = _parse_tail_bytes(args.get("tail_bytes"))
 
     raw = await anyio.to_thread.run_sync(
         conn.buffer.read_until, expected, max_bytes, timeout_s, abandon_on_cancel=True
     )
 
     conn.last_seen_ts = time.time()
-    formatted = _format_data(raw, fmt, conn.encoding)
-    return _ok(
-        message=f"Read {len(raw)} byte(s) from {conn.port}.",
-        n_read=len(raw),
-        **formatted,
-    )
+    return _read_result(conn.port, raw, fmt, conn.encoding, tail_bytes)
 
 
 async def handle_flush(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
@@ -373,6 +402,7 @@ async def handle_flush(state: SerialState, args: dict[str, Any]) -> dict[str, An
     if blocked is not None:
         return blocked
     what = args.get("what", "both")
+    discarded: dict[str, int] = {}
 
     if what in ("input", "both"):
         await anyio.to_thread.run_sync(conn.ser.reset_input_buffer)
@@ -380,7 +410,8 @@ async def handle_flush(state: SerialState, args: dict[str, Any]) -> dict[str, An
         blocked = script_running_error(state, conn.connection_id)
         if blocked is not None:
             return blocked
-        conn.buffer.clear()
+        # Counts only the server's read buffer; what the operating system still held is dropped uncounted.
+        discarded["n_discarded"] = conn.buffer.clear()
     if what in ("output", "both"):
         # Queued and running writes would otherwise refill the buffer being flushed.
         conn.writer.discard_pending()
@@ -389,7 +420,7 @@ async def handle_flush(state: SerialState, args: dict[str, Any]) -> dict[str, An
     conn.log_slot.event("flush", what=what)
 
     conn.last_seen_ts = time.time()
-    return _ok(message=f"Flushed {what} buffer(s) on {conn.port}.")
+    return _ok(message=f"Flushed {what} buffer(s) on {conn.port}.", **discarded)
 
 
 # ---------------------------------------------------------------------------

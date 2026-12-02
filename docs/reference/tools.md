@@ -325,6 +325,23 @@ Returns:
 character split between two reads, becomes U+FFFD. `hex` and `base64` are exact. `serial.readline` and\
 `serial.read_until` return the same shape.
 
+All three read tools take `tail_bytes`, a non-negative integer. With it, the call reads as usual but returns only the\
+last `tail_bytes` of what it read, and the reply adds `n_omitted`, the bytes read but not returned; `n_read` still\
+counts every byte read. The omitted bytes are consumed. `0` returns only the counts. Use it to wait through a long\
+output, such as a boot log, without a reply too large for the client. The tail is cut in bytes before decoding, so its\
+first character can be U+FFFD. With logging on, the port log keeps every byte.
+
+```json
+{
+  "connection_id": "s1a2b3c4",
+  "delimiter": "login:",
+  "max_bytes": 1048576,
+  "tail_bytes": 512
+}
+```
+
+To drop buffered output instead of reading it, use [`serial.flush`](#serialflush) with `"what": "input"`.
+
 ### serial.write
 
 Write data to a serial port.
@@ -464,7 +481,8 @@ Flush serial port buffers (discard pending data).
 ```
 
 `what` can be `"input"`, `"output"`, or `"both"` (default). Flushing output also cancels writes still queued; they\
-return `write_aborted`.
+return `write_aborted`. Flushing input returns `n_discarded`, the bytes discarded from the server's read buffer; bytes\
+the operating system still held are discarded without being counted.
 
 ### serial.set_dtr
 

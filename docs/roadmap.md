@@ -19,8 +19,8 @@ These items are queued for the work that follows the documentation overhaul, in 
 below, which says what is wrong and why it matters; remove a line when its entry goes.
 
 01. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
-02. [Large read results](#large-read-results)
-03. [Review the script support](#review-the-script-support)
+02. [Review the script support](#review-the-script-support)
+03. [Read positions in the port log](#read-positions-in-the-port-log)
 04. [Terminal control sequences in the text log](#terminal-control-sequences-in-the-text-log)
 05. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
 06. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
@@ -137,15 +137,12 @@ wake a prompt. An `@expect` after a command can match the command's echo, and th
 (`echo CHK""-DONE`) is boilerplate that a `@run` directive, which sends a line and skips its echo, could replace.\
 `wait_ms` stops at 60 s, so a longer script needs `serial.script.status` polling.
 
-### Large read results
+### Read positions in the port log
 
-A read that drains a boot log returns everything up to `max_bytes` (at most 1 MiB) as one string. In the field report,\
-`serial.read_until` with the delimiter `login:` returned 57,000 to 110,000 characters fifteen times, the client\
-refused each result as too large, and the agent needed only the last few hundred bytes. After a reboot the whole boot\
-output also sits in the buffer ahead of the next command, so draining it runs into the same limit. `serial.flush`\
-discards the input buffer, but it reports no byte count, and the read tools' descriptions do not point to it. A\
-design should decide on a tail-only or discard mode for the reads, which keeps the full stream in the port log, and\
-whether each result should report its position in the port log so the caller can read the range from there.
+A read that uses `tail_bytes` returns only the end of what it read, and the rest is in the port log only. Nothing in\
+the result says where in the log the read starts and ends, so a caller that needs the omitted part searches the log\
+by hand. Reporting a position needs a design, because the `text`, `lines`, `raw`, and `jsonl` formats lay out their\
+files differently and a connection can log to several at once.
 
 ### Default write pacing
 

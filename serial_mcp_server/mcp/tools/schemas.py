@@ -24,6 +24,15 @@ DATA_FORMAT: dict[str, Any] = {
 }
 
 
+TAIL_BYTES: dict[str, Any] = {
+    "type": ["integer", "string"],
+    "description": (
+        "Return only the last this many bytes of what the call reads; n_omitted counts the rest, which is consumed "
+        "and gone. Use it with a large max_bytes to drain a boot log and keep its end; 0 returns only the counts."
+    ),
+}
+
+
 def max_bytes(default: int) -> dict[str, Any]:
     return {
         "type": ["integer", "string"],

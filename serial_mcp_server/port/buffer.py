@@ -106,10 +106,12 @@ class SerialBuffer:
                     return result
                 self._cond.wait(timeout=remaining)
 
-    def clear(self) -> None:
-        """Discard all buffered data. It is not counted in ``dropped_bytes``."""
+    def clear(self) -> int:
+        """Discard all buffered data and return how many bytes that was. It is not counted in ``dropped_bytes``."""
         with self._lock:
+            discarded = len(self._buf)
             self._buf.clear()
+            return discarded
 
     @property
     def dropped_bytes(self) -> int:
