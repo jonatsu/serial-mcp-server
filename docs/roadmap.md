@@ -19,17 +19,16 @@ These items are queued for the work that follows the documentation overhaul, in 
 below, which says what is wrong and why it matters; remove a line when its entry goes.
 
 01. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
-02. [Review the script support](#review-the-script-support)
-03. [Read positions in the port log](#read-positions-in-the-port-log)
-04. [Terminal control sequences in the text log](#terminal-control-sequences-in-the-text-log)
-05. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-06. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-07. [Default write pacing](#default-write-pacing)
-08. [Stable port names](#stable-port-names)
-09. [Server version for the agent](#server-version-for-the-agent)
-10. [Demo device end-to-end check](#demo-device-end-to-end-check)
-11. [Limits scattered across modules](#limits-scattered-across-modules)
-12. [Generate the tools reference](#generate-the-tools-reference)
+02. [Read positions in the port log](#read-positions-in-the-port-log)
+03. [Terminal control sequences in the text log](#terminal-control-sequences-in-the-text-log)
+04. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+05. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+06. [Default write pacing](#default-write-pacing)
+07. [Stable port names](#stable-port-names)
+08. [Server version for the agent](#server-version-for-the-agent)
+09. [Demo device end-to-end check](#demo-device-end-to-end-check)
+10. [Limits scattered across modules](#limits-scattered-across-modules)
+11. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -118,18 +117,6 @@ attribute access. Under protocol revision 2026-07-28, a `tools/list_changed` not
 subscribed, which changes how `serial.plugin.load` tells the client. `plugin_api` re-exports `Tool` and\
 `ToolAnnotations`, so their snake_case attributes are a breaking change for plugins and need a minor release. Version 1\
 receives only critical and security fixes, and only in its newest release.
-
-### Review the script support
-
-The script language, its runner, and `serial_mcp_script` have not been reviewed as a whole since they landed, and it is\
-not settled that their design serves the repeatable-sessions goal in [goals](goals.md) well. A review should judge the\
-language, the runner's ownership of the connection, the limits listed under Defects, and the limitations that [the\
-script reference](reference/scripts.md#limitations) states, then decide what to keep, change, or drop.
-
-A field report from two months of U-Boot and Linux console work (September to November 2026) adds these traps. An\
-`@expect` after a command can match the command's echo, and the workaround of splitting the marker (`echo CHK""-DONE`)\
-is boilerplate that a directive which skips the echo could replace. `wait_ms` stops at 60 s, so a longer script needs\
-`serial.script.status` polling.
 
 ### Read positions in the port log
 

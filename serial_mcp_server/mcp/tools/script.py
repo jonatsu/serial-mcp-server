@@ -470,10 +470,11 @@ Quotes group the arguments of `@expect`, `@prompt`, `@fail_on`, and the other di
 text is removed, so `@sendline "help"` sends `help` and `@send " "` sends a space, and other quotes are sent as written.
 A bare line is sent exactly as written, quotes included.
 
-## Echo pitfall
+## Echo
 
-Devices often echo commands. An `@expect` immediately after a command may match its echo instead of the device's
-response. Anchor expects on text the echo cannot contain.
+Devices often echo commands, so an `@expect` right after a command can match its echo instead of the reply. On a device
+that echoes input exactly, such as a Linux shell or U-Boot, add `@echo on`: each command's echo is then consumed first.
+Otherwise anchor expects on text the echo cannot contain.
 
 ## Prompts
 

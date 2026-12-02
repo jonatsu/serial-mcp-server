@@ -11,6 +11,8 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   call read and reports the rest in `n_omitted`. An agent can now wait through a whole boot log for `login:` and get\
   back the last lines, not a reply too large for its client.
 - `serial.flush` reports `n_discarded`, the buffered bytes that flushing input dropped.
+- A script directive, `@echo on`, for a device that echoes input: each bare line and `@sendline` consumes its own echo\
+  before any other wait, so `echo DONE` followed by `@expect DONE` checks the command's output, not its echo.
 - In a script, `@sendline` with no text sends only the newline, the usual way to wake a prompt. Before, it was a\
   syntax error, and a bare newline needed `@send \r`.
 

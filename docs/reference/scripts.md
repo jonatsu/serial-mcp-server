@@ -27,6 +27,7 @@ after optional leading whitespace begins a comment. Use `@sendline # text` to se
 | `@sendhex` | `@sendhex HEX` | Send raw bytes decoded from hexadecimal digits. Spaces are allowed. |
 | `@expect` | `@expect REGEX [--timeout D]` | Wait for a regular expression after the cursor. Consume through the match; `--timeout` overrides this step's timeout. |
 | `@prompt` | `@prompt REGEX` or `@prompt --off` | Set the prompt waited for after bare lines and `@sendline`, or disable prompt waits. The wait removes the prompt and keeps the command's output for `@expect`. Prompt waiting starts disabled. |
+| `@echo` | `@echo on` or `@echo off` | For a device that echoes input: after each bare line and `@sendline`, wait for the echo of the sent text and consume it before any other wait. It starts off. |
 | `@fail_on` | `@fail_on REGEX` or `@fail_on --clear` | Add a failure pattern; several can stay active. Clear all active patterns with `--clear`. |
 | `@timeout` | `@timeout D` | Set the default timeout for expects and prompt waits. It starts at `10s`. |
 | `@sleep` | `@sleep D` | Wait for a duration while checking active failure patterns. |
@@ -106,8 +107,12 @@ result records `window_overflow` and the exact drop count.
 A pattern that can match the empty string, such as `@expect "x*"`, matches immediately at the cursor and consumes\
 nothing. Anchor expects on output the echo cannot produce, or require at least one character.
 
-Devices often echo input. For example, `@expect ls` after the bare command `ls` can match the echo instead of the\
-command's result. Anchor `@expect` on output that the echo cannot contain.
+Devices often echo input. For example, `@expect DONE` after the bare command `echo DONE` matches the echo even when the\
+command fails. With `@echo on`, the runner consumes the echo of each bare line and `@sendline` text before the prompt\
+wait, so an `@expect` sees only what came after it. The echo must contain the sent text exactly, newline aside. The\
+wait uses the current `@timeout`, and the run fails with the reason `timeout` when the echo does not arrive. Leave\
+`@echo` off for a device that does not echo, or that changes the line as it echoes it, as a shell does when it wraps a\
+line longer than its terminal width. Anchor `@expect` on output the echo cannot contain instead.
 
 ## Errors
 

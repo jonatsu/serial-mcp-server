@@ -344,6 +344,14 @@ def test_the_next_command_drops_the_output_a_prompt_wait_held(tmp_path: Path) ->
     assert (result.state, result.reason) == (RunState.FAILED, "timeout")
 
 
+def test_with_echo_on_a_commands_echo_cannot_satisfy_its_expect(tmp_path: Path) -> None:
+    session = FakePortSession({b"echo DONE\n": b"sh: error\r\n"})
+
+    result = run_to_end("@echo on\necho DONE\n@expect DONE --timeout 50ms", session, tmp_path)
+
+    assert (result.state, result.reason) == (RunState.FAILED, "timeout")
+
+
 def test_timeout_directive_bounds_prompt_wait_and_stops_following_steps(tmp_path: Path) -> None:
     session = FakePortSession()
     runner, _ = make_runner(

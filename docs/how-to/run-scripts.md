@@ -32,8 +32,8 @@ command: it is sent with the connection's newline. `{{VERSION}}` is a variable t
 The prompt wait keeps the command's reply, so the `@expect` after a command checks that reply. The reply is dropped\
 when the script sends the next command, so an `@expect` cannot match an earlier command's output.
 
-If the device echoes commands, an `@expect` right after a command can match the echo instead of the reply. Expect text\
-that the echo cannot contain, such as `pong` after `ping`.
+If the device echoes commands, as a Linux shell or U-Boot does, an `@expect` right after a command can match the echo\
+instead of the reply. Add `@echo on` near the top, and each command's echo is consumed before its reply is checked.
 
 Save the script in the scripts directory, `.serial_mcp/scripts/` by default, so the agent can run it by name. The\
 [script reference](../reference/scripts.md) lists every directive.
@@ -105,7 +105,8 @@ show. The port log holds every byte sent and received, with timing.
 | What you see | Why | What to do |
 | -- | -- | -- |
 | An `@expect` for the prompt times out right after a command | The prompt wait already removed that prompt | Leave the prompt to `@prompt`, or turn prompt waits off with `@prompt --off` and expect the prompt yourself |
-| An `@expect` passes too early | It matched the command's echo | Expect text the echo cannot contain |
+| An `@expect` passes too early | It matched the command's echo | Add `@echo on`, or expect text the echo cannot contain |
+| Every command times out with `@echo on` | The device does not echo input exactly | Turn `@echo` off |
 | The run ends `errored` with `regex_timeout` | A pattern backtracks without end | Rewrite it without nested or overlapping quantifiers |
 | Exit status `2` and nothing was sent | A syntax error, a busy or missing port, or an existing `--result` file | Read the message; it names every syntax error with its line |
 | The agent's tools return `script_running` | A run owns the connection | Wait for it, or cancel it with `serial.script.cancel` |

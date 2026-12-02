@@ -137,16 +137,24 @@ def _discard(ctx: LineContext, words: list[str]) -> Step:
     return _step(StepKind.DISCARD)
 
 
+def _on_off(ctx: LineContext, words: list[str], usage: str) -> bool:
+    word = ctx.text(_single(words, usage))
+    if word not in ("on", "off"):
+        raise LineError(f"expected on or off; usage: {usage}")
+    return word == "on"
+
+
 def _line(name: str) -> Callable[[LineContext, list[str]], Step]:
     usage = f"@{name} on|off"
 
     def parse(ctx: LineContext, words: list[str]) -> Step:
-        word = ctx.text(_single(words, usage))
-        if word not in ("on", "off"):
-            raise LineError(f"expected on or off; usage: {usage}")
-        return _step(StepKind.LINE, line_name=name, enabled=word == "on")
+        return _step(StepKind.LINE, line_name=name, enabled=_on_off(ctx, words, usage))
 
     return parse
+
+
+def _echo(ctx: LineContext, words: list[str]) -> Step:
+    return _step(StepKind.ECHO, enabled=_on_off(ctx, words, "@echo on|off"))
 
 
 def _pulse(ctx: LineContext, words: list[str]) -> Step:
@@ -265,6 +273,13 @@ DIRECTIVES: dict[str, Directive] = dict(
             "After each bare line and @sendline, wait for REGEX with the current timeout. The wait removes the "
             "prompt and keeps the command's output for @expect until the next send.",
             _switchable_pattern(StepKind.PROMPT, "--off", "@prompt REGEX | @prompt --off"),
+        ),
+        _directive(
+            "echo",
+            "@echo on|off",
+            "For a device that echoes input: after each bare line and @sendline, consume the echo of the sent text "
+            "before any other wait, so @expect sees only the reply. Initially off.",
+            _echo,
         ),
         _directive(
             "fail_on",

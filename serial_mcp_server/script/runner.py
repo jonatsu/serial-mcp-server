@@ -68,6 +68,7 @@ class _RunSettings:
     newline: str = ""
     timeout: float = _DEFAULT_TIMEOUT_SECONDS
     prompt: _ScriptPattern | None = None
+    echo: bool = False
 
 
 @dataclass
@@ -430,18 +431,10 @@ class ScriptRunner:
     ) -> str | None:
         matched_text: str | None = None
         match step.kind:
-            case StepKind.BARE:
-                data = (step.payload + settings.newline).encode(self._session.encoding)
-                self._write(data, settings.pacing)
-                if settings.prompt is not None:
-                    _ = self._wait_until(time.monotonic() + settings.timeout, settings.prompt, prompt=True)
+            case StepKind.BARE | StepKind.SENDLINE:
+                self._send_line(step, settings)
             case StepKind.SEND:
                 self._write(step.payload.encode(self._session.encoding), settings.pacing)
-            case StepKind.SENDLINE:
-                data = (step.payload + settings.newline).encode(self._session.encoding)
-                self._write(data, settings.pacing)
-                if settings.prompt is not None:
-                    _ = self._wait_until(time.monotonic() + settings.timeout, settings.prompt, prompt=True)
             case StepKind.SENDHEX:
                 self._write(step.data, settings.pacing)
             case StepKind.EXPECT:
@@ -452,6 +445,8 @@ class ScriptRunner:
                 )
             case StepKind.PROMPT:
                 settings.prompt = _script_pattern(step) if step.enabled else None
+            case StepKind.ECHO:
+                settings.echo = step.enabled
             case StepKind.FAIL_ON:
                 if step.enabled:
                     self._fail_patterns.append(
@@ -493,6 +488,25 @@ class ScriptRunner:
                     )
                 self._send_file(step.path, settings.pacing)
         return matched_text
+
+    def _send_line(self, step: Step, settings: _RunSettings) -> None:
+        """Send a bare line or ``@sendline`` with the newline, consume its echo when on, then wait for the prompt."""
+        self._write((step.payload + settings.newline).encode(self._session.encoding), settings.pacing)
+        if settings.echo and step.payload:
+            echo = _ScriptPattern(regex.compile(regex.escape(step.payload)), step.line)
+            try:
+                _ = self._wait_until(time.monotonic() + settings.timeout, echo)
+            except _RunTermination as termination:
+                if termination.reason != "timeout":
+                    raise
+                raise _RunTermination(
+                    RunState.FAILED,
+                    "timeout",
+                    detail=f"The device did not echo line {step.line} within {settings.timeout:g} s; "
+                    "turn @echo off for a device that does not echo input exactly.",
+                ) from None
+        if settings.prompt is not None:
+            _ = self._wait_until(time.monotonic() + settings.timeout, settings.prompt, prompt=True)
 
     def _make_failure(
         self,

@@ -18,6 +18,7 @@ class StepKind(StrEnum):
     SENDHEX = "sendhex"
     EXPECT = "expect"
     PROMPT = "prompt"
+    ECHO = "echo"
     FAIL_ON = "fail_on"
     TIMEOUT = "timeout"
     SLEEP = "sleep"
