@@ -145,6 +145,10 @@ class ScriptJobs:
                 logger.warning("Could not cancel script run %s during shutdown.", run.run_id, exc_info=True)
 
 
+class ConnectionLimitReached(Exception):
+    """The server holds ``max_connections`` connections; the server reports it as ``limit_reached``."""
+
+
 class SerialState:
     """Shared connection and script state used by all tool handlers.
 
@@ -171,8 +175,8 @@ class SerialState:
             )
         return self.connections[connection_id]
 
-    def _limit_reached(self) -> RuntimeError:
-        return RuntimeError(
+    def _limit_reached(self) -> ConnectionLimitReached:
+        return ConnectionLimitReached(
             f"Maximum connections ({self.settings.max_connections}) reached. "
             "Close a connection first. Set SERIAL_MCP_MAX_CONNECTIONS to adjust."
         )
@@ -181,7 +185,7 @@ class SerialState:
     def connection_slot(self) -> Iterator[None]:
         """Hold one of the ``max_connections`` slots while a port opens, and release it afterwards.
 
-        Raises ``RuntimeError`` before anything opens when open connections and opens in progress fill every slot,
+        Raises ``ConnectionLimitReached`` before anything opens when open connections and opens in progress fill every slot,
         because opening a port can toggle DTR and RTS and reset the device. Opens in progress count, so two
         concurrent opens at the limit cannot both reach the port. Like every registry change, it runs on the event
         loop thread, so the counter needs no lock.

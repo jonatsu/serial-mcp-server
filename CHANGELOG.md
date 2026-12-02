@@ -15,6 +15,10 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   applies to the results of `serial.open`, `serial.configure`, and `serial.connection_status`, to script results, and\
   to the port log's open events. Before, it was a quoted Python literal such as `"'\\r\\n'"`. A reader that strips the\
   quotes or evaluates the old form must now take the value as it is.
+- **Breaking:** only the connection limit returns `limit_reached`. Any other `RuntimeError` in a tool, a plugin's\
+  included, now returns `internal`, with the details in the server log. Before, it returned `limit_reached`, which sent\
+  the agent closing connections over failures such as a thread that could not start. A plugin that relied on\
+  `RuntimeError` for `limit_reached` should return `err("limit_reached", "...")` instead.
 
 ### Fixed
 

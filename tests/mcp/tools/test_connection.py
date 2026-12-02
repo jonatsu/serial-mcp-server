@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 import anyio
 import pytest
 
-from serial_mcp_server.mcp.state import SerialState
+from serial_mcp_server.mcp.state import ConnectionLimitReached, SerialState
 from serial_mcp_server.mcp.tools.connection import (
     HANDLERS,
     TOOLS,
@@ -286,7 +286,7 @@ class TestConnectionLimit:
             patch(
                 "serial_mcp_server.mcp.tools.connection.pyserial.Serial", return_value=mock_serial
             ) as serial,
-            pytest.raises(RuntimeError, match="Maximum connections"),
+            pytest.raises(ConnectionLimitReached, match="Maximum connections"),
         ):
             await handle_open(state, {"port": "/dev/ttyUSB0"})
         serial.assert_not_called()
@@ -308,7 +308,7 @@ class TestConnectionLimit:
         async def second_open() -> None:
             try:
                 await handle_open(state, {"port": "/dev/ttyUSB1"})
-            except RuntimeError as exc:
+            except ConnectionLimitReached as exc:
                 refused.append(exc)
 
         with (
@@ -338,9 +338,11 @@ class TestOpenResourceCleanup:
             patch("serial_mcp_server.mcp.tools.connection.pyserial.Serial", return_value=mock_ser),
             patch("serial_mcp_server.port.stack.create_reader", return_value=mock_reader),
             patch.object(
-                state, "add_connection", side_effect=RuntimeError("Maximum connections (1) reached.")
+                state,
+                "add_connection",
+                side_effect=ConnectionLimitReached("Maximum connections (1) reached."),
             ),
-            pytest.raises(RuntimeError),
+            pytest.raises(ConnectionLimitReached),
         ):
             await handle_open(state, {"port": "/dev/ttyUSB0"})
         mock_reader.signal_stop.assert_called_once()

@@ -103,7 +103,8 @@ Write tool descriptions for the agent: say when to use the tool, what it returns
 Add MCP `annotations`, such as `readOnlyHint`, where they apply.
 
 A handler can return `err("code", "message")` for a failure it expects. An exception it raises becomes an error result\
-with a code the exception type picks, so a `RuntimeError` returns `limit_reached`. The reference maps every type.
+with a code the exception type picks, such as `invalid_params` for a `ValueError` and `internal` for an exception the\
+reference does not list. The reference maps every type.
 
 ## Letting the agent write plugins
 

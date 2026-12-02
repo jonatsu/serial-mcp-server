@@ -1134,7 +1134,7 @@ The server maps an exception that a tool raises to one of these codes. The same 
 | `unknown_tool` | The name matches no registered tool. A plugin tool that is not loaded counts, and so does a dotted name when `SERIAL_MCP_TOOL_SEPARATOR` renamed the tools. | Use a name from the client's tool list. |
 | `not_found` | A lookup fails: an unknown `connection_id`, `spec_id`, or `run_id`, a spec file that no longer exists, a plugin that is not loaded, or a connection that closed while a log or script was starting. | Call `serial.connections.list` for connection IDs, or the matching list tool. |
 | `invalid_params` | An argument is the wrong type, is out of range, or conflicts with another argument. This includes a script that fails to parse, which adds an `errors` array. | Read the message, and correct the argument. |
-| `limit_reached` | The server already holds `SERIAL_MCP_MAX_CONNECTIONS` connections. Any other `RuntimeError` in a tool, including a plugin's, returns this code too. | Close a connection, or raise the variable. |
+| `limit_reached` | `serial.open` when the server already holds `SERIAL_MCP_MAX_CONNECTIONS` connections. | Close a connection, or raise the variable. |
 | `io_error` | The serial layer failed: the port cannot be opened (it does not exist, you lack permission, or another process holds its lock), or an I/O call on an open port failed. | Check the port with `serial.list_ports`, and reopen it. |
 | `disconnected` | A call raised `ConnectionError`. | Check `serial.connection_status`, and reopen the connection if it is gone. |
 | `timeout` | A call raised `TimeoutError`. The message is `Serial operation timed out.` A read that finds no data does not return this: it returns an empty result. | Retry, or check the device. |

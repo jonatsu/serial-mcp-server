@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from serial_mcp_server import config
-from serial_mcp_server.mcp.state import SerialState
+from serial_mcp_server.mcp.state import ConnectionLimitReached, SerialState
 from serial_mcp_server.port.connection import SerialConnection, stop_connections
 from serial_mcp_server.port.writer import SerialWriter
 
@@ -75,7 +75,7 @@ class TestSerialState:
             ser=MagicMock(),
             writer=SerialWriter(MagicMock()),
         )
-        with pytest.raises(RuntimeError, match="Maximum connections"):
+        with pytest.raises(ConnectionLimitReached, match="Maximum connections"):
             state.add_connection(conn2)
 
     def test_remove_connection(self):

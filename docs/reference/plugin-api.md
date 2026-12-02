@@ -60,14 +60,12 @@ tool. See [Errors](tools.md#errors) for the full list of codes.
 | -- | -- |
 | `KeyError` | `not_found` |
 | `ValueError`, `TypeError` | `invalid_params` |
-| `RuntimeError` | `limit_reached` |
 | `serial.SerialException` | `io_error` |
 | `ConnectionError` | `disconnected` |
 | `TimeoutError` | `timeout` |
-| Any other exception | `internal`, with the details in the server log |
+| Any other exception, `RuntimeError` included | `internal`, with the details in the server log |
 
-A plugin that raises `RuntimeError` therefore returns `limit_reached`. Return `err("your_code", "message")` to choose\
-the code.
+Return `err("your_code", "message")` to choose the code.
 
 ## Names and collisions
 

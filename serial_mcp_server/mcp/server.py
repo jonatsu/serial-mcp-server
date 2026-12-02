@@ -21,7 +21,7 @@ from serial_mcp_server import config
 from serial_mcp_server.config import ConfigError, Settings
 from serial_mcp_server.mcp.plugins import PluginManager
 from serial_mcp_server.mcp.responses import _err, _result_text
-from serial_mcp_server.mcp.state import SerialState
+from serial_mcp_server.mcp.state import ConnectionLimitReached, SerialState
 from serial_mcp_server.mcp.stdin import StdinLines
 from serial_mcp_server.mcp.tools import connection as connection_tools
 from serial_mcp_server.mcp.tools import file as file_tools
@@ -146,7 +146,7 @@ def build_server(settings: Settings) -> tuple[Server, SerialState]:
             return _err("not_found", str(exc))
         except (ValueError, TypeError) as exc:
             return _err("invalid_params", str(exc))
-        except RuntimeError as exc:
+        except ConnectionLimitReached as exc:
             return _err("limit_reached", str(exc))
         except pyserial.SerialException as exc:
             return _err("io_error", str(exc))

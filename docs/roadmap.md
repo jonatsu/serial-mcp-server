@@ -19,13 +19,12 @@ These items are queued for the work that follows the documentation overhaul, in 
 below, which says what is wrong and why it matters; remove a line when its entry goes.
 
 1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
-2. [Any runtime error reports the connection limit](#any-runtime-error-reports-the-connection-limit)
-3. [Review the script support](#review-the-script-support)
-4. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-5. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-6. [Demo device end-to-end check](#demo-device-end-to-end-check)
-7. [Limits scattered across modules](#limits-scattered-across-modules)
-8. [Generate the tools reference](#generate-the-tools-reference)
+2. [Review the script support](#review-the-script-support)
+3. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+4. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
+5. [Demo device end-to-end check](#demo-device-end-to-end-check)
+6. [Limits scattered across modules](#limits-scattered-across-modules)
+7. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -43,15 +42,6 @@ The user reports that long command lines overwrite the current row through the m
 The symptom disappeared after the serial device rebooted, with no Minicom changes. The cause remains unconfirmed.\
 The [open investigation](investigations/mirror-long-line-overwrite.md) records the working terminal state, local\
 reproduction, hypotheses, and evidence needed on recurrence. Further hardware access requires fresh permission.
-
-### Any runtime error reports the connection limit
-
-The server maps every `RuntimeError` a tool raises to `limit_reached` (`_invoke` in `mcp/server.py`), because the\
-connection limit is raised as a plain `RuntimeError`. A plugin bug or any other runtime failure therefore tells the\
-agent to close connections or raise `SERIAL_MCP_MAX_CONNECTIONS`, which cannot help. Raise a dedicated exception for\
-the limit and map only that to `limit_reached`. Other runtime errors then need a code of their own, which changes the\
-public results and so needs a minor release; the error-code table in the tools reference documents the current\
-mapping.
 
 ### An unbounded join in the script-run cleanup
 

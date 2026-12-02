@@ -222,6 +222,29 @@ async def test_unknown_tool_call_ends_its_trace(settings):
     buf.close()
 
 
+async def test_a_runtime_error_in_a_tool_is_internal_not_the_connection_limit(settings, monkeypatch):
+    from mcp.types import CallToolRequest, CallToolRequestParams, CallToolResult, TextContent
+
+    from serial_mcp_server.mcp.server import build_server
+    from serial_mcp_server.mcp.tools import trace as trace_tools
+
+    async def handler(_state, _args):
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setitem(trace_tools.HANDLERS, "serial.trace.status", handler)
+    server, _state = build_server(settings)
+    request = CallToolRequest(
+        method="tools/call", params=CallToolRequestParams(name="serial.trace.status", arguments={})
+    )
+
+    result = await server.request_handlers[CallToolRequest](request)
+
+    assert isinstance(result.root, CallToolResult)
+    content = result.root.content[0]
+    assert isinstance(content, TextContent)
+    assert json.loads(content.text)["error"]["code"] == "internal"
+
+
 async def test_an_open_past_the_connection_limit_returns_limit_reached(settings, monkeypatch):
     from unittest.mock import MagicMock
 
