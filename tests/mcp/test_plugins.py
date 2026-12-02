@@ -359,15 +359,6 @@ HANDLERS = {"test.hello": _h}
         assert info.name == "hello"
         assert info.path == (plugins_dir / "hello.py").resolve()
 
-    def test_a_relative_path_cannot_climb_out_of_the_plugins_dir(self, tmp_path: Path) -> None:
-        manager, _, _ = self._make_manager(tmp_path)
-        _write_plugin(tmp_path / "elsewhere" / "sneaky.py", VALID_PLUGIN)
-
-        with pytest.raises(ValueError, match="must be inside"):
-            manager.load(Path("../elsewhere/sneaky.py"))
-
-        assert "sneaky" not in manager.loaded
-
     def test_load_rejects_traversal_path(self, tmp_path: Path) -> None:
         manager, tools, handlers = self._make_manager(tmp_path)
         # Write a valid plugin inside plugins dir but reference via traversal

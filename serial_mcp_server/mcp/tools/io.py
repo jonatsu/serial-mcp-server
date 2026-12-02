@@ -306,7 +306,7 @@ async def handle_write(state: SerialState, args: dict[str, Any]) -> dict[str, An
         payload += newline.encode(encoding, errors="replace")
 
     too_long = duration_error(
-        paced_transfer_seconds(pacing, len(payload), conn.baudrate, conn.bits_per_byte),
+        paced_transfer_seconds(pacing, len(payload), conn.wire_seconds(len(payload))),
         state.settings.max_write_seconds,
     )
     if too_long is not None:

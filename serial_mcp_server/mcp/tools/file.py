@@ -15,7 +15,7 @@ from serial_mcp_server.mcp.state import SerialState
 from serial_mcp_server.mcp.tools.io import parse_write_pacing
 from serial_mcp_server.mcp.tools.schemas import CONNECTION_ID, pacing_properties
 from serial_mcp_server.mcp.writes import duration_error, run_write_job
-from serial_mcp_server.port.pacing import Pacing, wire_seconds
+from serial_mcp_server.port.pacing import Pacing
 from serial_mcp_server.port.writer import UNPACED_SEGMENT_BYTES
 from serial_mcp_server.portlog.formats import SEND_FILE_END_EVENT, SEND_FILE_START_EVENT
 
@@ -47,14 +47,14 @@ TOOLS: list[Tool] = [
 ]
 
 
-def _estimated_seconds(pacing: Pacing, size: int, baudrate: int, bits_per_byte: float) -> float:
-    """The larger of a transfer's pauses between segments and its time on the wire.
+def _estimated_seconds(pacing: Pacing, size: int, wire_time: float) -> float:
+    """The larger of a transfer's pauses between segments and *wire_time*, its time on the wire.
 
     Unlike ``paced_transfer_seconds``, the wire time counts without pacing too. At the default 115200 baud, 8N1
     framing, and 60 s cap, a file over about 690 000 bytes is rejected even when unpaced; at 9600 baud the limit
     is 57 600 bytes.
     """
-    return max(pacing.estimated_seconds(size), wire_seconds(size, baudrate, bits_per_byte))
+    return max(pacing.estimated_seconds(size), wire_time)
 
 
 async def handle_send_file(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
@@ -75,7 +75,7 @@ async def handle_send_file(state: SerialState, args: dict[str, Any]) -> dict[str
         return _err("file_unreadable", f"Could not read {requested!r}: {exc.strerror or exc}")
 
     too_long = duration_error(
-        _estimated_seconds(pacing, len(payload), conn.baudrate, conn.bits_per_byte),
+        _estimated_seconds(pacing, len(payload), conn.wire_seconds(len(payload))),
         state.settings.max_write_seconds,
     )
     if too_long is not None:

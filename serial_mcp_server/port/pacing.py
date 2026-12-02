@@ -54,12 +54,13 @@ def wire_seconds(size: int, baudrate: int, bits_per_byte: float) -> float:
     return size * bits_per_byte / baudrate if baudrate > 0 else 0.0
 
 
-def paced_transfer_seconds(pacing: Pacing, size: int, baudrate: int, bits_per_byte: float) -> float:
-    """Estimated time of a paced transfer: the larger of the pauses between segments and the time on the wire.
+def paced_transfer_seconds(pacing: Pacing, size: int, wire_time: float) -> float:
+    """Estimated time of a paced transfer: the larger of the pauses between segments and *wire_time*, the time on
+    the wire that ``SerialConnection.wire_seconds`` gives.
 
     The larger of the two, because large chunks make the pauses negligible while the line stays busy.
     Zero when unpaced, because the cap limits pacing, not the speed of the line.
     """
     if not pacing.is_paced:
         return 0.0
-    return max(pacing.estimated_seconds(size), wire_seconds(size, baudrate, bits_per_byte))
+    return max(pacing.estimated_seconds(size), wire_time)
