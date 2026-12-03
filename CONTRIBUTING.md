@@ -1,6 +1,14 @@
 # Contributing
 
+Send a change as a pull request against `main` on [GitHub](https://github.com/jonatsu/serial-mcp-server). The\
+[project goals](docs/goals.md) decide what fits: they list what is out of scope, such as HTTP or other multi-client\
+transports and devices that are not serial ports, and I decide changes to the goals, constraints, and scope.\
+[Sending a change](#sending-a-change) says what to run first and how to write the commit subject.
+
 ## Dev setup
+
+You need [Git](https://git-scm.com/), [uv](https://docs.astral.sh/uv/), and [just](https://just.systems/). Develop on\
+Linux, the platform CI tests: `just integration` needs it, and the type checker assumes it.
 
 ```bash
 # Clone and install the project, its test extra, and the development tools from uv.lock
@@ -45,8 +53,8 @@ it. A behavior change updates the document that owns the behavior in the same co
 ## Pre-commit hooks
 
 ```bash
-pre-commit install                    # run the hooks on every commit
-pre-commit run --files <changed files>
+uv run pre-commit install                    # run the hooks on every commit
+uv run pre-commit run --files <changed files>
 ```
 
 The hooks check generic hygiene (whitespace, final newlines, merge markers, large files, private keys), scan the staged\
@@ -63,12 +71,11 @@ trailing spaces.
 `just check` runs Ruff, the formatting check, the import-layer contracts, and basedpyright, the type checker. Run it\
 with the tests before every commit.
 
-CI (`.github/workflows/cicd.yml`) runs every pre-commit hook on all files, the import-layer contracts, basedpyright,\
-the tests on each supported Python version, the tests again against the lowest dependency versions `pyproject.toml`\
-allows, the integration harness, the package build, and pip-audit on the locked runtime dependencies. A release tag\
-needs all of them to pass, including pip-audit, which elsewhere only reports. CodeQL (`.github/workflows/codeql.yml`)\
-analyzes the Python code and the workflows for security flaws; its findings appear in the repository's code scanning\
-alerts. Dependabot keeps the actions, which are pinned to commit SHAs, and `uv.lock` current.
+CI (`.github/workflows/cicd.yml`) runs these checks, and more, on every push to `main` and every pull request against\
+it. A release tag needs all of them to pass, including pip-audit on the locked runtime dependencies, which elsewhere\
+only reports. CodeQL (`.github/workflows/codeql.yml`) analyzes the Python code and the workflows for security flaws;\
+its findings appear in the repository's code scanning alerts. Dependabot keeps the actions, which are pinned to commit\
+SHAs, and `uv.lock` current.
 
 basedpyright runs in `standard` mode, configured in `[tool.basedpyright]` in `pyproject.toml`, which the basedpyright\
 editor extension reads as well. It checks types and control flow, such as a name that may be unbound or a value that\
@@ -80,6 +87,14 @@ In `tests/`, three rules warn instead of failing, for patterns the checker canno
 MCP SDK's result unions and off Optional values without narrowing them first, and names assigned inside\
 `async with anyio.create_task_group()`, which AnyIO's types make look possibly unbound. Tighten them as the tests gain\
 narrowing. The checker assumes Linux, the platform CI runs on.
+
+## Sending a change
+
+Run `just check` and the tests before you open a pull request, because CI runs the same checks. The history uses\
+[Conventional Commits](https://www.conventionalcommits.org/) subjects, `type(scope): summary`, so write yours the same\
+way. Put `!` after the type or scope for a breaking change, as in `feat(open)!: lock the port by default`. Record a\
+user-visible change under `## Unreleased` in `CHANGELOG.md`, and see [Documentation](#documentation) for where each\
+kind of text goes.
 
 ## Changing the code
 
@@ -137,18 +152,8 @@ uv run --extra test python -m pytest tests/mcp/test_plugins.py::TestPluginManage
 
 `tests/integration/` holds a slow end-to-end harness. It drives real processes: the demo device\
 (`examples/demo-device/pty_server.py`), the MCP server over stdio, the `serial_mcp_script` CLI, and real\
-pseudo-terminals. It checks that:
-
-- a 4 KiB paste into a mirror terminal at 8 ms per character does not delay device output in `serial.read`, also with a\
-  burst paste while the writer is busy with a paced write;
-- the jsonl, text, lines, and raw port logs agree on the received bytes and line boundaries;
-- `serial.send_file` with chunk pacing shows up as paced tx segments between start and end events;
-- a script passes through `serial.script.run`, and the same script passes through `serial_mcp_script` with result files\
-  of the same structure;
-- a script with a wrong expected answer fails at that line, and the port log holds the device's output;
-- a server started without the logging variables creates no log files outside script runs;
-- a script with a catastrophic regular expression ends the run `errored` at the pattern time limit, through the server\
-  and through `serial_mcp_script`, while the server keeps answering.
+pseudo-terminals. Its scenarios cover the mirror, the port logs, file sending, and scripts run through the server and\
+through `serial_mcp_script`; the `check_*` functions in `tests/integration/run.py` are the full list.
 
 Run it from the repository root:
 
@@ -190,9 +195,12 @@ Nothing is published to PyPI or the MCP registry from here, because the `serial-
 
 To release, on an up-to-date `main` with CI green:
 
-1. Rename the CHANGELOG's `## Unreleased` heading to `## X.Y.Z`, add a new empty `## Unreleased` above it, and commit.
-2. Optionally tag a release candidate, `vX.Y.Zrc1`, and push the tag. CI builds it and creates a pre-release with\
+1. Rename the CHANGELOG's `## Unreleased` heading to `## X.Y.Z - YYYY-MM-DD` with the release day's date, add a new\
+   empty `## Unreleased` above it, and commit.
+2. Update the tag in the install commands to `vX.Y.Z`. Find them with\
+   `rg -n '@v[0-9]+\.[0-9]+\.[0-9]+' README.md docs`, and commit the change.
+3. Optionally tag a release candidate, `vX.Y.Zrc1`, and push the tag. CI builds it and creates a pre-release with\
    generated notes.
-3. Tag `vX.Y.Z` on the commit on `main` that holds the final CHANGELOG section, and push the tag. CI runs the checks,\
+4. Tag `vX.Y.Z` on the commit on `main` that holds the final CHANGELOG section, and push the tag. CI runs the checks,\
    builds the package, and creates the release with the CHANGELOG section as its notes. It fails when the CHANGELOG has\
-   no `## X.Y.Z` section.
+   no section for `X.Y.Z`.

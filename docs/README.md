@@ -1,6 +1,6 @@
 # Documentation
 
-Every document about serial-mcp-server, by what you want to do. New here? Start with [Getting\
+Every user and contributor document about serial-mcp-server, by what you want to do. New here? Start with [Getting\
 started](getting-started.md). The [project README](../README.md) says what the server is and whether it fits your\
 needs.
 
@@ -36,13 +36,16 @@ needs.
 - Read before your first change: [CONTRIBUTING](../CONTRIBUTING.md) covers setup, checks, tests, and releases.
 - Read before you change the package's layers, a tool handler, cancellation, configuration loading, or the plugin\
   loader: [Internals](explanation/internals.md).
+- Read when you want the design or plan behind a finished change: the [archived plans](plans/archive/).
+- Read when you run the simulated demo device itself, on a PTY or a real UART, or want its spec and plugin: [Demo\
+  device](../examples/demo-device/README.md).
 
 ## The project
 
 - Read before work that could change what the project is for or what it will not do: [Project goals](goals.md), with\
   the constraints every change keeps.
 - Read when you look for known defects, planned work, or the fix list: [Roadmap](roadmap.md).
-- Symptom long command lines overwrite the current row in a mirrored terminal: [Mirror long-line\
+- Read when long command lines overwrite the current row in a mirrored terminal: [Mirror long-line\
   investigation](investigations/mirror-long-line-overwrite.md) holds the evidence so far and what to capture.
 - Read when you need what changed between releases: [CHANGELOG](../CHANGELOG.md).
 - Read when you found a possible security problem: [SECURITY](../SECURITY.md) says how to report it privately.

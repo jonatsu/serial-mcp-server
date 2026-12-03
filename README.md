@@ -19,10 +19,14 @@ the port between commands, and with it everything the device prints in between. 
 and buffers what the device sends, so output that arrives between commands waits for the next read. It also records the\
 wire to a log, mirrors the port to your terminal, and can save the session as a script for CI.
 
+This project is a fork of Enrico Santagati's [es617/serial-mcp-server](https://github.com/es617/serial-mcp-server),\
+built on [pyserial](https://github.com/pyserial/pyserial). The fork adds write pacing, port logs, file sending, and a\
+script runner.
+
 Know the limits before you install it:
 
-- **Linux is the only tested platform.** Windows is unsupported for now; the server may run there, but the terminal\
-  mirror does not, and nothing is tested. Support is best effort.
+- **Linux is the only tested platform.** Windows is unsupported until CI tests it: the server may run there, but the\
+  terminal mirror does not, and nothing is tested.
 - **Serial ports only.** Bluetooth LE, USB HID, and CAN devices need other servers.
 - **One client per server, over stdio.** There is no network transport for sharing one server between several agents.
 - **It does not make the device safe from the agent.** A write can reset a board, erase flash, or move an actuator.\
@@ -47,12 +51,16 @@ device's reply as JSON:
 }
 ```
 
-The same check, saved as a [script](docs/how-to/run-scripts.md), runs in CI with no agent, and its exit status says\
-whether the device passed:
+The same check, saved as a [script](docs/how-to/run-scripts.md), runs in CI with no agent. Once the agent has closed\
+the port, this command runs the script that [Getting started](docs/getting-started.md#turn-a-check-into-a-script)\
+writes:
 
 ```bash
-serial_mcp_script .serial_mcp/scripts/smoke.serial --port /dev/ttyUSB0 --var VERSION=1.0.0
+serial_mcp_script .serial_mcp/scripts/smoke.serial --port /dev/pts/10 --var VERSION=1.0.0
 ```
+
+It exits with status 0 when the device passes. With `--var VERSION=2.0.0` the device output no longer matches, and the\
+exit status is 1.
 
 <p align="center">
   <img src="docs/assets/scan.gif" alt="An agent session listing serial ports and connecting to one" width="600">
@@ -60,15 +68,15 @@ serial_mcp_script .serial_mcp/scripts/smoke.serial --port /dev/ttyUSB0 --var VER
 
 ## Get started
 
-You need Linux, Python 3.11 or newer, and an MCP client. Install the server from this repository:
+You need Linux, Python 3.11 or newer, Git, and an MCP client. Install the current release from this repository:
 
 ```bash
-pip install git+https://github.com/jonatsu/serial-mcp-server.git
+pip install git+https://github.com/jonatsu/serial-mcp-server.git@v0.3.0
 ```
 
-This installs the `serial_mcp` server and the `serial_mcp_script` command. The `serial-mcp-server` package on PyPI is\
-the upstream project, which lacks this fork's features, so install from this repository or from a wheel on its\
-[releases page](https://github.com/jonatsu/serial-mcp-server/releases).
+This installs the `serial_mcp` server and the `serial_mcp_script` command. Without Git, download the wheel from the\
+[releases page](https://github.com/jonatsu/serial-mcp-server/releases) and pass the file to `pip install`. Do not\
+install from PyPI: its `serial-mcp-server` package is the upstream project, which lacks this fork's features.
 
 Register the server with your client. With Claude Code:
 
@@ -92,10 +100,11 @@ clients, settings, and running the server with `uvx` and no install.
 - Report bugs in the [issues](https://github.com/jonatsu/serial-mcp-server/issues), and vulnerabilities privately as\
   [SECURITY](SECURITY.md) describes.
 
-This project is a fork of Enrico Santagati's [es617/serial-mcp-server](https://github.com/es617/serial-mcp-server),\
-built on [pyserial](https://github.com/pyserial/pyserial). Its goals and scope are in [docs/goals.md](docs/goals.md),\
-and known work is in the [roadmap](docs/roadmap.md).
+## Project
 
-[CONTRIBUTING](CONTRIBUTING.md) covers development and releases, and the [CHANGELOG](CHANGELOG.md) lists what changed\
-in each release. Releases follow Semantic Versioning. The project is licensed under the MIT License; see\
-[LICENSE](LICENSE).
+- [Project goals](docs/goals.md) state the scope, and the [roadmap](docs/roadmap.md) lists known work.
+- [CONTRIBUTING](CONTRIBUTING.md) covers development and releases.
+- The [CHANGELOG](CHANGELOG.md) lists what changed in each release. Below 1.0 a minor release breaks something, so if\
+  you upgrade from 0.2 or earlier, read the [0.3.0 section](CHANGELOG.md#030---2026-12-03), where each breaking change\
+  is marked "Breaking:".
+- The project is licensed under the MIT License; see [LICENSE](LICENSE).
