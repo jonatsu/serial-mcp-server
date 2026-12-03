@@ -158,10 +158,12 @@ jobs:
       - name: Extract changelog
         if: ${{ !contains(github.ref_name, 'rc') }}
         run: |
-          # Extract the section for this version (e.g. "## 0.1.0" from tag "v0.1.0"), without its heading.
-          # A range pattern /^## x$/,/^## / would end on its own first line and leave the notes empty.
+          # Extract the section for this version (e.g. "## 0.1.0 - 2026-02-17" from tag "v0.1.0"), without its heading.
+          # The heading is the version, optionally followed by " - " and the release date.
+          # A range pattern /^## x/,/^## / would end on its own first line and leave the notes empty.
           VERSION="${GITHUB_REF_NAME#v}"
-          awk -v heading="## ${VERSION}" '$0 == heading {found = 1; next} found && /^## / {exit} found' \
+          awk -v heading="## ${VERSION}" \
+            '$0 == heading || index($0, heading " - ") == 1 {found = 1; next} found && /^## / {exit} found' \
             CHANGELOG.md > release-notes.md
           if [ ! -s release-notes.md ]; then
             echo "CHANGELOG.md has no '## ${VERSION}' section" >&2

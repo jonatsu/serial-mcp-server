@@ -10,7 +10,7 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 - `serial.script.list` describes a script by its first nonempty comment line, as a run does. Before, a script that\
   opened with an empty `#` line was listed with no description.
 
-## 0.3.0
+## 0.3.0 - 2026-12-03
 
 ### Added
 
@@ -71,7 +71,7 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   `gps.py` and `.serial_mcp/plugins/gps.py` work wherever the client starts the server. Before, it resolved only\
   against the working directory, so the documented form failed outside the project root.
 
-## 0.2.4
+## 0.2.4 - 2026-10-15
 
 ### Fixed
 
@@ -83,7 +83,7 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   indefinitely during continuous output. Continuations preserve multibyte characters across size boundaries and\
   retain CRLF handling. Pending text is decoded with its original encoding before an encoding change.
 
-## 0.2.3
+## 0.2.3 - 2026-10-15
 
 ### Fixed
 
@@ -107,7 +107,7 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   and logging continue. Recover by closing and reopening the serial connection. Raw-mode initialization failures now\
   fail the open request instead of leaving a mirror with unintended terminal processing.
 
-## 0.2.2
+## 0.2.2 - 2026-10-10
 
 ### Added
 
@@ -133,7 +133,7 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   an empty success, and `demo.sample` waits long enough for up to 1000 samples. Its README says how to enable plugins\
   and where a spec must be.
 
-## 0.2.1
+## 0.2.1 - 2026-10-10
 
 ### Fixed
 
@@ -144,7 +144,7 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   connection with a long `timeout_ms` closes. A plugin that reads the port object directly waits at most 200 ms per\
   read.
 
-## 0.2.0
+## 0.2.0 - 2026-10-10
 
 The first release from this fork of es617/serial-mcp-server, which it extends from upstream's 0.1.3. It adds write\
 pacing, port logs, file sending, and a serial script runner with a command-line runner, and changes the plugin\
@@ -244,7 +244,7 @@ interface. Releases are published on GitHub only; install from this repository.
   the port was opening left the port to garbage collection, and one that arrived during the cleanup of a failed open\
   could skip closing it.
 
-## 0.1.3
+## 0.1.3 - 2026-03-07
 
 ### Fixed
 
@@ -252,7 +252,7 @@ interface. Releases are published on GitHub only; install from this repository.
   CVE-2025-66416). These affect HTTP/SSE transport only — stdio servers were never vulnerable — but the wider range\
   allowed scanners to flag the package.
 
-## 0.1.2
+## 0.1.2 - 2026-03-04
 
 ### Added
 
@@ -261,7 +261,7 @@ interface. Releases are published on GitHub only; install from this repository.
 - `SERIAL_MCP_TOOL_SEPARATOR` env var — configurable separator for tool names (default `.`). Set to `_` for MCP clients\
   that reject dots in tool names (e.g. Cursor).
 
-## 0.1.1
+## 0.1.1 - 2026-02-25
 
 ### Fixed
 
@@ -270,7 +270,7 @@ interface. Releases are published on GitHub only; install from this repository.
   fields: `baudrate`, `bytesize`, `stopbits`, `timeout_ms`, `write_timeout_ms`, `nbytes`, `max_bytes`, `duration_ms`,\
   `k`, `n`.
 
-## 0.1.0
+## 0.1.0 - 2026-02-17
 
 Initial release.
 
