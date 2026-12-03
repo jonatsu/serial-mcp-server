@@ -108,13 +108,32 @@ not hold against `Task.cancel()` called on the task itself, so tests cancel a to
 `tests.helpers.start_request`, which runs the handler in its own cancel scope the way the SDK does. Async tests run on\
 AnyIO's pytest plugin, on the asyncio backend.
 
+### Stopping connections and exiting
+
+`stop_connections` in `port/connection.py` is the one way connections stop: `serial.close`, the server's exit, and\
+`serial_mcp_script` all call it. It signals every writer and reader before joining any, and all the joins share one\
+deadline, `STOP_LIMIT_SECONDS`. It then closes the port logs, and gives queued output `PORT_DRAIN_SECONDS` in total to\
+leave the ports before it discards the rest and closes them. Without that limit, Linux holds `close()` on a real UART\
+or USB adapter until the device takes the output, which a device that stopped reading turns into a hang.
+
+Python cannot stop a stuck thread, so the server's shutdown and the command's release run inside `exit_deadline`.\
+After `EXIT_DEADLINE_SECONDS`, a daemon timer logs the threads still running and ends the process with `os._exit`,\
+which loses port-log entries not yet written. The server waits for the stop rather than abandoning it, because Python\
+waits for an abandoned worker thread at exit anyway.
+
+A script run finishes on its runner's own thread: `ScriptRunner.start(on_finish=...)` closes the run's log and\
+releases the connection's claim when the run ends, even when the run raised. Nothing forces a runner thread to stop.\
+Each blocking call it makes has its own limit, and releasing the claim early would let a second run write to the\
+device while the first still does.
+
 ## Configuration
 
-`serial_mcp_server/config.py` is the only module that reads the environment. `config.load()` reads every `SERIAL_MCP_*`\
-variable once at start into a frozen `Settings`, and an invalid value stops the start with a message that names every\
-invalid variable. Handlers read `state.settings`; other code takes the values it needs as parameters. A test fails if\
-any other module reads `os.environ`, and another fails if [the configuration reference](../reference/configuration.md)\
-does not list exactly the variables `Settings` reads.
+`serial_mcp_server/config.py` is the only module that reads the environment. `config.load()` reads the `SERIAL_MCP_*`\
+variables once at start into a frozen `Settings`, and an invalid value stops the start with a message that names every\
+invalid variable. The server reads them all; `serial_mcp_script` passes `fields` to read only the settings a run uses,\
+so a server-only value cannot stop it. Handlers read `state.settings`; other code takes the values it needs as\
+parameters. A test fails if any other module reads `os.environ`, and another fails if [the configuration\
+reference](../reference/configuration.md) does not list exactly the variables `Settings` reads.
 
 ## Plugin loading
 
