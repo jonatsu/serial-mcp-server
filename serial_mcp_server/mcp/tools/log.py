@@ -76,7 +76,9 @@ TOOLS: list[Tool] = [
             "with its formats, file paths, completed entry count, dropped_bytes, dropped_entries, "
             "dropped_events, and admission_error. Loss counters include rejected metadata and pressure "
             "against retained payload, entry, and metadata limits. An admission_error means no further "
-            "traffic is admitted; stop and restart logging to recover while keeping the serial connection open."
+            "traffic is admitted; stop and restart logging to recover while keeping the serial connection open. "
+            "rx_pos_base is the receive position of the log's first received byte: a byte a read reply places at "
+            "rx_pos sits at offset rx_pos minus rx_pos_base in the raw log while nothing was dropped."
         ),
         inputSchema={
             "type": "object",

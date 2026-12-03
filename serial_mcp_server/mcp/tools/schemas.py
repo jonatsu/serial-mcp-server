@@ -28,7 +28,11 @@ TAIL_BYTES: dict[str, Any] = {
     "type": ["integer", "string"],
     "description": (
         "Return only the last this many bytes of what the call reads; n_omitted counts the rest, which is consumed "
-        "and gone. Use it with a large max_bytes to drain a boot log and keep its end; 0 returns only the counts."
+        "and gone. Use it with a large max_bytes to drain a boot log and keep its end; 0 returns only the counts. "
+        "While the connection logs, the reply's rx_pos and rx_end bound what the call read, so the omitted bytes "
+        "are the records from rx_pos up to rx_end minus the bytes returned: in the jsonl and lines logs each "
+        "received record carries its rx_pos, and in the raw log a byte sits at file offset rx_pos minus the log's "
+        "rx_pos_base."
     ),
 }
 

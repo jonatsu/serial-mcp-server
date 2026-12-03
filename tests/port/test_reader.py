@@ -49,7 +49,7 @@ class TestReaderThread:
         events = []
 
         class LogSlot:
-            def rx(self, data):
+            def rx(self, data, rx_pos=None):
                 events.append(("log", data))
 
         class Subscriber:
@@ -66,6 +66,23 @@ class TestReaderThread:
 
         assert events == [("log", b"hello"), ("subscriber", b"hello", 5)]
         assert buffer.read(5, timeout=0.01) == b"hello"
+
+    def test_the_log_gets_each_chunk_at_the_position_the_buffer_gives_it(self):
+        buffer = SerialBuffer()
+        logged = []
+
+        class LogSlot:
+            def rx(self, data, rx_pos=None):
+                logged.append((rx_pos, data))
+
+        reader = ReaderThread(MagicMock(), buffer, cast("PortLogSlot", LogSlot()))
+        buffer.write(b"before the log")  # 14 bytes received earlier
+        reader._deliver(b"abc")
+        reader._deliver(b"de")
+
+        assert logged == [(14, b"abc"), (17, b"de")]
+        buffer.read(14, timeout=0.01)
+        assert buffer.receive(5, timeout=0.01) == (14, b"abcde")
 
 
 # ---------------------------------------------------------------------------

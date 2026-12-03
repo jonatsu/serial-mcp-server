@@ -106,7 +106,8 @@ class RetainedEntry:
     data: bytes
     metadata: bytes
     ordinary: bool = True
+    rx_pos: int | None = None
 
     def decoded(self) -> Entry:
         metadata = json.loads(self.metadata)
-        return Entry(self.kind, self.wall, self.offset, self.data, **metadata)
+        return Entry(self.kind, self.wall, self.offset, self.data, **metadata, rx_pos=self.rx_pos)

@@ -150,7 +150,8 @@ class ReaderThread:
         """Record each chunk before delivering it to the current subscribers."""
         with self._subscribers_lock:
             subscribers = self._subscribers
-        self.log_slot.rx(data)
+        # This thread is the buffer's only writer, so the end position cannot move before the write below.
+        self.log_slot.rx(data, self.buffer.end_position)
         self.buffer.write(data)
         for subscriber in subscribers:
             try:

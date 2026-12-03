@@ -10,6 +10,10 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 - `serial.list_ports` shows each port's `/dev/serial/by-path/` link as `by_path`, named after the USB socket. Use it to\
   tell identical adapters apart. `by_id` is now left out for adapters that share vendor, product, and serial number,\
   because udev keeps one `by-id` link for them that can point at either adapter.
+- While a connection has a port log, `serial.read`, `serial.readline`, and `serial.read_until` report `rx_pos` and\
+  `rx_end`, the receive positions of the bytes they read. Received records in the `jsonl` and `lines` logs carry\
+  `rx_pos`, and `serial.log.status` reports `rx_pos_base` for the `raw` log. Use them to find in the log the bytes a\
+  `tail_bytes` read left out.
 
 ### Fixed
 

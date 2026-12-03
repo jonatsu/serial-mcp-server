@@ -102,6 +102,8 @@ class PortLog:
         self._dropped_entries = 0
         self._dropped_events = 0
         self._admission_error: str | None = None
+        # Receive position of the first byte this log was given, so a raw file offset is a position minus this.
+        self._rx_pos_base: int | None = None
         self._entries = 0
         self._closed = False
         self._thread = threading.Thread(target=self._run, daemon=True, name="serial-portlog")
@@ -119,8 +121,11 @@ class PortLog:
         writers = {name: FORMATS[name].make_writer(fh, options) for name, (_, fh) in opened.items()}
         return cls(writers, {name: path for name, (path, _) in opened.items()})
 
-    def rx(self, data: bytes) -> None:
-        self._put(KIND_RX, data=data)
+    def rx(self, data: bytes, rx_pos: int | None = None) -> None:
+        """Record received *data*; *rx_pos* is the receive position of its first byte, when known."""
+        if self._rx_pos_base is None and rx_pos is not None:
+            self._rx_pos_base = rx_pos  # set once, from the reader thread, before any other rx call
+        self._put(KIND_RX, data=data, rx_pos=rx_pos)
 
     def tx(self, data: bytes, source: str) -> None:
         self._put(KIND_TX, data=data, source=source)
@@ -143,6 +148,7 @@ class PortLog:
                 "dropped_entries": self._dropped_entries,
                 "dropped_events": self._dropped_events,
                 "admission_error": self._admission_error,
+                "rx_pos_base": self._rx_pos_base,
             }
 
     def close(self) -> None:
@@ -173,9 +179,10 @@ class PortLog:
         source: str = "",
         name: str = "",
         fields: dict[str, Any] | None = None,
+        rx_pos: int | None = None,
     ) -> bool:
         wall, offset = self._wall_clock(), self._offset()
-        candidate = Entry(kind, wall, offset, data, source, name, fields or {})
+        candidate = Entry(kind, wall, offset, data, source, name, fields or {}, rx_pos)
         with self._cond:
             if self._closed:
                 return False
@@ -187,7 +194,7 @@ class PortLog:
             except MetadataRejected as exc:
                 self._reject(candidate, str(exc))
                 return False
-            entry = RetainedEntry(kind, wall, offset, data, metadata)
+            entry = RetainedEntry(kind, wall, offset, data, metadata, rx_pos=rx_pos)
             marker = self._overflow_entry(wall, offset) if self._pending_entries else None
             if not self._fits(entry, marker):
                 self._reject(candidate, "retained admission budget exhausted")
@@ -343,10 +350,10 @@ class PortLogSlot:
         log = self._log
         return tuple(log.files.values()) if log is not None else ()
 
-    def rx(self, data: bytes) -> None:
+    def rx(self, data: bytes, rx_pos: int | None = None) -> None:
         log = self._log
         if log is not None:
-            log.rx(data)
+            log.rx(data, rx_pos)
 
     def tx(self, segment: bytes, source: str, accepted: int | None = None) -> None:
         """Record the bytes of *segment* the port accepted (all of it when *accepted* is None)."""

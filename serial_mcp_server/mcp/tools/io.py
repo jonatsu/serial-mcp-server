@@ -26,6 +26,8 @@ from serial_mcp_server.mcp.tools.schemas import (
     pacing_properties,
 )
 from serial_mcp_server.mcp.writes import duration_error, run_write_job
+from serial_mcp_server.port.buffer import Received
+from serial_mcp_server.port.connection import SerialConnection
 from serial_mcp_server.port.pacing import (
     MAX_PACING_DELAY_MS,
     NO_PACING,
@@ -78,16 +80,25 @@ def _parse_tail_bytes(value: Any) -> int | None:
     return tail
 
 
-def _read_result(port: str, raw: bytes, fmt: str, encoding: str, tail_bytes: int | None) -> dict[str, Any]:
+def _read_result(
+    conn: SerialConnection, received: Received, fmt: str, tail_bytes: int | None
+) -> dict[str, Any]:
     """The reply of a read tool: the bytes read, or only their last *tail_bytes* with ``n_omitted``.
 
     The tail is cut in bytes before decoding, so text whose first character was cut in half starts with U+FFFD.
+    While the connection has a port log, ``rx_pos`` and ``rx_end`` give the receive positions the read took, so
+    the bytes it omitted can be found in the log.
     """
+    raw = received.data
     returned = raw
     extra: dict[str, Any] = {}
     if tail_bytes is not None:
         returned = raw[-tail_bytes:] if tail_bytes else b""  # raw[-0:] would be all of raw
         extra["n_omitted"] = len(raw) - len(returned)
+    if conn.log_slot.log is not None:
+        extra["rx_pos"] = received.position
+        extra["rx_end"] = received.position + len(raw)
+    port, encoding = conn.port, conn.encoding
     return _ok(
         message=f"Read {len(raw)} byte(s) from {port}.",
         n_read=len(raw),
@@ -302,10 +313,10 @@ async def handle_read(state: SerialState, args: dict[str, Any]) -> dict[str, Any
 
     tail_bytes = _parse_tail_bytes(args.get("tail_bytes"))
 
-    raw = await anyio.to_thread.run_sync(conn.buffer.read, nbytes, timeout_s, abandon_on_cancel=True)
+    received = await anyio.to_thread.run_sync(conn.buffer.receive, nbytes, timeout_s, abandon_on_cancel=True)
 
     conn.last_seen_ts = time.time()
-    return _read_result(conn.port, raw, fmt, conn.encoding, tail_bytes)
+    return _read_result(conn, received, fmt, tail_bytes)
 
 
 async def handle_write(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
@@ -370,12 +381,12 @@ async def handle_readline(state: SerialState, args: dict[str, Any]) -> dict[str,
     timeout_s = int(timeout_ms) / 1000.0 if timeout_ms is not None else conn.timeout
     tail_bytes = _parse_tail_bytes(args.get("tail_bytes"))
 
-    raw = await anyio.to_thread.run_sync(
-        conn.buffer.read_until, expected, max_bytes, timeout_s, abandon_on_cancel=True
+    received = await anyio.to_thread.run_sync(
+        conn.buffer.receive_until, expected, max_bytes, timeout_s, abandon_on_cancel=True
     )
 
     conn.last_seen_ts = time.time()
-    return _read_result(conn.port, raw, fmt, conn.encoding, tail_bytes)
+    return _read_result(conn, received, fmt, tail_bytes)
 
 
 async def handle_read_until(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
@@ -388,12 +399,12 @@ async def handle_read_until(state: SerialState, args: dict[str, Any]) -> dict[st
     timeout_s = int(timeout_ms) / 1000.0 if timeout_ms is not None else conn.timeout
     tail_bytes = _parse_tail_bytes(args.get("tail_bytes"))
 
-    raw = await anyio.to_thread.run_sync(
-        conn.buffer.read_until, expected, max_bytes, timeout_s, abandon_on_cancel=True
+    received = await anyio.to_thread.run_sync(
+        conn.buffer.receive_until, expected, max_bytes, timeout_s, abandon_on_cancel=True
     )
 
     conn.last_seen_ts = time.time()
-    return _read_result(conn.port, raw, fmt, conn.encoding, tail_bytes)
+    return _read_result(conn, received, fmt, tail_bytes)
 
 
 async def handle_flush(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:

@@ -126,6 +126,18 @@ releases the connection's claim when the run ends, even when the run raised. Not
 Each blocking call it makes has its own limit, and releasing the claim early would let a second run write to the\
 device while the first still does.
 
+## Receive positions
+
+`SerialBuffer` in `port/buffer.py` owns the receive positions that read replies and the port log share. It counts every\
+byte written to it, and it moves the position of its first byte forward when a read, a flush, or an overflow removes\
+bytes, so a read knows its range under the lock it already holds. The reader thread is the buffer's only writer, so it\
+can read `end_position` and hand it to the log with the chunk before writing the chunk, and the two can never disagree.\
+A second writer to the buffer would break that, so data from anywhere else must go through the reader.
+
+The log stores a position on each received entry, and the `lines` writer carries it through line splits and size\
+flushes. Positions cost one addition per chunk on the reader thread; the field in each record is written by the log's\
+disk thread.
+
 ## Configuration
 
 `serial_mcp_server/config.py` is the only module that reads the environment. `config.load()` reads the `SERIAL_MCP_*`\

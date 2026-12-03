@@ -6,6 +6,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from typing import NamedTuple
 
 logger = logging.getLogger("serial_mcp_server")
 
@@ -19,6 +20,13 @@ logger = logging.getLogger("serial_mcp_server")
 DEFAULT_BUFFER_BYTES = 1_048_576  # 1 MiB
 
 
+class Received(NamedTuple):
+    """Bytes a read took from the buffer, and the receive position of the first of them."""
+
+    position: int
+    data: bytes
+
+
 class SerialBuffer:
     """Thread-safe byte buffer with blocking reads.
 
@@ -29,6 +37,9 @@ class SerialBuffer:
     and keeps the newest, so a device that sends faster than tools read loses its earlier output without an
     error. The writer never blocks and the serial reader is never slowed. The loss shows only in
     ``dropped_bytes`` (``serial.connection_status``) and as ``buffer_drop`` events in the port log.
+
+    Every byte written has a receive position: the number of bytes written before it. Bytes that a read, a
+    ``clear``, or a drop removes keep their positions, so a position names the same byte in the port log.
     """
 
     def __init__(
@@ -40,6 +51,13 @@ class SerialBuffer:
         self._max_size = max_size
         self._on_drop = on_drop
         self._dropped_bytes = 0
+        self._head = 0  # receive position of the first byte in _buf
+
+    @property
+    def end_position(self) -> int:
+        """Receive position of the next byte written: the count of bytes written so far."""
+        with self._lock:
+            return self._head + len(self._buf)
 
     def write(self, data: bytes) -> None:
         """Append data to the buffer and wake any waiting readers.
@@ -55,30 +73,36 @@ class SerialBuffer:
             if len(self._buf) > self._max_size:
                 excess = len(self._buf) - self._max_size
                 del self._buf[:excess]
+                self._head += excess
                 self._dropped_bytes += excess
             self._cond.notify_all()
         if excess and self._on_drop is not None:
             self._on_drop(excess)
 
     def read(self, nbytes: int, timeout: float) -> bytes:
+        """``receive`` without the position."""
+        return self.receive(nbytes, timeout).data
+
+    def read_until(self, delimiter: bytes, max_bytes: int, timeout: float) -> bytes:
+        """``receive_until`` without the position."""
+        return self.receive_until(delimiter, max_bytes, timeout).data
+
+    def receive(self, nbytes: int, timeout: float) -> Received:
         """Read up to *nbytes*, blocking until data arrives or *timeout* expires.
 
         Returns as soon as any byte is buffered, so the result can be shorter than *nbytes*; it is empty
-        only on timeout.
+        only on timeout, at the position the next byte will have.
         """
         deadline = time.monotonic() + timeout
         with self._cond:
             while not self._buf:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
-                    return b""
+                    return Received(self._head, b"")
                 self._cond.wait(timeout=remaining)
-            n = min(nbytes, len(self._buf))
-            result = bytes(self._buf[:n])
-            del self._buf[:n]
-            return result
+            return self._take(min(nbytes, len(self._buf)))
 
-    def read_until(self, delimiter: bytes, max_bytes: int, timeout: float) -> bytes:
+    def receive_until(self, delimiter: bytes, max_bytes: int, timeout: float) -> Received:
         """Read until *delimiter* is found, *max_bytes* reached, or *timeout* expires.
 
         On a timeout or at *max_bytes* it returns whatever it has, without the delimiter, and removes those
@@ -89,28 +113,27 @@ class SerialBuffer:
             while True:
                 idx = self._buf.find(delimiter)
                 if idx != -1:
-                    end = min(idx + len(delimiter), max_bytes)
-                    result = bytes(self._buf[:end])
-                    del self._buf[:end]
-                    return result
+                    return self._take(min(idx + len(delimiter), max_bytes))
                 if len(self._buf) >= max_bytes:
-                    result = bytes(self._buf[:max_bytes])
-                    del self._buf[:max_bytes]
-                    return result
+                    return self._take(max_bytes)
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
-                    # Return whatever we have.
-                    n = min(len(self._buf), max_bytes)
-                    result = bytes(self._buf[:n])
-                    del self._buf[:n]
-                    return result
+                    return self._take(min(len(self._buf), max_bytes))
                 self._cond.wait(timeout=remaining)
+
+    def _take(self, count: int) -> Received:
+        """Remove the first *count* bytes; the caller holds the lock."""
+        taken = Received(self._head, bytes(self._buf[:count]))
+        del self._buf[:count]
+        self._head += count
+        return taken
 
     def clear(self) -> int:
         """Discard all buffered data and return how many bytes that was. It is not counted in ``dropped_bytes``."""
         with self._lock:
             discarded = len(self._buf)
             self._buf.clear()
+            self._head += discarded
             return discarded
 
     @property

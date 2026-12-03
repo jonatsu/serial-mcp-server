@@ -144,3 +144,33 @@ class TestSerialBuffer:
         remaining = buf.read(10000, timeout=0.01)
         read_total += len(remaining)
         assert read_total == total_written
+
+
+class TestReceivePositions:
+    def test_reads_report_the_position_of_their_first_byte(self):
+        buf = SerialBuffer()
+        buf.write(b"hello\nworld")
+
+        first = buf.receive_until(b"\n", 100, timeout=0.01)
+        second = buf.receive(100, timeout=0.01)
+
+        assert (first.position, first.data) == (0, b"hello\n")
+        assert (second.position, second.data) == (6, b"world")
+        assert buf.end_position == 11
+
+    def test_flushed_and_dropped_bytes_keep_their_positions(self):
+        buf = SerialBuffer(max_size=4)
+        buf.write(b"abc")
+        assert buf.clear() == 3
+        buf.write(b"defgh")  # one byte over the limit: "d" (position 3) is dropped
+
+        received = buf.receive(10, timeout=0.01)
+
+        assert (received.position, received.data) == (4, b"efgh")
+
+    def test_an_empty_read_reports_where_the_next_byte_will_be(self):
+        buf = SerialBuffer()
+        buf.write(b"xy")
+        buf.read(2, timeout=0.01)
+
+        assert buf.receive(1, timeout=0.01) == (2, b"")

@@ -17,9 +17,8 @@ evidence keeps its place, and work continues with the next one.
 
 1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)\
    (waits on a comparison on the device)
-2. [Read positions in the port log](#read-positions-in-the-port-log)
-3. [Limits scattered across modules](#limits-scattered-across-modules)
-4. [Generate the tools reference](#generate-the-tools-reference)
+2. [Limits scattered across modules](#limits-scattered-across-modules)
+3. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -79,13 +78,6 @@ the client. `plugin_api` re-exports `Tool` and `ToolAnnotations`, so their snake
 for plugins and need a minor release.
 
 ## Features That Need a Design
-
-### Read positions in the port log
-
-A read that uses `tail_bytes` returns only the end of what it read, and the rest is in the port log only. Nothing in\
-the result says where in the log the read starts and ends, so a caller that needs the omitted part searches the log\
-by hand. Reporting a position needs a design, because the `text`, `lines`, `raw`, and `jsonl` formats lay out their\
-files differently and a connection can log to several at once.
 
 ### Network serial ports
 

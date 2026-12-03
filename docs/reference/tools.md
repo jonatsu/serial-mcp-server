@@ -361,6 +361,10 @@ counts every byte read. The omitted bytes are consumed. `0` returns only the cou
 output, such as a boot log, without a reply too large for the client. The tail is cut in bytes before decoding, so its\
 first character can be U+FFFD. With logging on, the port log keeps every byte.
 
+While the connection has a port log, every read reply also has `rx_pos` and `rx_end`, the
+[receive positions](#receive-positions) of the first byte the call read and of the byte after its last. The omitted\
+bytes of a `tail_bytes` read run from `rx_pos` up to `rx_end` minus the bytes returned, so you can find them in the log.
+
 To drop buffered output instead of reading it, use [`serial.flush`](#serialflush) with `"what": "input"`.
 
 ### serial.readline
@@ -670,6 +674,23 @@ and containers count toward the value limit.
 Changed in 0.3.0: the `newline` of an `open` event is the string itself. See the\
 [0.3.0 changelog](../../CHANGELOG.md#030---2026-12-03).
 
+### Receive positions
+
+A connection numbers the bytes it receives. A byte's receive position is the count of bytes the connection received\
+before it, starting at `0` when the port opens. Bytes that a read takes, a flush discards, or a full read buffer drops\
+keep their positions, so a position names the same byte in a read reply and in every log format:
+
+- Each `rx` entry of the `jsonl` file has `rx_pos`, the position of its first byte. Its bytes follow on from there.
+- Each `rx` entry of the `lines` file has `rx_pos`, the position of the line's first byte, or of the first byte of a\
+  `continued` entry.
+- The `raw` file holds the received bytes in order, so the byte at position `p` sits at file offset `p` minus\
+  `rx_pos_base`, which `serial.log.status` reports: the position of the first byte the log received. That holds only\
+  while the log has dropped nothing, because a drop leaves a silent gap in the `raw` file.
+- The `text` file has no positions.
+
+Transmitted bytes have no positions. The read tools report positions while a log is active, as
+[serial.read](#serialread) describes.
+
 ### Log loss
 
 The log writes its files on a thread of its own, so a slow disk never blocks the port. If that thread falls behind and\
@@ -775,8 +796,9 @@ Report whether the connection is logging.
 ```
 
 Returns `{ "ok": true, "logging": false }`, or, while logging, `logging: true` with `formats`, `files`, `entries`,\
-`dropped_bytes`, `dropped_entries`, `dropped_events`, and `admission_error`. `entries` counts logged chunks and\
-events. [Log loss](#log-loss) explains the drop counters and `admission_error`.
+`dropped_bytes`, `dropped_entries`, `dropped_events`, `admission_error`, and `rx_pos_base`. `entries` counts logged\
+chunks and events. [Log loss](#log-loss) explains the drop counters and `admission_error`. `rx_pos_base` is the\
+[receive position](#receive-positions) of the first byte the log received, or `null` before any byte arrived.
 
 ### serial.log.mark
 

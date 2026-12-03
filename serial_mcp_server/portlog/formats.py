@@ -61,6 +61,9 @@ class Entry:
     source: str = ""
     name: str = ""
     fields: dict[str, Any] = field(default_factory=dict)
+    # Receive position of the first byte of a received chunk: the count of bytes the connection received
+    # before it. None for other kinds, and for received bytes whose position the caller did not supply.
+    rx_pos: int | None = None
 
 
 @dataclass(frozen=True)
@@ -296,6 +299,8 @@ class JsonlWriter(_FileWriter):
         record = {**_stamp(entry.wall, entry.offset), "dir": entry.kind}
         if entry.kind == KIND_TX:
             record["source"] = entry.source
+        if entry.rx_pos is not None:
+            record["rx_pos"] = entry.rx_pos
         record["len"] = len(entry.data)
         record["hex"] = entry.data.hex()
         record["text"] = self._decoder.decode(entry.data)
@@ -310,21 +315,23 @@ class _Line:
     wall: datetime = _EPOCH
     offset: float = 0.0  # when the first pending byte arrived
     last_offset: float = 0.0  # when the latest pending byte arrived
+    rx_pos: int | None = None  # receive position of the first pending byte, for received lines
     continued: bool = False  # an earlier part of this line was already written as a partial
     # Each span accounts for at least one pending byte, so byte bounds also bound timestamp metadata.
-    spans: deque[tuple[int, datetime, float]] = field(default_factory=deque)
+    spans: deque[tuple[int, datetime, float, int | None]] = field(default_factory=deque)
 
     def retain_tail(self, size: int) -> None:
-        """Keep the source times of bytes carried through a size flush, including decoder-owned bytes."""
-        retained: deque[tuple[int, datetime, float]] = deque()
+        """Keep the source times and positions of bytes carried through a size flush, including decoder-owned bytes."""
+        retained: deque[tuple[int, datetime, float, int | None]] = deque()
         while size:
-            count, wall, offset = self.spans.pop()
-            count = min(count, size)
-            retained.appendleft((count, wall, offset))
-            size -= count
+            count, wall, offset, rx_pos = self.spans.pop()
+            kept = min(count, size)
+            # The kept bytes are the span's last ones, so their position moves past the ones written out.
+            retained.appendleft((kept, wall, offset, None if rx_pos is None else rx_pos + count - kept))
+            size -= kept
         self.spans = retained
         if retained:
-            _, self.wall, self.offset = retained[0]
+            _, self.wall, self.offset, self.rx_pos = retained[0]
 
 
 class LinesWriter(_FileWriter):
@@ -385,22 +392,27 @@ class LinesWriter(_FileWriter):
         line = self._lines[entry.kind]
         # Judge silence by the entries' own times, so the result does not depend on how far the disk thread lags.
         self.tick(entry.offset)
+        fed = 0  # bytes of entry.data already added to lines, for the receive position of the next one
         for part, ends_line in _split_lines(entry.data):
             remaining = memoryview(part)
             while remaining:
+                rx_pos = None if entry.rx_pos is None else entry.rx_pos + fed
                 if not self._pending(entry.kind):
-                    line.wall, line.offset = entry.wall, entry.offset
+                    line.wall, line.offset, line.rx_pos = entry.wall, entry.offset, rx_pos
                 count = min(len(remaining), LINE_BUFFER_BYTES - len(line.data))
                 line.data += remaining[:count]
-                line.spans.append((count, entry.wall, entry.offset))
+                line.spans.append((count, entry.wall, entry.offset, rx_pos))
                 remaining = remaining[count:]
+                fed += count
                 line.last_offset = entry.offset
                 if len(line.data) == LINE_BUFFER_BYTES and (remaining or not ends_line):
                     self._emit(entry.kind, line, partial=True, size_flush=True)
             if ends_line:
                 if not self._pending(entry.kind):
                     line.wall, line.offset = entry.wall, entry.offset
+                    line.rx_pos = None if entry.rx_pos is None else entry.rx_pos + fed
                 self._emit(entry.kind, line, partial=False)
+                fed += 1  # the newline the split removed
 
     def _pending(self, kind: str) -> bool:
         return bool(self._lines[kind].data or self._decoders[kind].getstate()[0])
@@ -422,7 +434,10 @@ class LinesWriter(_FileWriter):
             decoder.reset()
         elif not size_flush:
             decoder.reset()
-        record = {**_stamp(line.wall, line.offset), "dir": kind, "text": text}
+        record = {**_stamp(line.wall, line.offset), "dir": kind}
+        if line.rx_pos is not None:
+            record["rx_pos"] = line.rx_pos
+        record["text"] = text
         if partial:
             record["partial"] = True
         if line.continued:

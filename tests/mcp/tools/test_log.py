@@ -12,6 +12,7 @@ import pytest
 from serial_mcp_server import config
 from serial_mcp_server.config import Settings
 from serial_mcp_server.mcp.tools.connection import handle_configure, handle_connection_status, handle_open
+from serial_mcp_server.mcp.tools.io import handle_read, handle_read_until
 from serial_mcp_server.mcp.tools.log import (
     HANDLERS,
     TOOLS,
@@ -389,3 +390,47 @@ class TestOpenWiresBufferDrops:
             e for e in read_jsonl(files_by_suffix(log_env)["jsonl"]) if e.get("event") == BUFFER_DROP_EVENT
         ]
         assert [d["dropped_bytes"] for d in drops] == [123]
+
+
+class TestReadPositions:
+    @staticmethod
+    def deliver(conn, data: bytes) -> None:
+        """What the reader thread does with a received chunk."""
+        conn.log_slot.rx(data, conn.buffer.end_position)
+        conn.buffer.write(data)
+
+    async def test_bytes_a_tail_read_omitted_are_found_in_the_log_by_position(self, connected_entry, log_env):
+        state, conn = connected_entry
+        self.deliver(conn, b"stale\n")  # received before the log started
+        conn.buffer.clear()
+        await handle_log_start(state, {**SID, "log_formats": ["jsonl", "raw"]})
+        self.deliver(conn, b"boot line 1\n")
+        self.deliver(conn, b"boot line 2\nlogin: ")
+
+        reply = await handle_read_until(
+            state, {**SID, "delimiter": "login: ", "tail_bytes": 7, "timeout_ms": 0}
+        )
+        status = await handle_log_status(state, SID)
+        await handle_log_stop(state, SID)
+
+        assert (reply["data"], reply["rx_pos"], reply["rx_end"]) == ("login: ", 6, 37)
+        omitted_end = reply["rx_end"] - len(reply["data"])
+        received = {
+            record["rx_pos"]: bytes.fromhex(record["hex"])
+            for record in read_jsonl(files_by_suffix(log_env)["jsonl"])
+            if record.get("dir") == "rx"
+        }
+        stream = b"".join(received[pos] for pos in sorted(received))
+        start = min(received)
+        assert stream[reply["rx_pos"] - start : omitted_end - start] == b"boot line 1\nboot line 2\n"
+        raw = files_by_suffix(log_env)["bin"].read_bytes()
+        base = status["rx_pos_base"]
+        assert raw[reply["rx_pos"] - base : omitted_end - base] == b"boot line 1\nboot line 2\n"
+
+    async def test_a_read_without_a_log_reports_no_positions(self, connected_entry):
+        state, conn = connected_entry
+        self.deliver(conn, b"hello")
+
+        reply = await handle_read(state, {**SID, "timeout_ms": 0})
+
+        assert "rx_pos" not in reply and "rx_end" not in reply

@@ -16,8 +16,10 @@ from serial_mcp_server.portlog.formats import (
     KIND_OVERFLOW,
     KIND_RX,
     KIND_TX,
+    LINE_BUFFER_BYTES,
     LOG_ADMISSION_FAILED_EVENT,
     Entry,
+    JsonlWriter,
     LinesWriter,
     RawWriter,
     TextTimestamps,
@@ -493,3 +495,52 @@ class TestTextEscaping:
         drive(writer, [rx(0.0, b"end\xc2")])
         writer.close()
         assert sink.getvalue() == b"end\xc2"
+
+
+def rx_at(offset: float, data: bytes, rx_pos: int) -> Entry:
+    return Entry(KIND_RX, WALL, offset, data=data, rx_pos=rx_pos)
+
+
+class TestReceivePositions:
+    def test_each_received_jsonl_record_carries_the_position_of_its_first_byte(self):
+        sink = Sink()
+        drive(
+            JsonlWriter(sink, WriterOptions()),
+            [rx_at(0.0, b"abc", 100), tx(0.1, b"x"), rx_at(0.2, b"de", 103)],
+        )
+
+        records = lines_of(sink)
+        assert [record.get("rx_pos") for record in records] == [100, None, 103]
+
+    def test_each_received_line_carries_the_position_of_its_first_byte(self):
+        writer, sink = lines_writer()
+        # Positions 10..: "one\n" (10-13), "\n" (14), "two\r\n" (15-19), then "thr" (20-22) + "ee\n" (23-25).
+        drive(writer, [rx_at(0.0, b"one\n\ntwo\r\nthr", 10), rx_at(0.1, b"ee\n", 23)])
+
+        records = lines_of(sink)
+        assert [(record["text"], record["rx_pos"]) for record in records] == [
+            ("one", 10),
+            ("", 14),
+            ("two", 15),
+            ("three", 20),
+        ]
+
+    def test_a_line_continued_after_a_size_flush_starts_at_the_bytes_it_carries(self):
+        writer, sink = lines_writer()
+        # A two-byte character straddles the size limit, so the decoder carries its lead byte into the next record.
+        data = b"a" * (LINE_BUFFER_BYTES - 1) + "é".encode() + b"\n"
+        drive(writer, [rx_at(0.0, data, 1000)])
+
+        first, second = lines_of(sink)
+        assert (first["rx_pos"], first.get("partial")) == (1000, True)
+        assert (second["rx_pos"], second["text"], second.get("continued")) == (
+            1000 + LINE_BUFFER_BYTES - 1,
+            "é",
+            True,
+        )
+
+    def test_sent_lines_carry_no_position(self):
+        writer, sink = lines_writer()
+        drive(writer, [tx(0.0, b"cmd\n")])
+
+        assert "rx_pos" not in lines_of(sink)[0]
