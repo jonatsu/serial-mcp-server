@@ -38,6 +38,7 @@ def mock_serial():
     ser = MagicMock()
     ser.is_open = True
     ser.in_waiting = 0
+    ser.out_waiting = 0  # nothing queued, so closing does not wait for output to drain
     ser.read.return_value = b""
     ser.write.return_value = 0
     ser.read_until.return_value = b""

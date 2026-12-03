@@ -342,6 +342,7 @@ class _HeldPort:
         self.release = threading.Event()
         self._first = True
         self.is_open = True
+        self.out_waiting = 0
 
     def write(self, data: bytes) -> int:
         self.writes.append(data)

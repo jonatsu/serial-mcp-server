@@ -6,6 +6,9 @@ import time
 from typing import cast
 from unittest.mock import MagicMock
 
+import serial as pyserial
+
+from serial_mcp_server.port import connection
 from serial_mcp_server.port.connection import SerialConnection, stop_connections
 from serial_mcp_server.port.reader import ReaderThread
 from serial_mcp_server.port.writer import SerialWriter
@@ -41,6 +44,7 @@ def _stuck_connection(connection_id: str) -> SerialConnection:
         writer=cast("SerialWriter", _StuckThread()),
     )
     conn.reader = cast("ReaderThread", _StuckThread())
+    cast("MagicMock", conn.ser).out_waiting = 0
     return conn
 
 
@@ -53,6 +57,59 @@ def test_stopping_stuck_connections_waits_at_most_the_limit_in_total():
     # Six stuck threads; one fresh 0.2 s wait each would take 1.2 s.
     assert time.monotonic() - start < 0.5
     assert all(cast("MagicMock", conn.ser).close.called for conn in conns)
+
+
+class _DrainingPort:
+    """A port whose driver sends one queued byte per check of ``out_waiting``."""
+
+    def __init__(self, queued: int) -> None:
+        self.queued = queued
+        self.is_open = True
+        self.calls: list[str] = []
+
+    @property
+    def out_waiting(self) -> int:
+        self.queued = max(0, self.queued - 1)
+        return self.queued
+
+    def reset_output_buffer(self) -> None:
+        self.calls.append("reset_output_buffer")
+        self.queued = 0
+
+    def close(self) -> None:
+        self.calls.append(f"close with {self.queued} queued")
+        self.is_open = False
+
+
+def _connection_on(port: object) -> SerialConnection:
+    conn = _stuck_connection("s0")
+    conn.ser = cast("pyserial.Serial", port)
+    conn.writer = cast("SerialWriter", _StoppedThread())
+    conn.reader = None
+    return conn
+
+
+class _StoppedThread(_StuckThread):
+    def join(self, timeout: float = 3.0) -> None: ...
+
+
+def test_a_port_closes_once_its_queued_output_has_left():
+    port = _DrainingPort(queued=5)
+
+    stop_connections([_connection_on(port)])
+
+    assert port.calls == ["close with 0 queued"]
+
+
+def test_output_still_queued_at_the_drain_limit_is_discarded_before_the_close(monkeypatch):
+    monkeypatch.setattr(connection, "PORT_DRAIN_SECONDS", 0.1)
+    port = _DrainingPort(queued=1_000_000)
+    start = time.monotonic()
+
+    stop_connections([_connection_on(port)])
+
+    assert time.monotonic() - start < 0.5
+    assert port.calls == ["reset_output_buffer", "close with 0 queued"]
 
 
 class TestSerialConnection:

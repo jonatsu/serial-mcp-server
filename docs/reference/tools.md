@@ -228,7 +228,8 @@ A failed mirror retains its historical path and link in metadata; neither is att
 
 Close a serial port connection and release the port. If a script run is active on the connection, the server cancels it\
 first and waits up to five seconds for it to stop; it closes the connection even if the run has not stopped by then.\
-The server also stops the connection's port log.
+The server also stops the connection's port log. Output still queued in the port's driver gets up to one second to\
+leave; the server then discards what remains, so a device that stops taking bytes cannot hold the close.
 
 ```json
 {

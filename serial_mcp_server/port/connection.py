@@ -21,6 +21,10 @@ logger = logging.getLogger("serial_mcp_server")
 # left behind and their ports closed. The server's exit waits for this stop, so the limit also bounds how long
 # the server takes to exit with connections open.
 STOP_LIMIT_SECONDS = 3.0
+# How long ``stop_connections`` lets queued output leave all its ports, together, before it discards the rest
+# and closes them; see ``_close_ports``. One second carries about 11 KB at 115200 baud.
+PORT_DRAIN_SECONDS = 1.0
+_DRAIN_POLL_SECONDS = 0.01
 
 
 @dataclass
@@ -84,8 +88,41 @@ def stop_connections(conns: list[SerialConnection], limit: float = STOP_LIMIT_SE
             conn.log_slot.close_log()
         except Exception:
             logger.warning("Closing the port log for %s failed.", conn.port, exc_info=True)
+    _close_ports(conns)
+
+
+def _queued_output(ser: pyserial.Serial) -> int:
+    """Bytes the port's driver still holds to send; 0 when the port cannot tell."""
+    try:
+        return int(ser.out_waiting)
+    except (OSError, ValueError, pyserial.SerialException):
+        return 0
+
+
+def _close_ports(conns: list[SerialConnection]) -> None:
+    """Close every open port, first letting queued output go out for at most ``PORT_DRAIN_SECONDS`` in total.
+
+    A write returns once the driver holds its bytes, so closing at once would cut off the end of the last
+    command. Closing with output still queued is no better: Linux holds ``close()`` until a real UART or USB
+    adapter sends it, for up to the port's ``closing_wait`` (30 s by default, or forever), which a peer that
+    never takes the bytes turns into a hang. Output still queued at the deadline is discarded instead.
+    """
+    open_conns = []
+    for conn in conns:
         try:
             if conn.ser.is_open:
-                conn.ser.close()
+                open_conns.append(conn)
+        except Exception:
+            logger.warning("Checking %s failed.", conn.port, exc_info=True)
+    deadline = time.monotonic() + PORT_DRAIN_SECONDS
+    while any(_queued_output(conn.ser) for conn in open_conns) and time.monotonic() < deadline:
+        time.sleep(_DRAIN_POLL_SECONDS)
+    for conn in open_conns:
+        try:
+            queued = _queued_output(conn.ser)
+            if queued:
+                logger.warning("Discarding %d unsent bytes queued for %s.", queued, conn.port)
+                conn.ser.reset_output_buffer()
+            conn.ser.close()
         except Exception:
             logger.warning("Closing %s failed.", conn.port, exc_info=True)
