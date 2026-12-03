@@ -73,7 +73,8 @@ The plugin's name is the file name without `.py`, or the package directory's nam
 cannot name a plugin.
 
 A tool name must not equal the name of a built-in tool or of a tool of another loaded plugin. A load that would collide\
-fails with `plugin_error`. Name tools `<plugin>.<action>`, as in `demo.version`.
+fails with `plugin_error`. Name tools `<device>.<action>`, with a short device name as the prefix, as in\
+`demo.version`. The prefix need not match the plugin's name: the demo device's plugin is `demo_device_plugin`.
 
 Write the dotted names in `TOOLS` and `HANDLERS`. When `SERIAL_MCP_TOOL_SEPARATOR` is set, the server replaces each dot\
 in a plugin's tool names and handler keys with that separator as it loads the plugin. The agent then sees\
