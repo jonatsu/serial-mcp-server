@@ -30,6 +30,7 @@ itself; see [Script runner](script-runner.md).
 | Event | What happens |
 | -- | -- |
 | The client closes stdin | Serving ends. The shutdown runs and the process exits with status 0. |
+| Reading stdin fails, such as with EIO when the terminal goes away | The same as a closed stdin: serving ends and the process exits with status 0. A partial line still unread is dropped. |
 | The first SIGINT, with the Python default handler in place | The runner cancels serving. The shutdown runs and the process exits with status 0. |
 | SIGINT, when the process inherited it as ignored | Nothing happens. The server keeps serving. |
 | Stopping the connections outlasts the exit deadline | When the deadline passes, the process ends at once with status 1. |

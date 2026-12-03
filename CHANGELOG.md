@@ -37,6 +37,8 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 - `serial.open` returns `already_open` for a port this server holds under another name, such as its by-id link and\
   its kernel name. Before, the second open reached the port and failed with `io_error`, or with `exclusive: false`\
   opened the port a second time.
+- The server shuts down when reading its stdin fails, as when its terminal goes away. Before, it kept running with no\
+  way to receive another request.
 
 ## 0.3.0 - 2026-12-03
 

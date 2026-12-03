@@ -58,11 +58,13 @@ READ_SIZE = 65536
 
 
 def _pump(fd: int, send: MemoryObjectSendStream[str], token: EventLoopToken) -> None:
-    """Hand each line read from *fd* to the event loop, then close *send* at end of file.
+    """Hand each line read from *fd* to the event loop, then close *send* at end of file or when the read fails.
 
     Bytes are split on the newline byte only, so a carriage return before it stays in the line. A line is
     decoded as UTF-8 only once its newline has arrived, and invalid bytes become U+FFFD instead of an error. A
-    last line with no newline is sent as it is at end of file, without one.
+    last line with no newline is sent as it is at end of file, without one. A read that fails with ``OSError``
+    (EIO when the terminal goes away, EBADF for a closed descriptor) ends the stream the same way end of file does,
+    so the server shuts down; a partial line still pending at that point is dropped.
     """
     try:
         pending = b""
@@ -73,6 +75,11 @@ def _pump(fd: int, send: MemoryObjectSendStream[str], token: EventLoopToken) -> 
                 anyio.from_thread.run(send.send, line.decode("utf-8", errors="replace") + "\n", token=token)
         if pending:
             anyio.from_thread.run(send.send, pending.decode("utf-8", errors="replace"), token=token)
+    except OSError:
+        pass  # stdin failed; close the stream below, as at end of file, so serving ends
+    except (anyio.RunFinishedError, anyio.BrokenResourceError, anyio.ClosedResourceError):
+        return  # the server stopped first; nothing waits for the rest of stdin
+    try:
         anyio.from_thread.run_sync(send.close, token=token)
-    except (OSError, anyio.RunFinishedError, anyio.BrokenResourceError, anyio.ClosedResourceError):
-        pass  # stdin failed or the server stopped first; nothing waits for the rest of stdin
+    except anyio.RunFinishedError:
+        pass  # the event loop is gone, so there is nothing left to end

@@ -46,6 +46,20 @@ async def test_a_cancelled_wait_ends_although_stdin_stays_open():
         os.close(read_fd)
 
 
+async def test_a_failed_read_ends_the_iteration_like_end_of_file():
+    read_fd, write_fd = os.pipe()
+    os.close(write_fd)
+    os.close(read_fd)  # reading a closed descriptor fails with EBADF
+
+    lines: list[str] = []
+    with anyio.move_on_after(3) as scope:
+        async for line in StdinLines(read_fd):
+            lines.append(line)
+
+    assert not scope.cancelled_caught, "the iteration was still waiting 3 s after the read failed"
+    assert lines == []
+
+
 def _read_response_line(fd: int, timeout: float) -> bytes:
     deadline = time.monotonic() + timeout
     response = bytearray()
@@ -114,6 +128,57 @@ def test_the_server_exits_on_sigint_while_its_client_keeps_stdin_open(tmp_path, 
             server.wait(timeout=5)
             stderr = server.stderr.read().decode(errors="replace")
             pytest.fail(f"the server was still running 5 s after SIGINT; its stderr:\n{stderr}")
+        assert status == 0
+        assert b"Traceback" not in server.stderr.read()
+    finally:
+        if server.poll() is None:
+            server.kill()
+            server.wait(timeout=5)
+        if server.stdin is not None:
+            server.stdin.close()
+        if server.stdout is not None:
+            server.stdout.close()
+        if server.stderr is not None:
+            server.stderr.close()
+
+
+def test_the_server_exits_when_its_client_closes_stdin(tmp_path):
+    env = {**os.environ, "SERIAL_MCP_SPEC_ROOT": str(tmp_path / ".serial_mcp")}
+    server = subprocess.Popen(
+        [sys.executable, "-X", "faulthandler", "-m", "serial_mcp_server"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=env,
+    )
+    try:
+        assert server.stdin is not None
+        assert server.stdout is not None
+        assert server.stderr is not None
+        initialize = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "t", "version": "0"},
+            },
+        }
+        server.stdin.write((json.dumps(initialize) + "\n").encode())
+        server.stdin.flush()
+        assert json.loads(_read_response_line(server.stdout.fileno(), timeout=10))["id"] == 1
+
+        server.stdin.close()  # end of file, with no signal
+
+        try:
+            status = server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            # faulthandler writes every thread's stack to stderr on SIGABRT.
+            server.send_signal(signal.SIGABRT)
+            server.wait(timeout=5)
+            stderr = server.stderr.read().decode(errors="replace")
+            pytest.fail(f"the server was still running 5 s after its stdin closed; its stderr:\n{stderr}")
         assert status == 0
         assert b"Traceback" not in server.stderr.read()
     finally:
