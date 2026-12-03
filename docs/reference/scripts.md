@@ -315,8 +315,6 @@ Know these before you rely on a script:
 - The run deadline is not a hard bound; see [Timeouts and cancelling](#timeouts-and-cancelling).
 - Bytes typed through a read/write PTY mirror reach the device during a run, and the result does not flag them; see\
   [`serial.script.run`](tools.md#serialscriptrun).
-- When a serial write fails unexpectedly during `@send_file`, its port log events can record zero bytes even though\
-  earlier segments were accepted.
 - A script drives the one connection it runs on.
 - `serial_mcp_script` fixes its port settings; see [Running from the command line](#running-from-the-command-line).
 
