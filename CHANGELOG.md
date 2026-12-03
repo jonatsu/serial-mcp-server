@@ -16,7 +16,7 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 - SIGTERM ends the server and `serial_mcp_script` the way Ctrl-C does: the connections stop, the port log closes, and\
   the command writes its result file. The server exits with status 0, and the command with the new status 143. Before,\
   SIGTERM killed either program at once, so a CI job timeout left no result file. A SIGTERM a launcher set to ignored\
-  stays ignored.
+  stays ignored. A server started with SIGINT ignored, as a background job is, still ends at once on SIGTERM.
 - The server and `serial_mcp_script` log a warning naming each `SERIAL_MCP_*` variable that no setting reads, such as\
   a misspelled `SERIAL_MCP_MIRRRO`. Before, such a variable was ignored without a word.
 
