@@ -11,6 +11,8 @@ needs.
 - Read when you register the server with Claude Code, Claude Desktop, Cursor, Gemini CLI, VS Code, or Codex, or the\
   client cannot start it: [Set up MCP clients](how-to/set-up-clients.md), including fixes for a command the client\
   cannot find and for tool names it rejects.
+- Read when you install a new release or the agent's tools look out of date: [Update to a new\
+  release](how-to/set-up-clients.md#update-to-a-new-release).
 - Read when you want to watch or type into a port in `screen` or `minicom` while the agent holds it: [Share a port with\
   the agent](how-to/share-a-port.md), including fixes for line endings and wrapping.
 - Read when you want a device session to run the same way every time, from an agent or in CI:\

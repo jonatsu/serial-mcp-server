@@ -360,7 +360,7 @@ failure, the result file path, and the log paths. Standard output stays empty.
 | Status | Meaning |
 | -- | -- |
 | `0` | The script passed. |
-| `1` | The script failed: an `@expect` timed out, an `@fail_on` pattern matched, or another check failed. |
+| `1` | The script failed: an `@expect` timed out, an `@fail_on` pattern matched, the run reached `SERIAL_MCP_SCRIPT_MAX_SECONDS`, or another check failed. |
 | `2` | The run errored, the arguments or script were unusable, the port could not be opened, the run ended `cancelled` without an interrupt, or the command hit an unexpected error. It is also the status when releasing the port took longer than 5 s, whatever the run's outcome; the result file still records the outcome. |
 | `130` | You interrupted the command with Ctrl-C. |
 

@@ -130,6 +130,13 @@ release, replace the tag with one from the [releases page](https://github.com/jo
 Use this repository's URL: the `serial-mcp-server` package on PyPI is the upstream project, which lacks this fork's\
 features.
 
+## Update to a new release
+
+Install the new release the way you installed the current one, with the new tag, or change the tag in the `uvx`\
+`--from` argument. Then restart the MCP client, or its MCP servers: a running server keeps the version it started with,\
+and the client keeps that version's tool list. To check which version answers, ask the agent to list the open\
+connections; `serial.connections.list` reports `server_version`.
+
 ## Check that it works
 
 Ask the agent to list the serial ports. It calls `serial.list_ports` and shows the ports it found, or an empty list on\
