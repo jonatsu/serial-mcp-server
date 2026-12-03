@@ -19,7 +19,7 @@ import serial as pyserial
 
 from serial_mcp_server import config
 from serial_mcp_server.config import ConfigError, Settings
-from serial_mcp_server.port.connection import SerialConnection, stop_connections
+from serial_mcp_server.port.connection import SerialConnection, exit_deadline, stop_connections
 from serial_mcp_server.port.pacing import NO_PACING
 from serial_mcp_server.port.stack import PortLogStartError, conn_config, open_port_stack
 from serial_mcp_server.portlog.request import LogRequest, build_log_request
@@ -173,13 +173,18 @@ def _cancel_run(runner: ScriptRunner) -> None:
 
 
 def _release(conn: SerialConnection) -> None:
-    """Stop the writer and reader, close the log and the port; Ctrl-C cannot skip any of it."""
-    while True:
-        try:
-            stop_connections([conn])
-            return
-        except KeyboardInterrupt:
-            continue
+    """Stop the writer and reader, close the log and the port; Ctrl-C cannot skip any of it.
+
+    If that takes longer than ``EXIT_DEADLINE_SECONDS``, the command exits with status 2 instead, whatever the
+    run's outcome; the result file still records the outcome.
+    """
+    with exit_deadline(EXIT_ERROR):
+        while True:
+            try:
+                stop_connections([conn])
+                return
+            except KeyboardInterrupt:
+                continue
 
 
 def _summarize(runner: ScriptRunner, result: RunResult | None) -> None:

@@ -29,10 +29,11 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   exit status 2, and the log level had no effect on it.
 - `serial.script.run` no longer needs a second thread per run. Before, if the system could not start that thread, the\
   request could wait forever for a run stuck in a serial write.
-- The server exits within about 4 seconds even when a port's threads are stuck or its device stops taking bytes, and so\
-  does the command. Before, it waited up to 6 seconds for each port with stuck threads, one after another. Closing a\
-  port whose device never took the queued output could hang for 30 seconds or more on a real UART or USB adapter; now\
-  `serial.close` and the exit give that output one second, then discard it.
+- The server and `serial_mcp_script` exit within 5 seconds however their ports misbehave. Before, the server waited up\
+  to 6 seconds for each port with stuck threads, one after another. Closing a port whose device never took the queued\
+  output could hang for 30 seconds or more on a real UART or USB adapter; now `serial.close` and the exit give that\
+  output one second, then discard it. If stopping still takes longer than 5 seconds, the process logs what is stuck and\
+  exits anyway, the server with status 1 and the command with status 2, and port log entries not yet written are lost.
 - `serial.open` returns `already_open` for a port this server holds under another name, such as its by-id link and\
   its kernel name. Before, the second open reached the port and failed with `io_error`, or with `exclusive: false`\
   opened the port a second time.

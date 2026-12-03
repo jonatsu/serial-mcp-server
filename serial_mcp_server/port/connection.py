@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import logging
+import os
+import sys
+import threading
 import time
+from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -25,6 +30,10 @@ STOP_LIMIT_SECONDS = 3.0
 # and closes them; see ``_close_ports``. One second carries about 11 KB at 115200 baud.
 PORT_DRAIN_SECONDS = 1.0
 _DRAIN_POLL_SECONDS = 0.01
+# How long the server and the command may take to stop their connections when they exit: the joins, the port
+# drain, and a second to close the logs and ports. A close that blocks past it, such as a log on a stalled disk,
+# makes ``exit_deadline`` end the process, which loses whatever the port logs had not written yet.
+EXIT_DEADLINE_SECONDS = 5.0
 
 
 @dataclass
@@ -89,6 +98,40 @@ def stop_connections(conns: list[SerialConnection], limit: float = STOP_LIMIT_SE
         except Exception:
             logger.warning("Closing the port log for %s failed.", conn.port, exc_info=True)
     _close_ports(conns)
+
+
+@contextmanager
+def exit_deadline(status: int, seconds: float = EXIT_DEADLINE_SECONDS) -> Generator[None]:
+    """Run the block, which ends the process's work; if it is still running after *seconds*, exit with *status*.
+
+    Python cannot stop a stuck thread, so the only way past one is to end the whole process: a daemon timer logs
+    the threads still running and calls ``os._exit``, which skips every cleanup that has not run yet. Leaving
+    the block in time cancels the timer.
+    """
+    timer = threading.Timer(seconds, _force_exit, args=(status, seconds))
+    timer.daemon = True
+    timer.name = "serial-exit-deadline"
+    timer.start()
+    try:
+        yield
+    finally:
+        timer.cancel()
+
+
+def _force_exit(status: int, seconds: float) -> None:
+    current = threading.current_thread()
+    running = sorted(thread.name for thread in threading.enumerate() if thread is not current)
+    try:
+        logger.error(
+            "Stopping took longer than %.0f s, so the process exits with status %d without waiting further. "
+            "Threads still running: %s.",
+            seconds,
+            status,
+            ", ".join(running),
+        )
+        sys.stderr.flush()
+    finally:
+        os._exit(status)
 
 
 def _queued_output(ser: pyserial.Serial) -> int:

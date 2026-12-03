@@ -33,6 +33,7 @@ from serial_mcp_server.mcp.tools import script as script_tools
 from serial_mcp_server.mcp.tools import spec as spec_tools
 from serial_mcp_server.mcp.tools import trace as trace_tools
 from serial_mcp_server.mcp.trace import get_trace_buffer, init_trace
+from serial_mcp_server.port.connection import exit_deadline
 
 logger = logging.getLogger("serial_mcp_server")
 
@@ -228,16 +229,17 @@ async def _run(settings: Settings) -> None:
         if not all(isinstance(e, _BENIGN_ASYNC) for e in eg.exceptions):
             raise
     finally:
-        try:
-            await state.shutdown()
-        except Exception:
-            pass
-        buf = get_trace_buffer()
-        if buf:
+        with exit_deadline(FORCED_EXIT_STATUS):
             try:
-                buf.close()
+                await state.shutdown()
             except Exception:
                 pass
+            buf = get_trace_buffer()
+            if buf:
+                try:
+                    buf.close()
+                except Exception:
+                    pass
 
 
 _BENIGN_SYNC = (
@@ -251,6 +253,8 @@ _BENIGN_SYNC = (
 
 
 CONFIG_ERROR_EXIT_STATUS = 2
+# The exit status when stopping the connections at exit overran ``EXIT_DEADLINE_SECONDS``.
+FORCED_EXIT_STATUS = 1
 
 
 def main() -> None:

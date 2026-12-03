@@ -81,7 +81,7 @@ serial_mcp_script .serial_mcp/scripts/smoke.serial --port /dev/ttyUSB0 --var VER
 | -- | -- |
 | `0` | The script passed. |
 | `1` | The script failed: an `@expect` timed out, a `@fail_on` pattern matched, or the run took too long. |
-| `2` | The run errored or was cancelled, or the script, the arguments, or the port were unusable. |
+| `2` | The run errored or was cancelled, or the script, the arguments, or the port were unusable. It is also the status when releasing the port took longer than 5 s; the result file still holds the run's outcome. |
 | `130` | You interrupted it with Ctrl-C. |
 
 The command prints its progress and a summary to standard error. Against the demo device with `VERSION=2.0.0`, the\

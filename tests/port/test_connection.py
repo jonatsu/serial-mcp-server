@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import time
 from typing import cast
 from unittest.mock import MagicMock
@@ -110,6 +112,52 @@ def test_output_still_queued_at_the_drain_limit_is_discarded_before_the_close(mo
 
     assert time.monotonic() - start < 0.5
     assert port.calls == ["reset_output_buffer", "close with 0 queued"]
+
+
+# Runs exit_deadline in a child process, because a deadline that fires ends the process it runs in.
+_DEADLINE_CHILD = """
+import logging, sys, threading, time
+from serial_mcp_server.port.connection import exit_deadline
+logging.basicConfig(level=logging.WARNING)
+block_seconds = float(sys.argv[1])
+with exit_deadline(7, seconds=0.3):
+    if block_seconds:
+        stuck = threading.Thread(target=time.sleep, args=(60,), name="stuck-close")
+        stuck.start()
+        stuck.join(block_seconds)
+time.sleep(0.6)  # past the deadline, so a timer left running would end the process here
+print("left the block", flush=True)
+"""
+
+
+def _run_deadline_child(block_seconds: float) -> tuple[subprocess.CompletedProcess[str], float]:
+    start = time.monotonic()
+    child = subprocess.run(  # noqa: S603 - fixed interpreter and code
+        [sys.executable, "-c", _DEADLINE_CHILD, str(block_seconds)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    return child, time.monotonic() - start
+
+
+def test_a_block_that_overruns_the_exit_deadline_ends_the_process_naming_the_stuck_thread():
+    child, elapsed = _run_deadline_child(block_seconds=60)
+
+    assert child.returncode == 7
+    assert "left the block" not in child.stdout
+    assert "stuck-close" in child.stderr
+    # The stuck thread is not a daemon thread, so only os._exit can end the process before its 60 s sleep.
+    assert elapsed < 10
+
+
+def test_a_block_that_ends_in_time_cancels_the_exit_deadline():
+    child, _elapsed = _run_deadline_child(block_seconds=0)
+
+    assert child.returncode == 0
+    assert child.stdout == "left the block\n"
+    assert child.stderr == ""
 
 
 class TestSerialConnection:
