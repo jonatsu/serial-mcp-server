@@ -9,6 +9,7 @@ import signal
 import sys
 import time
 from collections.abc import Callable
+from types import FrameType
 from typing import Any, cast
 
 import anyio
@@ -258,15 +259,31 @@ CONFIG_ERROR_EXIT_STATUS = 2
 FORCED_EXIT_STATUS = 1
 
 
-def _end_on_sigterm() -> None:
-    """Make SIGTERM end the server through the path Ctrl-C takes.
+def _forward_to_sigint_handler(signum: int, frame: FrameType | None) -> None:
+    """Handle SIGTERM with whatever handler SIGINT has now.
 
-    ``signal.default_int_handler`` raises ``KeyboardInterrupt``, so SIGTERM cancels serving, runs ``_run``'s
-    shutdown inside ``exit_deadline``, and exits with status 0, exactly as the first SIGINT does. A SIGTERM the
-    process inherited as ignored stays ignored, as an inherited ignored SIGINT does (Python keeps that one itself).
+    Inside ``anyio.run`` that is the asyncio runner's handler, which cancels the task running ``_run`` on the first
+    signal and raises ``KeyboardInterrupt`` only on the second. Raising ``KeyboardInterrupt`` here directly would
+    land in whatever task the event loop was running and escape as an unhandled exception group.
     """
-    if signal.getsignal(signal.SIGTERM) == signal.SIG_DFL:
-        signal.signal(signal.SIGTERM, signal.default_int_handler)
+    handler = signal.getsignal(signal.SIGINT)
+    if callable(handler):
+        handler(signal.SIGINT, frame)
+
+
+def _end_on_sigterm() -> None:
+    """Make SIGTERM end the server through the path Ctrl-C takes, so it exits with status 0 after the shutdown.
+
+    Installs the forwarder only while SIGTERM has its default action and SIGINT has Python's default handler, the
+    case in which the runner installs its own. A SIGTERM inherited as ignored stays ignored. When SIGINT was inherited
+    as ignored, there is no runner handler to forward to, so SIGTERM keeps its default action and ends the process at
+    once.
+    """
+    if (
+        signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
+        and signal.getsignal(signal.SIGINT) is signal.default_int_handler
+    ):
+        signal.signal(signal.SIGTERM, _forward_to_sigint_handler)
 
 
 def main() -> None:

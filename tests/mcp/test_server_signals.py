@@ -32,6 +32,7 @@ _INITIALIZE = {
     },
 }
 _RUN_SERVER = "runpy.run_module('serial_mcp_server', run_name='__main__', alter_sys=True)"
+_RESET_SIGINT = "import runpy, signal; signal.signal(signal.SIGINT, signal.default_int_handler); "
 _STUCK_STOP = (
     "import time, serial_mcp_server.mcp.state as state; "
     f"state.stop_connections = lambda conns: time.sleep({STUCK_STOP_SECONDS}); "
@@ -71,12 +72,7 @@ def _close(server: subprocess.Popen[bytes]) -> None:
 @pytest.fixture
 def stuck_stop_server(tmp_path) -> Iterator[subprocess.Popen[bytes]]:
     # SIGINT is reset in case a background launcher ignored it; the stop is stuck although no connection is open.
-    server = _start_server(
-        tmp_path,
-        "import runpy, signal; signal.signal(signal.SIGINT, signal.default_int_handler); "
-        + _STUCK_STOP
-        + _RUN_SERVER,
-    )
+    server = _start_server(tmp_path, _RESET_SIGINT + _STUCK_STOP + _RUN_SERVER)
     try:
         yield server
     finally:
@@ -84,7 +80,8 @@ def stuck_stop_server(tmp_path) -> Iterator[subprocess.Popen[bytes]]:
 
 
 def test_sigterm_ends_the_server_with_status_0_while_its_client_keeps_stdin_open(tmp_path):
-    server = _start_server(tmp_path, "import runpy; " + _RUN_SERVER)
+    # SIGTERM borrows the runner's SIGINT handler, which exists only while SIGINT has Python's default handler.
+    server = _start_server(tmp_path, _RESET_SIGINT + _RUN_SERVER)
     try:
         assert server.stderr is not None
         server.send_signal(signal.SIGTERM)
@@ -114,6 +111,18 @@ def test_an_inherited_ignored_sigterm_stays_ignored(tmp_path):
 
         server.stdin.close()  # the client ending the session still stops the server
         assert server.wait(timeout=EXIT_WAIT_SECONDS) == 0
+    finally:
+        _close(server)
+
+
+def test_sigterm_keeps_its_default_action_when_sigint_was_inherited_as_ignored(tmp_path):
+    # With SIGINT ignored the runner installs no handler for SIGTERM to borrow, so SIGTERM must still end the server.
+    launcher = "import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_IGN); os.execv(sys.executable, sys.argv[1:])"
+    server = _start_server(tmp_path, "import runpy; " + _RUN_SERVER, launcher=launcher)
+    try:
+        server.send_signal(signal.SIGTERM)
+
+        assert server.wait(timeout=EXIT_WAIT_SECONDS) == -signal.SIGTERM
     finally:
         _close(server)
 
