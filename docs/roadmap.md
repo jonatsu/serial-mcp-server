@@ -105,8 +105,10 @@ writes to every device, including those that need no pacing.
 ### Stable port names
 
 A USB adapter can come back under another name, such as `/dev/ttyACM1` after `/dev/ttyACM0`, and in field use the\
-wrong port was opened twice. `serial.open` accepts a `/dev/serial/by-id/` path, but `serial.list_ports` does not show\
-it next to each port. Listing that path, or letting `serial.open` match a USB serial number, would avoid the mix-up.
+wrong port was opened twice. `serial.list_ports` now shows each port's `/dev/serial/by-id/` link, which an agent can\
+open instead. Where udev makes no such link, or two adapters share a serial number, letting `serial.open` match a USB\
+serial number or a `/dev/serial/by-path/` link would still help. That changes the open tool's interface, so it needs a\
+design.
 
 ### Network serial ports
 

@@ -67,6 +67,34 @@ class TestListPorts:
         assert port["vid"] == "0x1234"
         assert port["pid"] == "0x5678"
 
+    async def test_a_port_with_a_by_id_link_lists_that_link(self, tmp_path):
+        device = tmp_path / "ttyACM0"
+        device.touch()
+        other = tmp_path / "ttyACM1"
+        other.touch()
+        by_id = tmp_path / "by-id"
+        by_id.mkdir()
+        link = by_id / "usb-TestCo_TestDevice_ABC123-if00"
+        link.symlink_to(device)
+        ports = []
+        for path in (device, other):
+            port = MagicMock(device=str(path), description="USB Serial", hwid="USB", vid=None, pid=None)
+            port.name = path.name
+            port.serial_number = port.manufacturer = port.product = port.location = None
+            ports.append(port)
+
+        with (
+            patch(
+                "serial_mcp_server.mcp.tools.connection.serial.tools.list_ports.comports", return_value=ports
+            ),
+            patch("serial_mcp_server.mcp.tools.connection.BY_ID_DIR", by_id),
+        ):
+            result = await handle_list_ports(SerialState(), {})
+
+        listed = {port["device"]: port for port in result["ports"]}
+        assert listed[str(device)]["by_id"] == str(link)
+        assert "by_id" not in listed[str(other)]
+
     async def test_list_ports_empty(self):
         state = SerialState()
         with patch(
@@ -237,6 +265,27 @@ class TestOpen:
         result2 = await handle_open(state, {"port": "/dev/ttyUSB0"})
         assert not result2["ok"]
         assert result2["error"]["code"] == "already_open"
+
+    async def test_a_link_to_an_open_port_is_already_open(self, tmp_path):
+        device = tmp_path / "ttyUSB0"
+        device.touch()
+        link = tmp_path / "usb-TestCo_TestDevice_ABC123-if00-port0"
+        link.symlink_to(device)
+        state = SerialState()
+        mock_ser = MagicMock()
+        mock_ser.is_open = True
+        mock_reader = MagicMock()
+        mock_reader.mirror_info.return_value = None
+        with (
+            patch("serial_mcp_server.mcp.tools.connection.pyserial.Serial", return_value=mock_ser),
+            patch("serial_mcp_server.port.stack.create_reader", return_value=mock_reader),
+        ):
+            assert (await handle_open(state, {"port": str(device)}))["ok"]
+
+        result = await handle_open(state, {"port": str(link)})
+
+        assert result["error"]["code"] == "already_open"
+        assert str(device) in result["error"]["message"]
 
 
 class TestClose:

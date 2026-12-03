@@ -81,6 +81,7 @@ Returns:
   "ports": [
     {
       "device": "/dev/ttyUSB0",
+      "by_id": "/dev/serial/by-id/usb-FTDI_FT232R_ABC123-if00-port0",
       "name": "ttyUSB0",
       "description": "USB Serial",
       "hwid": "USB VID:PID=1234:5678",
@@ -98,6 +99,11 @@ Returns:
 Each entry always has `device`, `description`, and `hwid`. The fields `name`, `vid`, `pid`, `serial_number`,\
 `manufacturer`, `product`, and `location` appear only when the platform reports a value. `vid` and `pid` are hex\
 strings such as `"0x1234"`.
+
+`by_id` is the port's link in `/dev/serial/by-id/`, which udev names after the USB vendor, product, and serial number.\
+A name such as `/dev/ttyACM0` can pass to another adapter when devices reconnect, but the link keeps pointing at the\
+same adapter, so pass it to `serial.open` to be sure of the device. The field appears only where udev made such a link,\
+usually for USB adapters on Linux.
 
 ### serial.open
 
@@ -159,7 +165,8 @@ is advisory: a program that does not check it can still open the port. With `fal
 another program can open it while this server holds it. A person shares the port through the\
 [mirror](../how-to/share-a-port.md) instead, which works with the lock. On Windows, pyserial ignores `exclusive`, and a\
 port opens exclusively anyway. Windows is untested, because the project supports only Linux until CI tests it. The\
-`already_open` check knows only this server's own connections.
+`already_open` check knows only this server's own connections. It resolves symbolic links, so a `by_id` link and the\
+kernel name of the same port count as one port.
 
 `timeout_ms` is the default wait of `serial.read`, `serial.readline`, and `serial.read_until` on this connection, and\
 `0` makes them return only what is already buffered. It does not set the port's own read timeout: the server fixes that\

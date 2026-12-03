@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import time
 from functools import partial
+from pathlib import Path
 from typing import Any
 
 import anyio
@@ -54,6 +56,9 @@ STOPBITS_MAP = {
     2: pyserial.STOPBITS_TWO,
 }
 
+# udev's links named by USB vendor, product, and serial number; they keep their name when the device reconnects.
+BY_ID_DIR = Path("/dev/serial/by-id")
+
 BYTESIZE_MAP = {
     5: pyserial.FIVEBITS,
     6: pyserial.SIXBITS,
@@ -74,7 +79,9 @@ TOOLS: list[Tool] = [
         description=(
             "Use when the user mentions a device but not its port, or a port fails to open: lists the serial "
             "ports on this machine with their description, USB vendor and product IDs, manufacturer, and serial "
-            "number, which identify the device."
+            "number, which identify the device. A USB port that udev names also has by_id, a /dev/serial/by-id/ path that keeps "
+            "its name when the adapter reconnects, while a name such as /dev/ttyACM0 can move to another "
+            "device; pass by_id to serial.open when the user names a device rather than a port."
         ),
         inputSchema={"type": "object", "properties": {}, "required": []},
     ),
@@ -241,11 +248,30 @@ TOOLS: list[Tool] = [
 # ---------------------------------------------------------------------------
 
 
+def by_id_links() -> dict[str, str]:
+    """Map each device a ``BY_ID_DIR`` link points to onto that link; empty where the directory is missing.
+
+    When two links point to one device, the first in sorted order is kept, so the choice is stable.
+    """
+    links: dict[str, str] = {}
+    try:
+        entries = sorted(BY_ID_DIR.iterdir())
+    except OSError:
+        return links
+    for link in entries:
+        links.setdefault(os.path.realpath(link), str(link))
+    return links
+
+
 async def handle_list_ports(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
     ports = await anyio.to_thread.run_sync(serial.tools.list_ports.comports, abandon_on_cancel=True)
+    links = await anyio.to_thread.run_sync(by_id_links, abandon_on_cancel=True)
     port_list = []
     for p in sorted(ports, key=lambda x: x.device):
         info: dict[str, Any] = {"device": p.device, "description": p.description, "hwid": p.hwid}
+        by_id = links.get(os.path.realpath(p.device))
+        if by_id is not None:
+            info["by_id"] = by_id
         if p.name:
             info["name"] = p.name
         if p.vid is not None:
@@ -298,11 +324,14 @@ async def handle_open(state: SerialState, args: dict[str, Any]) -> dict[str, Any
 
     # Check for duplicate port. This knows only this server's connections: another program can hold the port,
     # and the ``exclusive`` lock is advisory, so a program that does not check it can still open the port.
+    # Resolved paths match, so a /dev/serial/by-id link finds the same port opened under its kernel name.
+    device = os.path.realpath(port)
     for conn in state.connections.values():
-        if conn.port == port and conn.ser.is_open:
+        if os.path.realpath(conn.port) == device and conn.ser.is_open:
             return _err(
                 "already_open",
-                f"Port {port} is already open as connection {conn.connection_id}.",
+                f"Port {port} is already open as connection {conn.connection_id}"
+                + (f", under the name {conn.port}." if conn.port != port else "."),
             )
 
     try:

@@ -9,6 +9,8 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 - `serial.connections.list` and `serial.open` report `server_version`, the version of the running server. An agent can\
   compare it with the release you installed and ask you to restart the client when the running server is older.
+- `serial.list_ports` shows each port's `/dev/serial/by-id/` link as `by_id`. Open that link to get the same adapter\
+  even after it reconnects under another name, such as `/dev/ttyACM1`.
 
 ### Fixed
 
@@ -29,6 +31,9 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   request could wait forever for a run stuck in a serial write.
 - The server exits within about 3 seconds even when a port's threads are stuck, and so does the command. Before, it\
   waited up to 6 seconds for each such open port, one after another.
+- `serial.open` returns `already_open` for a port this server holds under another name, such as its by-id link and\
+  its kernel name. Before, the second open reached the port and failed with `io_error`, or with `exclusive: false`\
+  opened the port a second time.
 
 ## 0.3.0 - 2026-12-03
 
