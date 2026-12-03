@@ -20,9 +20,8 @@ evidence keeps its place, and work continues with the next one.
 2. [Read positions in the port log](#read-positions-in-the-port-log)
 3. [Default write pacing](#default-write-pacing)
 4. [Stable port names](#stable-port-names)
-5. [Demo device end-to-end check](#demo-device-end-to-end-check)
-6. [Limits scattered across modules](#limits-scattered-across-modules)
-7. [Generate the tools reference](#generate-the-tools-reference)
+5. [Limits scattered across modules](#limits-scattered-across-modules)
+6. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -128,12 +127,6 @@ Operator input through a read/write mirror reaches the device mid-run and can ch
 it with source `mirror`, but the result does not flag it.
 
 ## Test Coverage
-
-### Demo device end-to-end check
-
-No automated check shows that the demo device's spec and plugin work together against\
-`examples/demo-device/pty_server.py`, which is the success signal of the device-knowledge goal in\
-[goals](goals.md). An integration scenario should register and attach the spec, load the plugin, and run its tools.
 
 ### Path confinement layers
 

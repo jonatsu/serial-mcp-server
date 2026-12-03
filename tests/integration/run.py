@@ -1059,6 +1059,80 @@ async def check_regex_timeout_cli(device: Device, work: Path) -> Check:
 # --------------------------------------------------------------------------- driver
 
 
+# --------------------------------------------------------------------------- bullet 9 (demo spec and plugin)
+
+DEMO_DIR = ROOT / "examples" / "demo-device"
+DEMO_PLUGIN = "demo_device_plugin"
+DEMO_TOOLS = {"demo.version", "demo.ping", "demo.echo", "demo.config_get", "demo.config_set", "demo.sample"}
+SAMPLE_COUNT = 5
+
+
+async def check_demo_device_knowledge(device: Device, work: Path) -> Check:
+    """The demo device's spec and plugin, installed as its README says, work against the demo device."""
+    check = Check(
+        "9", "the demo spec registers and attaches, and the demo plugin's tools drive the demo device"
+    )
+    project = work / "demo-project"
+    plugins = project / ".serial_mcp" / "plugins"
+    plugins.mkdir(parents=True)
+    shutil.copy(DEMO_DIR / f"{DEMO_PLUGIN}.py", plugins)
+    spec = project / "demo-device-spec.md"
+    shutil.copy(DEMO_DIR / "demo-device-spec.md", spec)
+    env = {"SERIAL_MCP_SPEC_ROOT": str(project / ".serial_mcp"), "SERIAL_MCP_PLUGINS": DEMO_PLUGIN}
+
+    async with mcp_server(env, project, work / "stderr-demo.txt") as srv:
+        listed = await srv.session.list_tools()
+        missing = DEMO_TOOLS - {tool.name for tool in listed.tools}
+        check.expect(not missing, f"the client sees the plugin's tools (missing: {sorted(missing)})")
+        loaded = await srv.call_ok("serial.plugin.list")
+        check.expect(
+            [plugin["name"] for plugin in loaded["plugins"]] == [DEMO_PLUGIN],
+            f"{DEMO_PLUGIN} loaded at start",
+        )
+
+        cid = (await open_device(srv, device))["connection_id"]
+        registered = await srv.call_ok("serial.spec.register", path=str(spec))
+        attached = await srv.call_ok("serial.spec.attach", connection_id=cid, spec_id=registered["spec_id"])
+        check.note(f"spec_id={registered['spec_id']} attached path={attached['path']}")
+        attached_spec = (await srv.call_ok("serial.spec.get", connection_id=cid))["spec"] or {}
+        check.expect(
+            attached_spec.get("spec_id") == registered["spec_id"]
+            and attached_spec.get("meta", {}).get("device_name_contains") == "DemoDevice",
+            f"serial.spec.get reports the attached demo spec: {attached_spec}",
+        )
+
+        version = await srv.call_ok("demo.version", connection_id=cid)
+        check.expect(
+            version["version"] == "DemoDevice v1.0.0", f"demo.version answers {version['version']!r}"
+        )
+        ping = await srv.call_ok("demo.ping", connection_id=cid)
+        check.expect(ping["response"] == "pong", f"demo.ping answers {ping['response']!r}")
+        echo = await srv.call_ok("demo.echo", connection_id=cid, text="hello demo")
+        check.expect(echo["echo"] == "hello demo", f"demo.echo answers {echo['echo']!r}")
+        await srv.call_ok("demo.config_set", connection_id=cid, key="sample_rate_hz", value="20")
+        rate = await srv.call_ok("demo.config_get", connection_id=cid, key="sample_rate_hz")
+        check.expect(rate.get("sample_rate_hz") == 20, f"demo.config_set took effect: {rate}")
+        sample = await srv.call_ok("demo.sample", connection_id=cid, count=SAMPLE_COUNT)
+        # One "[SAMPLE] n/count ..." line per sample, then "[SAMPLE] DONE".
+        samples = [line for line in sample["raw"].splitlines() if line.startswith("[SAMPLE] ")]
+        numbered = [line.split()[1] for line in samples[:-1]]
+        check.expect(
+            numbered == [f"{n}/{SAMPLE_COUNT}" for n in range(1, SAMPLE_COUNT + 1)]
+            and samples[-1:] == ["[SAMPLE] DONE"],
+            f"demo.sample returned every sample line and DONE: {samples}",
+        )
+
+        # Leave a reply unread, as an agent's own serial.write would; the next plugin command must not answer with it.
+        await srv.call_ok("serial.write", connection_id=cid, data="version", append_newline=True)
+        await anyio.sleep(0.3)
+        stale = await srv.call_ok("demo.ping", connection_id=cid)
+        check.expect(
+            stale["response"] == "pong", f"with a reply left unread, demo.ping answers {stale['response']!r}"
+        )
+        await srv.call_ok("serial.close", connection_id=cid)
+    return check
+
+
 async def guarded(report: Report, ident: str, title: str, coro: Any) -> Any:
     """Run one scenario; a crash becomes a FAIL with the traceback instead of aborting the run."""
     try:
@@ -1163,6 +1237,9 @@ async def run_all(work: Path, fleet: Fleet, report: Report) -> dict[str, Check]:
 
     # bullet 7
     add(await guarded(report, "7", "defaults", check_defaults(work, fleet)))
+
+    # bullet 9
+    add(await guarded(report, "9", "demo device", check_demo_device_knowledge(fleet.start(), work)))
     return verdicts
 
 
@@ -1179,6 +1256,7 @@ BULLETS = [
     ("6", ["6", "6b"], "wrong expected answer fails at that line; log holds device output"),
     ("7", ["7"], "no log files without the new variables, outside script runs"),
     ("8", ["8", "8b"], "a catastrophic pattern ends the run errored at the regex limit; the server answers"),
+    ("9", ["9"], "the demo spec and plugin work against the demo device"),
 ]
 
 

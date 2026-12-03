@@ -15,8 +15,8 @@ When two goals conflict, the higher one wins.
    `serial.script.run` and `serial_mcp_script` alike, and the port log records the wire. Signal: the integration\
    harness runs the same script both ways and gets result files of the same structure.
 3. **Device knowledge that builds up.** Specs and plugins let later sessions start out knowing a device's protocol.\
-   Signal: the demo device's spec and plugin work end to end against `examples/demo-device/pty_server.py`; an automated\
-   check for this is tracked in the [roadmap](roadmap.md#demo-device-end-to-end-check).
+   Signal: the demo device's spec and plugin work end to end against `examples/demo-device/pty_server.py`, as the\
+   demo-device scenario of `just integration` checks.
 
 ## Constraints
 

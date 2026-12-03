@@ -165,8 +165,9 @@ uv run --extra test python -m pytest tests/mcp/test_plugins.py::TestPluginManage
 
 `tests/integration/` holds a slow end-to-end harness. It drives real processes: the demo device\
 (`examples/demo-device/pty_server.py`), the MCP server over stdio, the `serial_mcp_script` CLI, and real\
-pseudo-terminals. Its scenarios cover the mirror, the port logs, file sending, and scripts run through the server and\
-through `serial_mcp_script`; the `check_*` functions in `tests/integration/run.py` are the full list.
+pseudo-terminals. Its scenarios cover the mirror, the port logs, file sending, scripts run through the server and\
+through `serial_mcp_script`, and the demo device's spec and plugin; the `check_*` functions in\
+`tests/integration/run.py` are the full list.
 
 Run it from the repository root:
 
