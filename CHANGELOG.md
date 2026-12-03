@@ -20,6 +20,8 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 - `serial_mcp_script` reads and validates only the `SERIAL_MCP_*` variables it uses, and `SERIAL_MCP_LOG_LEVEL` now\
   sets its log level. Before, an invalid server-only value, such as a mistyped `SERIAL_MCP_MIRROR`, stopped it with\
   exit status 2, and the log level had no effect on it.
+- `serial.script.run` no longer needs a second thread per run. Before, if the system could not start that thread, the\
+  request could wait forever for a run stuck in a serial write.
 
 ## 0.3.0 - 2026-12-03
 

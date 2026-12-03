@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from _thread import LockType
@@ -31,6 +32,8 @@ from serial_mcp_server.script.results import (
     write_result_file,
 )
 from serial_mcp_server.script.session import PortSession
+
+logger = logging.getLogger(__name__)
 
 # How long a cancel waits for the runner thread: ``serial.script.cancel``, ``serial.close``, and the command's
 # Ctrl-C. After that they go on; the cancel tool then reports ``cancel_requested`` rather than the result. A
@@ -176,12 +179,19 @@ class ScriptRunner:
         with self._lock:
             return self._result_path
 
-    def start(self) -> None:
-        """Start the script on its own daemon thread."""
+    def start(self, on_finish: Callable[[], None] | None = None) -> None:
+        """Start the script on its own daemon thread.
+
+        That thread calls *on_finish* after the run ends, even when the run itself raised, so a caller
+        can release what the run held without a second thread waiting on this one. An exception from
+        *on_finish* is logged, not raised.
+        """
         with self._lock:
             if self._thread is not None:
                 raise RuntimeError("ScriptRunner.start() may only be called once.")
-            thread = threading.Thread(target=self._run, name="serial-script-runner", daemon=True)
+            thread = threading.Thread(
+                target=self._run_then_finish, args=(on_finish,), name="serial-script-runner", daemon=True
+            )
             self._thread = thread
         try:
             thread.start()
@@ -650,6 +660,16 @@ class ScriptRunner:
             self._record_termination(execution, termination, execution.current_step)
             result = self._build_result(execution, log_paths, started_at, ended_at)
         return result
+
+    def _run_then_finish(self, on_finish: Callable[[], None] | None) -> None:
+        try:
+            self._run()
+        finally:
+            if on_finish is not None:
+                try:
+                    on_finish()
+                except Exception:
+                    logger.warning("Finishing a script run failed.", exc_info=True)
 
     def _run(self) -> None:
         started_at = utc_now().astimezone(UTC)

@@ -305,7 +305,6 @@ async def handle_script_run(state: SerialState, args: dict[str, Any]) -> dict[st
         return _err("script_running", f"Script run {existing_run_id} is running on this connection.")
 
     started_log: PortLog | None = None
-    runner_started = False
 
     def cleanup_log() -> None:
         _close_owned_log(conn, started_log)
@@ -334,18 +333,11 @@ async def handle_script_run(state: SerialState, args: dict[str, Any]) -> dict[st
         if state.connections.get(connection_id) is not conn:
             state.script_jobs.release_unstarted(run.run_id)
             return _err("not_found", f"Connection {connection_id} closed while the script was starting.")
-        runner.start()
-        runner_started = True
-        state.script_jobs.watch(run, cleanup_log)
+        # The last step that can fail: once the runner starts, its own thread closes the log and releases the claim.
+        state.script_jobs.start(run, cleanup_log)
     except BaseException:
-        if runner_started:
-            runner.cancel()
-            await run_to_completion(runner.join)
-            await run_to_completion(_close_owned_log, conn, started_log)
-            state.script_jobs.finish(run.run_id)
-        else:
-            state.script_jobs.release_unstarted(run.run_id)
-            await run_to_completion(_close_owned_log, conn, started_log)
+        state.script_jobs.release_unstarted(run.run_id)
+        await run_to_completion(_close_owned_log, conn, started_log)
         raise
 
     if wait_ms:
@@ -377,7 +369,7 @@ async def handle_script_status(state: SerialState, args: dict[str, Any]) -> dict
         identifier = f"run_id {run_id!r}" if run_id is not None else f"connection_id {connection_id!r}"
         return _err("not_found", f"No retained script run for {identifier}.")
     if run.runner.done.is_set() and not run.finished.is_set():
-        # The runner has a result, but its watcher thread may still be closing the run's log. Wait up to 5 s
+        # The runner has a result, but its thread may still be closing the run's log. Wait up to 5 s
         # for it, so the status carries the final result and log paths; after that, report what there is.
         await anyio.to_thread.run_sync(run.finished.wait, 5.0, abandon_on_cancel=True)
     return _job_status(run)

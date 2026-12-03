@@ -361,7 +361,7 @@ class TestRun:
         )
         assert recovered["state"] == "passed"
 
-        def fail_start(_runner):
+        def fail_start(_runner, on_finish=None):
             raise RuntimeError("runner start failure")
 
         with monkeypatch.context() as patch:

@@ -84,23 +84,16 @@ class ScriptJobs:
                 None,
             )
 
-    def watch(self, run: ScriptRun, on_finish: Callable[[], None]) -> None:
-        """Wait for a runner off-thread, clean up, then release its claim."""
-        watcher = threading.Thread(
-            target=self._watch,
-            args=(run, on_finish),
-            name=f"serial-script-watch-{run.run_id[:8]}",
-            daemon=True,
-        )
-        watcher.start()
+    def start(self, run: ScriptRun, cleanup: Callable[[], None]) -> None:
+        """Start the run's runner; when it ends, its own thread runs *cleanup* and then releases the claim.
 
-    def _watch(self, run: ScriptRun, on_finish: Callable[[], None]) -> None:
+        If the runner cannot start, this raises and the claim stays held; release it with ``release_unstarted``.
+        """
+        run.runner.start(on_finish=lambda: self._finish_after(run, cleanup))
+
+    def _finish_after(self, run: ScriptRun, cleanup: Callable[[], None]) -> None:
         try:
-            run.runner.join()
-        except Exception:
-            logger.warning("Waiting for script run %s failed.", run.run_id, exc_info=True)
-        try:
-            on_finish()
+            cleanup()
         except Exception:
             logger.warning("Script run %s cleanup failed.", run.run_id, exc_info=True)
         finally:
@@ -153,7 +146,7 @@ class SerialState:
     """Shared connection and script state used by all tool handlers.
 
     Connection registry mutations happen on the event loop thread. ScriptJobs
-    uses a lock because its runner watchers finish on background threads.
+    uses a lock because each run finishes on its runner's thread.
     Reader threads synchronize their buffer and serial-port access separately.
     """
 

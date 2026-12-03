@@ -681,6 +681,39 @@ def test_failed_thread_start_keeps_the_runner_recoverable(
     assert result.state is RunState.CANCELLED
 
 
+def test_the_runner_thread_calls_on_finish_after_the_result_is_final(tmp_path: Path) -> None:
+    runner, _ = make_runner("@mark done", FakePortSession(), tmp_path)
+    seen: list[RunState | None] = []
+    finished = threading.Event()
+
+    def on_finish() -> None:
+        result = runner.result
+        seen.append(result.state if result is not None else None)
+        finished.set()
+
+    runner.start(on_finish=on_finish)
+
+    assert finished.wait(timeout=2.0)
+    assert seen == [RunState.PASSED]
+
+
+def test_the_runner_thread_calls_on_finish_even_when_the_run_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner, _ = make_runner("@mark done", FakePortSession(), tmp_path)
+    finished = threading.Event()
+
+    def crash(_runner: ScriptRunner) -> None:
+        raise RuntimeError("runner crashed")
+
+    monkeypatch.setattr(ScriptRunner, "_run", crash)
+    # The crash is meant to escape the runner thread; keep pytest's thread-exception hook from failing the test.
+    monkeypatch.setattr(threading, "excepthook", lambda _args: None)
+    runner.start(on_finish=finished.set)
+
+    assert finished.wait(timeout=2.0)
+
+
 def test_script_runner_import_does_not_load_mcp():
     command = (
         "import sys; import serial_mcp_server.script.runner; "

@@ -42,12 +42,6 @@ until a reboot of the device cleared it. The cause is unconfirmed. The [open\
 investigation](investigations/mirror-long-line-overwrite.md) holds the evidence and what to capture when it recurs.\
 Work on the device's hardware needs my go-ahead each time.
 
-### An unbounded join in the script-run cleanup
-
-When starting a run's watcher thread fails, the cleanup in `serial.script.run` waits for the runner without a limit.\
-Bounding it needs a decision on releasing the connection's claim while the runner may still be running. From the\
-[package layout plan](plans/archive/package-layout-implementation-plan.md).
-
 ### Shutdown limit and worker threads
 
 The shutdown limit, `SHUTDOWN_LIMIT_SECONDS` in `mcp/server.py`, abandons `stop_connections` when it runs long, but\
