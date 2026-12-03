@@ -16,7 +16,7 @@ links to its entry, which says what is wrong and why it matters; remove a line w
 evidence keeps its place, and work continues with the next one.
 
 1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)\
-   (blocked until the symptom recurs)
+   (waits on a comparison on the device)
 2. [Read positions in the port log](#read-positions-in-the-port-log)
 3. [Default write pacing](#default-write-pacing)
 4. [Stable port names](#stable-port-names)

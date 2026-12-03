@@ -77,6 +77,25 @@ Device-side terminal or line-editing state that resets on reboot is another aspe
 The failing device-side width, shell width, terminal modes, and actual display control bytes remain unknown.\
 The mechanism that established the working device-side size of 93 rows and 313 columns is also unknown.
 
+## Planned comparison on the device
+
+The symptom need not recur by chance: forcing a wrap tests the width hypothesis on purpose. Run each step with\
+harmless input, and with the same Minicom settings on both paths:
+
+1. Start the server with `SERIAL_MCP_MIRROR=rw`, and open the port with `log: true` and `log_formats: ["raw"]`, so the\
+   raw log holds every byte the device sent.
+2. On the device, run `stty cols 80`, so its shell wraps at Minicom's width rather than at 313 columns.
+3. Through the mirror, run `minicom -b 115200 -D /tmp/serial-mcp0`, type a line of about 150 characters, and note\
+   whether it overwrites the current row.
+4. Close the connection so the server releases the port. Open the port directly in Minicom and type the same line.
+5. Repeat both paths with Minicom wrapping on (`-w`).
+
+If both paths overwrite with wrapping off and wrap correctly with it on, the evidence points to Minicom's wrapping\
+setting together with the device's column count, not the mirror, and the\
+[Share a port](../how-to/share-a-port.md#fix-the-display) fix applies. If only the mirror overwrites, compare the raw\
+log with what each Minicom session displayed to find where the bytes differ. Either way, record the result here, and\
+close the investigation only as the last section allows.
+
 ## Evidence to collect on recurrence
 
 Before rebooting or changing settings, capture the device-side terminal state:
