@@ -64,10 +64,11 @@ log directory, `.serial_mcp/logs/` by default. The server never deletes either, 
 
 ## Run it without an agent
 
-Run the same file with `serial_mcp_script`, for example in a CI job, and read the outcome from its exit status:
+Run the same file with `serial_mcp_script`, for example in a CI job, and read the outcome from its exit status. The\
+command takes the script's path, not its name in the scripts directory, so run this from the project's root:
 
 ```bash
-serial_mcp_script smoke.serial --port /dev/ttyUSB0 --var VERSION=1.0.0 \
+serial_mcp_script .serial_mcp/scripts/smoke.serial --port /dev/ttyUSB0 --var VERSION=1.0.0 \
   --log-dir logs --result results/smoke.json
 ```
 
@@ -88,7 +89,7 @@ Stopped at line 8: @expect "DemoDevice v{{VERSION}}"
 Device output before it stopped:
 DemoDevice v1.0.0
 
-Result: results/fail.json
+Result: results/smoke.json
 Log: logs/serial-mcp-log-30112026-2004-1.txt
 ```
 

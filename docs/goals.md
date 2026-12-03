@@ -22,7 +22,7 @@ When two goals conflict, the higher one wins.
 | Constraint | Check | Source |
 | -- | -- | -- |
 | While the server holds a port, a person can watch it (`ro`) or type into it (`rw`) through the PTY mirror on Linux, with the bytes unchanged. | The mirror scenarios of `just integration`. | My requirement |
-| The agent is not trusted: plugins stay opt-in, file access stays inside the data directories, and every tool call is traceable. | `tests/test_confined_files.py`, `tests/mcp/test_plugins.py`, `tests/test_config.py`. | Security model |
+| The agent is not trusted: plugins stay opt-in, file access stays inside the data directories, and every tool call is traceable. Specs are the exception: the agent can register and read one from anywhere in the project directory, as the [roadmap](roadmap.md#spec-registration-reads-any-project-file) records. | `tests/test_confined_files.py`, `tests/mcp/test_plugins.py`, `tests/test_config.py`. | Security model |
 | Linux is the tested platform. Windows is unsupported until CI tests it. | CI runs on Ubuntu. | My decision |
 | Python 3.11 or newer. | CI tests 3.11 to 3.14 and the lowest allowed dependency versions. | `pyproject.toml` |
 | The public interface follows Semantic Versioning, as CONTRIBUTING's "Versions and releases" defines it. | Review at each release. | My decision |

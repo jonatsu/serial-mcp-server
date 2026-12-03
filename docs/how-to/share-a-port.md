@@ -59,13 +59,14 @@ terminal program decides how they look, so display problems are fixed in the ter
 
 | What you see | Why | What to do |
 | -- | -- | -- |
-| A long command line overwrites its own row | The device's shell wraps at its own idea of the width, with a carriage return and no line feed, and the terminal does not wrap | Turn on wrapping (`minicom -w`, or Ctrl-A W in `minicom`). On a Linux device, also run `stty cols C rows R` there with your window's size, which `tput cols` and `tput lines` print on your machine. |
+| A long command line overwrites its own row | One known cause: the device's shell wraps at its own idea of the width, with a carriage return and no line feed, and the terminal does not wrap | Turn on wrapping (`minicom -w`, or Ctrl-A W in `minicom`). On a Linux device, also run `stty cols C rows R` there with your window's size, which `tput cols` and `tput lines` print on your machine. |
 | Lines start further right each time, like a staircase | The device ends lines with a line feed only | Have the terminal add carriage returns (Ctrl-A U in `minicom`). |
 | Every line is followed by a blank line | The device ends lines with a carriage return and line feed, and the terminal adds another line feed | Turn off the terminal's added line feeds (Ctrl-A A in `minicom`). |
 | What you type does not appear | The device does not echo, or the mirror is `ro` | Turn on local echo (Ctrl-A E in `minicom`), or restart the server with `rw`. |
 
-An open report of long lines overwriting the mirrored terminal, with the evidence to collect if it happens to you, is\
-in [the mirror investigation](../investigations/mirror-long-line-overwrite.md).
+If long lines still overwrite the row after these fixes, collect the evidence that [the mirror\
+investigation](../investigations/mirror-long-line-overwrite.md) lists. It records a report whose cause is still\
+unconfirmed: a reboot of the device cleared it, not a change to wrapping.
 
 ## When the mirror stops
 

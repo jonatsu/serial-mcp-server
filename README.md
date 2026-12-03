@@ -47,10 +47,11 @@ device's reply as JSON:
 }
 ```
 
-The same check, saved as a script, runs in CI with no agent, and its exit status says whether the device passed:
+The same check, saved as a [script](docs/how-to/run-scripts.md), runs in CI with no agent, and its exit status says\
+whether the device passed:
 
 ```bash
-serial_mcp_script smoke.serial --port /dev/ttyUSB0 --var VERSION=1.0.0
+serial_mcp_script .serial_mcp/scripts/smoke.serial --port /dev/ttyUSB0 --var VERSION=1.0.0
 ```
 
 <p align="center">

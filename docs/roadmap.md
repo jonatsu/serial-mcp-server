@@ -93,8 +93,10 @@ collision-free names stop after 1,000 files with the same timestamp prefix.
 
 ### Spec registration reads any project file
 
-`serial.spec.register` reads any file under the project root that has valid front matter and returns its content. If\
-the agent should read nothing outside the data directories, this channel needs its own review.
+`serial.spec.register` accepts any file under the project directory, the parent of the data directory, that has valid\
+front matter, and `serial.spec.read` then returns its content. [Goals](goals.md) states this as the one exception to\
+file access staying inside the data directories. Confining specs to the data directory would remove the exception, but\
+it breaks anyone who registers specs from elsewhere in the project, so it needs a review of both tools first.
 
 ### Default data directory
 
