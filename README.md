@@ -76,7 +76,7 @@ exit status is 1.
 You need Linux, Python 3.11 or newer, Git, and an MCP client. Install the current release from this repository:
 
 ```bash
-pip install git+https://github.com/jonatsu/serial-mcp-server.git@v0.3.1
+pip install git+https://github.com/jonatsu/serial-mcp-server.git@v0.3.2
 ```
 
 This installs the `serial_mcp` server and the `serial_mcp_script` command. Without Git, download the wheel from the\

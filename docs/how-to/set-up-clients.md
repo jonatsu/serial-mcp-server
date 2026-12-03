@@ -105,7 +105,7 @@ The [Codex MCP documentation](https://developers.openai.com/codex/mcp) covers th
 installing beforehand. Replace the `serial_mcp` command with `uvx` and these arguments:
 
 ```bash
-claude mcp add serial -- uvx --from git+https://github.com/jonatsu/serial-mcp-server@v0.3.1 serial_mcp
+claude mcp add serial -- uvx --from git+https://github.com/jonatsu/serial-mcp-server@v0.3.2 serial_mcp
 ```
 
 ```json
@@ -115,7 +115,7 @@ claude mcp add serial -- uvx --from git+https://github.com/jonatsu/serial-mcp-se
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/jonatsu/serial-mcp-server@v0.3.1",
+        "git+https://github.com/jonatsu/serial-mcp-server@v0.3.2",
         "serial_mcp"
       ],
       "env": {}
@@ -124,7 +124,7 @@ claude mcp add serial -- uvx --from git+https://github.com/jonatsu/serial-mcp-se
 }
 ```
 
-The first start takes longer while uv downloads the server. The `@v0.3.1` at the end of the URL pins the release these\
+The first start takes longer while uv downloads the server. The `@v0.3.2` at the end of the URL pins the release these\
 docs describe. Without it, uv runs the repository's default branch, which can be newer than the docs. To run another\
 release, replace the tag with one from the [releases page](https://github.com/jonatsu/serial-mcp-server/releases).\
 Use this repository's URL: the `serial-mcp-server` package on PyPI is the upstream project, which lacks this fork's\
