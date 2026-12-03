@@ -20,13 +20,12 @@ evidence keeps its place, and work continues with the next one.
 02. [Read positions in the port log](#read-positions-in-the-port-log)
 03. [Terminal control sequences in the text log](#terminal-control-sequences-in-the-text-log)
 04. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-05. [Demo plugin replies out of step](#demo-plugin-replies-out-of-step)
-06. [Default write pacing](#default-write-pacing)
-07. [Stable port names](#stable-port-names)
-08. [Server version for the agent](#server-version-for-the-agent)
-09. [Demo device end-to-end check](#demo-device-end-to-end-check)
-10. [Limits scattered across modules](#limits-scattered-across-modules)
-11. [Generate the tools reference](#generate-the-tools-reference)
+05. [Default write pacing](#default-write-pacing)
+06. [Stable port names](#stable-port-names)
+07. [Server version for the agent](#server-version-for-the-agent)
+08. [Demo device end-to-end check](#demo-device-end-to-end-check)
+09. [Limits scattered across modules](#limits-scattered-across-modules)
+10. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -51,14 +50,6 @@ Work on the device's hardware needs my go-ahead each time.
 settings (`cli.py`). An invalid server-only value, such as `SERIAL_MCP_MIRROR`, stops it with exit status 2,\
 `SERIAL_MCP_LOG_LEVEL` has no effect on it, and it records a port log whatever `SERIAL_MCP_LOG` says. Decide which\
 variables the command honours, and validate only those.
-
-### Demo plugin replies out of step
-
-The demo plugin reads up to the first `> ` prompt, so the boot banner left in the buffer answers the first command, and\
-a failed read leaves a reply that the next command then receives. Clearing the buffer before each command would fix the\
-reference example; whether plugins need a helper for it is the design question. The demo plugin and the example in\
-[Use plugins](how-to/use-plugins.md) also read `reply["data"]` without checking `ok`, so a failed read surfaces as a\
-confusing `not_found`.
 
 ### An unbounded join in the script-run cleanup
 

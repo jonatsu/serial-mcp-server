@@ -9,6 +9,9 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 - `serial.script.list` describes a script by its first nonempty comment line, as a run does. Before, a script that\
   opened with an empty `#` line was listed with no description.
+- The demo device's plugin answers each command with that command's reply. Before, the boot banner still in the buffer\
+  answered the first command, and output a timed-out read left behind answered the next one. The plugin examples in\
+  the documentation now discard earlier output the same way and return a failed write or read as it is.
 
 ## 0.3.0 - 2026-12-03
 

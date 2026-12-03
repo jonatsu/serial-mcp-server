@@ -71,7 +71,15 @@ demo device](../../examples/demo-device/README.md).
 A plugin module defines `TOOLS`, `HANDLERS`, and optionally `META`:
 
 ```python
-from serial_mcp_server.plugin_api import SerialState, Tool, ToolAnnotations, handle_read_until, handle_write, ok
+from serial_mcp_server.plugin_api import (
+    SerialState,
+    Tool,
+    ToolAnnotations,
+    handle_read,
+    handle_read_until,
+    handle_write,
+    ok,
+)
 
 META = {"description": "MyDevice plugin", "device_name_contains": "MyDevice"}  # optional
 
@@ -90,8 +98,15 @@ TOOLS = [
 
 
 async def version(state: SerialState, args: dict) -> dict:
-    await handle_write(state, {"connection_id": args["connection_id"], "data": "version", "append_newline": True})
-    reply = await handle_read_until(state, {"connection_id": args["connection_id"], "delimiter": "> "})
+    connection_id = args["connection_id"]
+    # Drop output left from before, such as a boot banner, so the read below finds this command's prompt.
+    await handle_read(state, {"connection_id": connection_id, "nbytes": 1_048_576, "timeout_ms": 0, "tail_bytes": 0})
+    written = await handle_write(state, {"connection_id": connection_id, "data": "version", "append_newline": True})
+    if not written["ok"]:
+        return written
+    reply = await handle_read_until(state, {"connection_id": connection_id, "delimiter": "> "})
+    if not reply["ok"]:
+        return reply
     return ok(version=reply["data"].removesuffix("> ").strip())
 
 

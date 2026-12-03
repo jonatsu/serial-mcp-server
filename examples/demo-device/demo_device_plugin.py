@@ -10,6 +10,7 @@ from serial_mcp_server.plugin_api import (
     Tool,
     ToolAnnotations,
     err,
+    handle_read,
     handle_read_until,
     handle_write,
     ok,
@@ -23,6 +24,8 @@ META = {
 PROMPT = "> "
 SAMPLE_MARGIN_MS = 2000  # Slack on top of the sampling time itself.
 SAMPLE_LINE_BYTES = 80  # Generous size of one "[SAMPLE] n/count ..." line, to size the read.
+# The most one read returns, which is also the server's default buffer size, so one read empties the buffer.
+DRAIN_BYTES = 1_048_576
 
 
 class _CommandFailed(Exception):
@@ -38,8 +41,15 @@ async def _send_cmd(
 ) -> str:
     """Send a command and read until the '> ' prompt. Returns the response text (without prompt).
 
+    Output still buffered from before, such as the boot banner, a '[LOG]' line, or the rest of a reply whose read
+    timed out, is discarded first, so the read finds this command's prompt and not an earlier one.
     Raises ``_CommandFailed`` when the write or the read fails, or when the prompt does not arrive.
     """
+    drained = await handle_read(
+        state, {"connection_id": connection_id, "nbytes": DRAIN_BYTES, "timeout_ms": 0, "tail_bytes": 0}
+    )
+    if not drained["ok"]:
+        raise _CommandFailed(drained)
     written = await handle_write(
         state,
         {
@@ -241,8 +251,8 @@ TOOLS = [
         description=(
             "Use to make the device print a '[LOG]' line at a fixed interval. Returns response, 'OK logs "
             "started (interval=<n>ms)', or an 'ERROR: ...' text for an interval outside 100-10000 ms. Logging "
-            "continues until demo.log_stop or a reboot, and log lines can appear in the output of later "
-            "commands. A given interval_ms also replaces the stored log_interval_ms."
+            "continues until demo.log_stop or a reboot. Read the '[LOG]' lines with serial.read: the next demo "
+            "command discards any it finds buffered. A given interval_ms also replaces the stored log_interval_ms."
         ),
         inputSchema={
             "type": "object",

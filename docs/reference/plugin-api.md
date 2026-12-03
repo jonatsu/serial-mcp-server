@@ -53,15 +53,19 @@ connection's `timeout_ms`, which sets only the handlers' default wait.
 
 ## Example
 
-This handler serves a `demo.version` tool that sends `version` and returns the reply up to the `> ` prompt. The module\
+This handler serves a `demo.version` tool that sends `version` and returns the reply up to the `> ` prompt. It first\
+discards output still buffered from earlier, because a read up to a prompt stops at the first prompt it finds, and a\
+boot banner or an earlier reply can hold one. The module\
 also needs a `TOOLS` entry for the tool, as [Module contract](#module-contract) requires.
 
 ```python
-from serial_mcp_server.plugin_api import SerialState, handle_read_until, handle_write, ok
+from serial_mcp_server.plugin_api import SerialState, handle_read, handle_read_until, handle_write, ok
 
 
 async def version(state: SerialState, args: dict) -> dict:
     connection_id = args["connection_id"]
+    # Drop output left from before, such as a boot banner, so the read below finds this command's prompt.
+    await handle_read(state, {"connection_id": connection_id, "nbytes": 1_048_576, "timeout_ms": 0, "tail_bytes": 0})
     written = await handle_write(state, {"connection_id": connection_id, "data": "version", "append_newline": True})
     if not written["ok"]:
         return written
