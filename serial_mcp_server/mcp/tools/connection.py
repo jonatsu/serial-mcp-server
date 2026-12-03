@@ -13,6 +13,7 @@ import serial as pyserial
 import serial.tools.list_ports
 from mcp.types import Tool, ToolAnnotations
 
+from serial_mcp_server import __version__
 from serial_mcp_server.mcp.responses import (
     _coerce_bool,
     _err,
@@ -94,6 +95,7 @@ TOOLS: list[Tool] = [
             "3) call serial.read to collect the boot banner or prompt that many devices send on connect."
             " When mirroring is enabled, mirror metadata includes its state and queued-output counters."
             " The lines log format splits long lines into partial/continued records to bound buffering."
+            " server_version in the response is the version this server process runs."
         ),
         inputSchema={
             "type": "object",
@@ -372,6 +374,7 @@ async def handle_open(state: SerialState, args: dict[str, Any]) -> dict[str, Any
         message=f"Opened {port} at {baudrate} baud.",
         connection_id=conn.connection_id,
         config=conn_config(conn),
+        server_version=__version__,
     )
     if conn.log_slot.log is not None:
         result["log"] = conn.log_slot.log.status()

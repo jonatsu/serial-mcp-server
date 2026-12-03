@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from importlib.metadata import version
 from unittest.mock import MagicMock, patch
 
 import anyio
@@ -91,6 +92,7 @@ class TestOpen:
         assert result["ok"]
         assert "connection_id" in result
         assert result["config"]["baudrate"] == 115200
+        assert result["server_version"] == version("serial-mcp-server")
         mock_reader.start.assert_called_once()
 
     async def test_open_with_mirror(self):

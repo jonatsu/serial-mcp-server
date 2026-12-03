@@ -20,10 +20,9 @@ evidence keeps its place, and work continues with the next one.
 2. [Read positions in the port log](#read-positions-in-the-port-log)
 3. [Default write pacing](#default-write-pacing)
 4. [Stable port names](#stable-port-names)
-5. [Server version for the agent](#server-version-for-the-agent)
-6. [Demo device end-to-end check](#demo-device-end-to-end-check)
-7. [Limits scattered across modules](#limits-scattered-across-modules)
-8. [Generate the tools reference](#generate-the-tools-reference)
+5. [Demo device end-to-end check](#demo-device-end-to-end-check)
+6. [Limits scattered across modules](#limits-scattered-across-modules)
+7. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -108,12 +107,6 @@ writes to every device, including those that need no pacing.
 A USB adapter can come back under another name, such as `/dev/ttyACM1` after `/dev/ttyACM0`, and in field use the\
 wrong port was opened twice. `serial.open` accepts a `/dev/serial/by-id/` path, but `serial.list_ports` does not show\
 it next to each port. Listing that path, or letting `serial.open` match a USB serial number, would avoid the mix-up.
-
-### Server version for the agent
-
-A client keeps the tool list of the server version it started, and nothing the agent sees tells it the installed\
-server is newer. The version reaches the client only in the MCP handshake. Reporting it in a tool result, such as\
-`serial.connections.list` or `serial.open`, would let the agent notice the mismatch and ask for a restart.
 
 ### Network serial ports
 

@@ -5,6 +5,11 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ## Unreleased
 
+### Added
+
+- `serial.connections.list` and `serial.open` report `server_version`, the version of the running server. An agent can\
+  compare it with the release you installed and ask you to restart the client when the running server is older.
+
 ### Fixed
 
 - `serial.script.list` describes a script by its first nonempty comment line, as a run does. Before, a script that\

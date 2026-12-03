@@ -8,7 +8,6 @@ import re
 import sys
 import time
 from collections.abc import Callable
-from importlib.metadata import version
 from typing import Any, cast
 
 import anyio
@@ -17,7 +16,7 @@ from mcp.server import NotificationOptions, Server
 from mcp.server.stdio import stdio_server
 from mcp.types import TextContent, Tool
 
-from serial_mcp_server import config
+from serial_mcp_server import __version__, config
 from serial_mcp_server.config import ConfigError, Settings
 from serial_mcp_server.mcp.plugins import PluginManager
 from serial_mcp_server.mcp.responses import _err, _result_text
@@ -92,7 +91,7 @@ def _renamed_tool(tool: Tool, sep: str, rename: Callable[[str], str]) -> Tool:
 def build_server(settings: Settings) -> tuple[Server, SerialState]:
     state = SerialState(settings)
     # Without a version the SDK reports its own version to clients as the server's.
-    server = Server("serial-mcp-server", version=version("serial-mcp-server"))
+    server = Server("serial-mcp-server", version=__version__)
 
     tools: list[Tool] = (
         connection_tools.TOOLS

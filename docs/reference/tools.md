@@ -205,11 +205,13 @@ Returns:
     "failure_reason": null,
     "pending_bytes": 0,
     "undelivered_bytes": 0
-  }
+  },
+  "server_version": "0.3.0"
 }
 ```
 
-The `mirror` field is only present when `SERIAL_MCP_MIRROR` is set to `ro` or `rw`. It also includes `state`\
+`server_version` is the version of the running server, as [`serial.connections.list`](#serialconnectionslist)\
+describes. The `mirror` field is only present when `SERIAL_MCP_MIRROR` is set to `ro` or `rw`. It also includes `state`\
 (`active`, `failed`, or `closed`), `failure_reason` (null while healthy), `pending_bytes`, and `undelivered_bytes`.\
 A failed mirror retains its historical path and link in metadata; neither is attachable. See\
 [when the mirror stops](../how-to/share-a-port.md#when-the-mirror-stops) for recovery, and\
@@ -934,12 +936,17 @@ Returns:
       }
     }
   ],
-  "count": 1
+  "count": 1,
+  "server_version": "0.3.0"
 }
 ```
 
 The `mirror` field is only present on connections where `SERIAL_MCP_MIRROR` is `ro` or `rw`. `buffered_bytes` shows how\
 many unread bytes are in the connection's read buffer.
+
+`server_version` is the version of the server process that answers, read when it started, and it is present even\
+with no open connection. A client keeps the tool list it read from that process, so after you install a newer release,\
+a lower `server_version` here means the client must restart the server to get the new tools.
 
 ---
 

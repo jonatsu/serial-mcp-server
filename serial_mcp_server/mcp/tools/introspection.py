@@ -6,6 +6,7 @@ from typing import Any
 
 from mcp.types import Tool, ToolAnnotations
 
+from serial_mcp_server import __version__
 from serial_mcp_server.mcp.responses import _ok
 from serial_mcp_server.mcp.state import SerialState
 
@@ -21,6 +22,8 @@ TOOLS: list[Tool] = [
             "Use when you have lost track of a connection_id, or before opening a port that may already be "
             "open: lists every open connection with its port, baud rate, encoding, buffered bytes, mirror, and "
             "timestamps. Mirror metadata reports its delivery state, failure reason, and queued-output counters. "
+            "server_version is the version this server process runs; if the user has installed a newer release, "
+            "ask them to restart the MCP client, because the tool list stays the one this version started with. "
             "serial.connection_status gives one connection's full configuration."
         ),
         inputSchema={
@@ -58,6 +61,7 @@ async def handle_connections_list(state: SerialState, _args: dict[str, Any]) -> 
         message=f"{len(items)} connection(s).",
         connections=items,
         count=len(items),
+        server_version=__version__,
     )
 
 

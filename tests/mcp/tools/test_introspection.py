@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from importlib.metadata import version
+
 from serial_mcp_server.mcp.state import SerialState
 from serial_mcp_server.mcp.tools.introspection import (
     HANDLERS,
@@ -23,6 +25,11 @@ class TestConnectionsList:
         result = await handle_connections_list(state, {})
         assert result["ok"]
         assert result["count"] == 0
+
+    async def test_reports_the_version_the_server_runs_even_with_no_connection(self):
+        result = await handle_connections_list(SerialState(), {})
+
+        assert result["server_version"] == version("serial-mcp-server")
 
     async def test_with_connection(self, connected_entry):
         state, conn = connected_entry
