@@ -42,11 +42,6 @@ until a reboot of the device cleared it. The cause is unconfirmed. The [open\
 investigation](investigations/mirror-long-line-overwrite.md) holds the evidence and what to capture when it recurs.\
 Work on the device's hardware needs my go-ahead each time.
 
-### Shutdown limit and worker threads
-
-The shutdown limit, `SHUTDOWN_LIMIT_SECONDS` in `mcp/server.py`, abandons `stop_connections` when it runs long, but\
-AnyIO worker threads are not daemon threads, so the interpreter may still wait for it at exit. Not verified end to end.
-
 ### Script termination still waits for blocking I/O
 
 Script runtime checks can stop queued jobs and pacing pauses, but an active serial write or flush must settle before\
@@ -152,8 +147,8 @@ so removing one protection does not fail a test. Tests should isolate each layer
 
 ### Wall-clock bounds
 
-No test bounds the shutdown limit, the `serial.send_file` delay, the file-mode check under a restrictive umask,\
-or the runner's one-wake polling. Without a bound, a change that makes any of them wait longer still passes the suite.
+No test bounds the `serial.send_file` delay, the file-mode check under a restrictive umask, or the runner's one-wake\
+polling. Without a bound, a change that makes any of them wait longer still passes the suite.
 
 ### Behavior pinned only indirectly
 

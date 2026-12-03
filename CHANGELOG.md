@@ -22,6 +22,8 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   exit status 2, and the log level had no effect on it.
 - `serial.script.run` no longer needs a second thread per run. Before, if the system could not start that thread, the\
   request could wait forever for a run stuck in a serial write.
+- The server exits within about 3 seconds even when a port's threads are stuck, and so does the command. Before, it\
+  waited up to 6 seconds for each such open port, one after another.
 
 ## 0.3.0 - 2026-12-03
 

@@ -17,6 +17,11 @@ from serial_mcp_server.portlog.log import PortLogSlot
 
 logger = logging.getLogger("serial_mcp_server")
 
+# How long ``stop_connections`` waits for all the threads it stops, together. Threads still running then are
+# left behind and their ports closed. The server's exit waits for this stop, so the limit also bounds how long
+# the server takes to exit with connections open.
+STOP_LIMIT_SECONDS = 3.0
+
 
 @dataclass
 class SerialConnection:
@@ -53,21 +58,26 @@ class SerialConnection:
         return self.writer.log_slot
 
 
-def stop_connections(conns: list[SerialConnection]) -> None:
+def stop_connections(conns: list[SerialConnection], limit: float = STOP_LIMIT_SECONDS) -> None:
     """Signal every connection's threads before joining any, then close the logs and ports.
 
-    Each writer and reader join waits at most 3 s. A thread that has not stopped by then is left running, and
-    its port is closed anyway.
+    All the joins together wait at most *limit* seconds, however many connections there are. A thread that
+    has not stopped by then is left running, and its port is closed anyway.
     """
+    deadline = time.monotonic() + limit
+
+    def remaining() -> float:
+        return max(0.0, deadline - time.monotonic())
+
     for conn in conns:
         conn.writer.stop()
         if conn.reader is not None:
             conn.reader.signal_stop()
     for conn in conns:
-        conn.writer.join()
+        conn.writer.join(remaining())
         if conn.reader is not None:
             try:
-                conn.reader.join()
+                conn.reader.join(remaining())
             except Exception:
                 logger.warning("Reader for %s did not stop cleanly.", conn.port, exc_info=True)
         try:

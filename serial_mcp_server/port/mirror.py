@@ -135,10 +135,10 @@ class MirrorSession(ReaderThread):
                 logger.warning("Failed to create mirror symlink %s: %s", self.link_path, exc)
                 self.link_path = None  # reported as no link, so nobody is sent to a name that is not ours
 
-    def join(self) -> None:
+    def join(self, timeout: float = 3.0) -> None:
         """Join the thread, then release the PTY, symlink, and mirror index, even if the join fails."""
         try:
-            super().join()
+            super().join(timeout)
         finally:
             self._release_resources()
 

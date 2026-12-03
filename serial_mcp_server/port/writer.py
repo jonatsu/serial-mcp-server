@@ -211,13 +211,13 @@ class SerialWriter:
         for job in queued:
             _fail(job, WriterClosed("Connection closed before the write started."))
 
-    def join(self) -> None:
-        """Wait for the thread to exit; keep the handle and warn if it does not."""
+    def join(self, timeout: float = JOIN_TIMEOUT_S) -> None:
+        """Wait up to *timeout* seconds for the thread to exit; keep the handle and warn if it does not."""
         if self._thread is None:
             return
-        self._thread.join(timeout=JOIN_TIMEOUT_S)
+        self._thread.join(timeout=timeout)
         if self._thread.is_alive():
-            logger.warning("Writer thread for %s did not stop within %.0f s.", self.ser.port, JOIN_TIMEOUT_S)
+            logger.warning("Writer thread for %s did not stop within %.1f s.", self.ser.port, timeout)
         else:
             self._thread = None
 

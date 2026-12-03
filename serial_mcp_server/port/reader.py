@@ -58,14 +58,14 @@ class ReaderThread:
         """Ask the thread to stop without waiting for it."""
         self._stop.set()
 
-    def join(self) -> None:
-        """Wait up to 3 s for the thread to exit. Call after ``signal_stop``.
+    def join(self, timeout: float = 3.0) -> None:
+        """Wait up to *timeout* seconds for the thread to exit. Call after ``signal_stop``.
 
         A thread still blocked after that, such as in a stuck driver call, is not waited for further. The handle
         is dropped either way, so ``alive`` reports False afterwards.
         """
         if self._thread is not None:
-            self._thread.join(timeout=3)
+            self._thread.join(timeout=timeout)
             self._thread = None
 
     def stop(self) -> None:

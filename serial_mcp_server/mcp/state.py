@@ -12,10 +12,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import anyio.to_thread
-
 from serial_mcp_server import config
 from serial_mcp_server.config import Settings
+from serial_mcp_server.mcp.threads import run_to_completion
 from serial_mcp_server.port.connection import SerialConnection, stop_connections
 from serial_mcp_server.script.results import RunResult
 from serial_mcp_server.script.runner import ScriptRunner
@@ -207,10 +206,11 @@ class SerialState:
     async def shutdown(self) -> None:
         """Cancel script runs, then stop all readers, writers, and open serial ports.
 
-        The joins are abandoned when the caller's scope is cancelled, so a shutdown deadline can end the
-        wait; the thread still finishes stopping the connections.
+        Waits, shielded from cancellation, until the connections have stopped; ``STOP_LIMIT_SECONDS`` bounds
+        that. Abandoning the wait would not end the process sooner, because Python waits for the worker
+        thread at exit anyway.
         """
         self.script_jobs.cancel_all()
         conns = list(self.connections.values())
         self.connections.clear()
-        await anyio.to_thread.run_sync(stop_connections, conns, abandon_on_cancel=True)
+        await run_to_completion(stop_connections, conns)
