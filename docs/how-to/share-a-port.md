@@ -35,11 +35,13 @@ in the open result, and you open its `pty_path` instead. Give each server its ow
 ## Open the mirror
 
 Once the agent has opened the port, the `mirror` field of its `serial.open` result names the link. Ask the agent for\
-it, then open it in a terminal:
+it, then open it in a terminal with `minicom`:
 
 ```bash
 minicom -w -b 115200 -D /tmp/serial-mcp0
 ```
+
+Or open it with `screen`:
 
 ```bash
 screen /tmp/serial-mcp0 115200
@@ -55,7 +57,8 @@ bytes: `pong`, a carriage return and line feed, and the prompt `> `.
 ## Fix the display
 
 The mirror passes every byte through unchanged, carriage returns, line feeds, and escape sequences included. Your\
-terminal program decides how they look, so display problems are fixed in the terminal or on the device:
+terminal program decides how they look, so display problems are fixed in the terminal or on the device. The keystrokes\
+in this table are `minicom`'s, and other terminal programs have their own settings:
 
 | What you see | Why | What to do |
 | -- | -- | -- |
@@ -75,5 +78,5 @@ than slow down the device or the agent. Your terminal is disconnected and the li
 scripts, and the port log carry on. `serial.connection_status` shows the mirror's `state` as `failed`, with a\
 `failure_reason`, and counts the output your terminal missed.
 
-To get a mirror back, stop any running script, then have the agent close and reopen the connection. Reopening can\
-toggle DTR or RTS, which resets some devices.
+Caution: reopening the connection can toggle DTR or RTS, which resets some devices. To get a mirror back, stop any\
+running script, then have the agent close and reopen the connection.

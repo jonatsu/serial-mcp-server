@@ -26,19 +26,20 @@ Connect to: /dev/pts/10
 
 ## Quick start (UART — Raspberry Pi)
 
-```bash
-pip install pyserial
+Run the script with [uv](https://docs.astral.sh/uv/) from the repository's root. `uv run` provides pyserial, because\
+the server depends on it.
 
+```bash
 # Default: /dev/serial0 at 115200 baud
-python3 examples/demo-device/uart_server.py
+uv run python examples/demo-device/uart_server.py
 
 # Custom port and baud rate
-python3 examples/demo-device/uart_server.py --port /dev/ttyAMA0
-python3 examples/demo-device/uart_server.py --port /dev/ttyUSB0 --baud 9600
+uv run python examples/demo-device/uart_server.py --port /dev/ttyAMA0
+uv run python examples/demo-device/uart_server.py --port /dev/ttyUSB0 --baud 9600
 ```
 
-Connect from your dev machine using the USB-to-serial adapter port (e.g. `/dev/ttyUSB0` on Linux,\
-`/dev/tty.usbserial-*` on macOS).
+Connect from your dev machine using the USB-to-serial adapter port, such as `/dev/ttyUSB0`. Linux is the tested\
+platform; Windows is unsupported.
 
 ## Test with the Serial MCP server
 

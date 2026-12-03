@@ -114,5 +114,5 @@ show. The port log holds every byte sent and received, with timing.
 | An `@expect` passes too early | It matched the command's echo | Add `@echo on`, or expect text the echo cannot contain |
 | Every command times out with `@echo on` | The device does not echo input exactly | Turn `@echo` off |
 | The run ends `errored` with `regex_timeout` | A pattern backtracks without end | Rewrite it without nested or overlapping quantifiers |
-| Exit status `2` and nothing was sent | A syntax error, a busy or missing port, or an existing `--result` file | Read the message; it names every syntax error with its line |
+| Exit status `2` and nothing was sent | A syntax error, a busy or missing port, a port your user may not open, or an existing `--result` file | Read the message; it names every syntax error with its line. If it contains `Permission denied`, see [If the port will not open](set-up-clients.md#if-the-port-will-not-open) |
 | The agent's tools return `script_running` | A run owns the connection | Wait for it, or cancel it with `serial.script.cancel` |

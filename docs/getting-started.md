@@ -183,4 +183,5 @@ script that also runs without it. Next:
 - [Concepts](explanation/concepts.md) for how the pieces fit together.
 
 When you are done, stop the demo device with Ctrl-C. `claude mcp remove serial` unregisters the server, and\
-`uv tool uninstall serial-mcp-server` removes it.
+`uv tool uninstall serial-mcp-server` removes it. Neither touches `.serial_mcp/`. It stays in the clone with the copied\
+spec, plugin, and script, and the logs and results of your runs. Delete that directory to start the tutorial afresh.

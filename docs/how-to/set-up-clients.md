@@ -146,3 +146,19 @@ a machine with none. With Claude Code, `claude mcp list` also shows whether the 
 - **The server starts and stops at once.** An invalid `SERIAL_MCP_*` value stops it with a message on standard error\
   that names every invalid variable. Most clients show that output in their MCP logs. The [configuration\
   reference](../reference/configuration.md) lists the accepted values.
+
+## If the port will not open
+
+If `serial.open` returns `io_error` and its message contains `Permission denied`, your user may not open the device. On\
+Linux, a user opens a serial device only as a member of the group that owns the device file. The group name varies:\
+`dialout` on Debian and Ubuntu, `uucp` on Arch. `ls -l` on the port you tried, such as `/dev/ttyUSB0`, prints the owner\
+and then the group, as in `crw-rw---- 1 root dialout`.
+
+Add your user to that group, replacing `<group>` with the name `ls -l` printed:
+
+```bash
+sudo usermod -aG <group> "$USER"
+```
+
+Group membership applies to new login sessions only. Log out and back in, or restart the MCP client from a new login\
+session. Then `id -nG` should list the group.
