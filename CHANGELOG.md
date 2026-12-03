@@ -5,6 +5,8 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ## Unreleased
 
+## 0.3.2 - 2026-12-03
+
 ### Added
 
 - `serial.list_ports` shows each port's `/dev/serial/by-path/` link as `by_path`, named after the USB socket. Use it to\
