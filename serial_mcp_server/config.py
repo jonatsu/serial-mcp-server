@@ -216,6 +216,22 @@ def load(environ: Mapping[str, str] = os.environ, *, fields: Collection[str] | N
         raise ConfigError(_problems(exc, values)) from None
 
 
+def unknown_variables(environ: Mapping[str, str] = os.environ) -> list[str]:
+    """The ``SERIAL_MCP_*`` names in *environ* that no setting reads, sorted; a misspelled name is one of them.
+
+    Any setting counts as known, including one the command does not read, so the result does not depend on
+    ``load``'s *fields*. Values are neither read nor validated, and the function never raises. The callers log
+    one warning per returned name and carry on, because rejecting a stale variable could stop a working start.
+    """
+    return sorted(name for name in environ if name.startswith(ENV_PREFIX) and name not in _FIELD_FOR_ENV)
+
+
+def warn_unknown_variables(environ: Mapping[str, str] = os.environ) -> None:
+    """Log one warning per name ``unknown_variables`` returns; call it after logging is configured."""
+    for name in unknown_variables(environ):
+        logger.warning("Ignoring %s: no setting has that name. Check its spelling.", name)
+
+
 def _problems(error: ValidationError, values: Mapping[str, str]) -> list[str]:
     """One line per invalid variable, with the first reason found for it."""
     problems: dict[str, str] = {}

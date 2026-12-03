@@ -10,7 +10,9 @@ Both programs read and validate their variables once, when they start. An unset 
 Any invalid value stops the start with exit status 2 and a message that names every invalid variable, so one start\
 reports every mistake. The "Used by" column tells which program reads a variable. The command reads only the ones\
 marked "command" and ignores the rest, so an invalid server-only value, such as a mistyped `SERIAL_MCP_MIRROR`, cannot\
-stop it. It records a port log unless `--no-log` is given, as `serial.script.run` does, whatever `SERIAL_MCP_LOG` says.
+stop it. It records a port log unless `--no-log` is given, as `serial.script.run` does, whatever `SERIAL_MCP_LOG` says.\
+Both programs log a warning that names each `SERIAL_MCP_*` variable they do not know, such as a misspelled one, and\
+otherwise ignore it.
 
 A boolean accepts `1`, `true`, `yes`, `on`, `y`, or `t` for true, and `0`, `false`, `no`, `off`, `n`, or `f` for false,\
 in any case. Choice variables (log level, log formats, timestamp mode, mirror mode) are also case-insensitive. A number\

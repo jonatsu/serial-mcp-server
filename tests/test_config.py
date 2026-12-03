@@ -20,6 +20,7 @@ from serial_mcp_server.config import (
     PluginPolicy,
     TextTimestampMode,
     env_name,
+    unknown_variables,
 )
 from serial_mcp_server.portlog.formats import FORMATS, TEXT_TIMESTAMP_MODES
 
@@ -204,6 +205,32 @@ class TestNames:
     def test_format_and_timestamp_names_match_the_port_log(self):
         assert set(get_args(LogFormatName)) == set(FORMATS)
         assert set(get_args(TextTimestampMode)) == set(TEXT_TIMESTAMP_MODES)
+
+
+class TestUnknownVariables:
+    def test_a_misspelled_name_is_listed(self):
+        assert unknown_variables({"SERIAL_MCP_MIRRRO": "rw", "SERIAL_MCP_MIRROR": "rw"}) == [
+            "SERIAL_MCP_MIRRRO"
+        ]
+
+    def test_every_known_name_is_left_out_including_the_ones_the_command_does_not_read(self):
+        every_name = {config.env_name(field): "x" for field in config.Settings.model_fields}
+
+        assert "SERIAL_MCP_MIRROR" in every_name
+        assert unknown_variables(every_name) == []
+
+    def test_names_without_the_prefix_are_left_out(self):
+        assert unknown_variables({"PATH": "/bin", "SERIAL_MCP": "x", "XSERIAL_MCP_MIRROR": "rw"}) == []
+
+    def test_the_result_is_sorted(self):
+        environ = {"SERIAL_MCP_ZZZ": "1", "SERIAL_MCP_AAA": "1", "SERIAL_MCP_MMM": "1"}
+
+        assert unknown_variables(environ) == ["SERIAL_MCP_AAA", "SERIAL_MCP_MMM", "SERIAL_MCP_ZZZ"]
+
+    def test_it_reads_the_process_environment_by_default(self, monkeypatch):
+        monkeypatch.setenv("SERIAL_MCP_MIRRRO", "rw")
+
+        assert unknown_variables() == ["SERIAL_MCP_MIRRRO"]
 
 
 def test_no_module_but_config_reads_the_environment():

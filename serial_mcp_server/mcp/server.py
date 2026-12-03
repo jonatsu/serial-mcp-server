@@ -280,6 +280,7 @@ def main() -> None:
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
         stream=sys.stderr,
     )
+    config.warn_unknown_variables()
     _end_on_sigterm()
     try:
         anyio.run(_run, settings)

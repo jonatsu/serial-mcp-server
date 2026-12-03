@@ -345,6 +345,7 @@ def _main(argv: Sequence[str] | None) -> int:
             format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
             stream=sys.stderr,
         )
+        config.warn_unknown_variables()
         files_root = settings.files_dir
         script = _load_script(args.script, dict(args.var), files_root)
         # lexists, so a dangling symlink counts as existing: the runner would refuse to create through it.

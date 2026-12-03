@@ -702,6 +702,16 @@ def test_an_invalid_setting_the_command_uses_exits_two_naming_it(tmp_path, monke
     assert "SERIAL_MCP_LOG_FORMATS" in done.stderr
 
 
+def test_a_misspelled_setting_is_named_in_a_warning(device, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERIAL_MCP_LOG_FORMAT", "text")
+    script = write_script(tmp_path, PING_SCRIPT)
+
+    done = run_cli(script, "--port", device.path, "--log-dir", tmp_path / "logs")
+
+    assert done.returncode == EXIT_PASSED, done.stderr
+    assert "[WARNING] serial_mcp_server.config: Ignoring SERIAL_MCP_LOG_FORMAT" in done.stderr
+
+
 def test_the_log_level_setting_sets_the_commands_log_level(tmp_path, monkeypatch):
     monkeypatch.setenv("SERIAL_MCP_LOG_LEVEL", "DEBUG")
     levels: list[int] = []
