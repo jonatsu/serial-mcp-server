@@ -18,10 +18,9 @@ evidence keeps its place, and work continues with the next one.
 1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)\
    (waits on a comparison on the device)
 2. [Read positions in the port log](#read-positions-in-the-port-log)
-3. [Default write pacing](#default-write-pacing)
-4. [Stable port names](#stable-port-names)
-5. [Limits scattered across modules](#limits-scattered-across-modules)
-6. [Generate the tools reference](#generate-the-tools-reference)
+3. [Stable port names](#stable-port-names)
+4. [Limits scattered across modules](#limits-scattered-across-modules)
+5. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -93,13 +92,6 @@ A read that uses `tail_bytes` returns only the end of what it read, and the rest
 the result says where in the log the read starts and ends, so a caller that needs the omitted part searches the log\
 by hand. Reporting a position needs a design, because the `text`, `lines`, `raw`, and `jsonl` formats lay out their\
 files differently and a connection can log to several at once.
-
-### Default write pacing
-
-Pacing is off by default. On a target whose UART overruns, a long unpaced line loses characters: in field use, lines\
-of 198 to 217 bytes lost characters until `inter_char_delay_ms: 8` was set. A conservative default, or pacing\
-remembered per port or per spec, would prevent the loss. It needs a design rather than a fix, because a default slows\
-writes to every device, including those that need no pacing.
 
 ### Stable port names
 

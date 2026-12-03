@@ -177,6 +177,10 @@ connection setting applies to `serial.write` and writes forwarded through a read
 both `chunk_size` and `chunk_delay_ms` to positive values to pause after each chunk drains. Only one pacing mode may be\
 active. Both chunk settings default to `0`.
 
+Pacing stays off by default because no one value suits every device: UARTs and their buffering differ, and a delay\
+that one target needs slows writes to every other. If a long line arrives with characters missing, raise\
+`inter_char_delay_ms` until it arrives whole. On one target, lines of about 200 bytes needed `8`.
+
 Set `log` to `true` to record the bytes on the wire in a port log, and `log_formats` to choose the file formats.\
 Passing `log_formats` alone also enables logging, and `log: false` disables it whatever the environment says. [Port\
 Log](#port-log) describes the formats, the files, and the events. If the log cannot be started, the port is closed and\
