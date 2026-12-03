@@ -90,7 +90,7 @@ Each kind of text has one home, so a reader knows where to look and a fact is wr
 | `CHANGELOG.md` | User-visible changes per release. |
 | `SECURITY.md` | How to report a vulnerability privately, and what counts as one. |
 | `CONTRIBUTING.md` | Development: setup, checks, tests, and releases. |
-| `AGENTS.md` (`CLAUDE.md` imports it) | The few rules a coding agent must not miss, pointing here for the rest. |
+| `AGENTS.md` (`CLAUDE.md` imports it) | What a coding agent needs in every session: the project, its goals and limits, where things are, the tooling, and the rules it must not miss, pointing here for the rest. |
 
 Keep user documents short: explain enough to understand and use a feature, and link to the reference rather than repeat\
 it. A behavior change updates the document that owns the behavior in the same commit, alongside the tool text (see\
