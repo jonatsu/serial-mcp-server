@@ -25,7 +25,7 @@ from serial_mcp_server.port.stack import conn_config
 from serial_mcp_server.portlog.formats import CLOSE_EVENT, LOG_FORMATS_SCHEMA, OPEN_EVENT
 from serial_mcp_server.portlog.log import PortLog
 from serial_mcp_server.portlog.request import build_log_request
-from serial_mcp_server.script import DIRECTIVES, ScriptSyntaxError, parse
+from serial_mcp_server.script import DIRECTIVES, Script, ScriptSyntaxError, parse
 from serial_mcp_server.script.connection_session import ConnectionSession
 from serial_mcp_server.script.results import RunMetadata
 from serial_mcp_server.script.runner import SCRIPT_CANCEL_WAIT_SECONDS, ScriptRunner
@@ -234,6 +234,26 @@ def _job_status(run: ScriptRun, *, include_runner_result: bool = False) -> dict[
     return _ok(**result)
 
 
+async def _parse_in_thread(
+    source: str, variables: dict[str, str], files_root: Path, encoding: str
+) -> Script | dict[str, Any]:
+    """Parse *source* in a worker thread; return the ``Script`` or the tool's error result for a failed parse.
+
+    The thread is abandoned when the request is cancelled, because a parse holds nothing that needs closing.
+    """
+    try:
+        return await anyio.to_thread.run_sync(
+            functools.partial(parse, source, variables, files_root, encoding=encoding),
+            abandon_on_cancel=True,
+        )
+    except ScriptSyntaxError as exc:
+        return _parse_error_result(exc)
+    except ValueError as exc:
+        return _err("invalid_params", str(exc))
+    except OSError as exc:
+        return _err("file_unreadable", str(exc))
+
+
 async def handle_script_run(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
     """Parse a script, start it in the background, and optionally wait up to ``wait_ms`` for its end.
 
@@ -256,17 +276,16 @@ async def handle_script_run(state: SerialState, args: dict[str, Any]) -> dict[st
     if isinstance(loaded, dict):
         return loaded
     source, script_name = loaded
-    try:
-        script = await anyio.to_thread.run_sync(
-            functools.partial(parse, source, variables, files_root, encoding=conn.encoding),
-            abandon_on_cancel=True,
-        )
-    except ScriptSyntaxError as exc:
-        return _parse_error_result(exc)
-    except ValueError as exc:
-        return _err("invalid_params", str(exc))
-    except OSError as exc:
-        return _err("file_unreadable", str(exc))
+    # serial.configure can change the encoding while a parse runs in its thread, so parse again until the encoding
+    # holds still. From the last check to the claim below no await runs, and the claim then refuses
+    # serial.configure, so the run's session captures the encoding its script was checked against.
+    parse_encoding = conn.encoding
+    script = await _parse_in_thread(source, variables, files_root, parse_encoding)
+    while not isinstance(script, dict) and conn.encoding != parse_encoding:
+        parse_encoding = conn.encoding
+        script = await _parse_in_thread(source, variables, files_root, parse_encoding)
+    if isinstance(script, dict):
+        return script
 
     try:
         wait_ms = _parse_wait_ms(args.get("wait_ms", 0))

@@ -39,6 +39,9 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   opened the port a second time.
 - The server shuts down when reading its stdin fails, as when its terminal goes away. Before, it kept running with no\
   way to receive another request.
+- `serial.script.run` runs a script with the encoding it was checked against. Before, a `serial.configure` that changed\
+  the encoding while the script was being checked made the run use the new encoding, so text that passed the check\
+  could fail mid-run.
 
 ## 0.3.0 - 2026-12-03
 

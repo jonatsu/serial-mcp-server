@@ -8,6 +8,7 @@ import threading
 import time
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import anyio
@@ -164,6 +165,50 @@ class TestRun:
         assert result["error"]["code"] == "invalid_params"
         assert [error["line"] for error in result["errors"]] == [2, 3]
         conn.ser.write.assert_not_called()
+
+    @staticmethod
+    def _parse_that_changes_encoding_once(conn, new_encoding: str) -> tuple[Any, list[str]]:
+        """Wrap ``parse`` so the first call changes the connection's encoding as a concurrent configure would."""
+        seen: list[str] = []
+
+        def racing_parse(source, variables, files_dir, *, encoding):
+            seen.append(encoding)
+            if len(seen) == 1:
+                conn.encoding = new_encoding
+            return parse(source, variables, files_dir, encoding=encoding)
+
+        return racing_parse, seen
+
+    async def test_an_encoding_change_during_the_parse_makes_the_run_parse_again_and_use_the_new_encoding(
+        self, connected_entry, script_env
+    ):
+        state, conn = connected_entry
+        conn.ser.write.side_effect = len
+        racing_parse, parsed_with = self._parse_that_changes_encoding_once(conn, "utf-16-le")
+
+        with patch("serial_mcp_server.mcp.tools.script.parse", racing_parse):
+            result = await handle_script_run(
+                state, {**SID, "source": "@prompt --off\nhi\n", "wait_ms": 5000, "log": False}
+            )
+
+        assert result["state"] == "passed"
+        assert parsed_with == ["utf-8", "utf-16-le"]
+        assert conn.ser.write.call_args_list[0].args[0] == "hi\n".encode("utf-16-le")
+
+    async def test_text_the_new_encoding_cannot_encode_fails_the_second_parse_and_leaves_the_connection_free(
+        self, connected_entry, script_env
+    ):
+        state, conn = connected_entry
+        racing_parse, parsed_with = self._parse_that_changes_encoding_once(conn, "ascii")
+
+        with patch("serial_mcp_server.mcp.tools.script.parse", racing_parse):
+            result = await handle_script_run(state, {**SID, "source": "hello\ncafé\n", "log": False})
+
+        assert parsed_with == ["utf-8", "ascii"]
+        assert result["error"]["code"] == "invalid_params"
+        assert [error["line"] for error in result["errors"]] == [2]
+        conn.ser.write.assert_not_called()
+        assert state.script_jobs.active_for_connection("s1") is None
 
     async def test_send_file_cannot_leave_the_files_directory_and_nothing_is_sent_or_started(
         self, connected_entry, script_env, tmp_path
