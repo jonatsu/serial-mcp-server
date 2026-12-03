@@ -1,7 +1,8 @@
 # Serial MCP Server
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)\
-![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)
+[![CI/CD](https://img.shields.io/github/actions/workflow/status/jonatsu/serial-mcp-server/cicd.yml?branch=main)](https://github.com/jonatsu/serial-mcp-server/actions/workflows/cicd.yml)\
+[![Release](https://img.shields.io/github/v/release/jonatsu/serial-mcp-server)](https://github.com/jonatsu/serial-mcp-server/releases)
 
 serial-mcp-server lets an AI agent use serial ports: open a port, send commands, read the replies, toggle reset lines,\
 and turn a working session into a script that runs again without the agent. It is a [Model Context\
@@ -11,13 +12,15 @@ Code, Gemini CLI, Codex, and other MCP clients.
 ## Is it for you?
 
 Use it when you want an agent to work with a device over a serial port: bringing up a board, debugging firmware over\
-its console, automating a test sequence, or exploring a device whose protocol you do not know yet. While the agent\
-works, you can watch the same port, or type into it, from `minicom` or `screen`.
+its console, automating a test sequence, or exploring a device whose protocol you do not know yet. The terminal mirror\
+is off until you set `SERIAL_MCP_MIRROR`. Once it is on, you can watch the same port from `minicom` or `screen` while\
+the agent works, and in `rw` mode you can type into it too. [Share a port with the agent](docs/how-to/share-a-port.md)\
+shows how.
 
 *"But can't the agent just run `screen` or a Python one-liner in a shell?"* It can send a line that way, but it loses\
 the port between commands, and with it everything the device prints in between. This server keeps each connection open\
 and buffers what the device sends, so output that arrives between commands waits for the next read. It also records the\
-wire to a log, mirrors the port to your terminal, and can save the session as a script for CI.
+wire to a log, can mirror the port to your terminal, and can save the session as a script for CI.
 
 This project is a fork of Enrico Santagati's [es617/serial-mcp-server](https://github.com/es617/serial-mcp-server),\
 built on [pyserial](https://github.com/pyserial/pyserial). The fork adds write pacing, port logs, file sending, and a\
@@ -34,7 +37,13 @@ Know the limits before you install it:
 
 ## See it work
 
-Ask the agent to talk to a device; here it is the simulated demo device from [Getting started](docs/getting-started.md):
+Ask the agent to talk to a device. It lists the serial ports and connects to one, as this recording shows:
+
+<p align="center">
+  <img src="docs/assets/scan.gif" alt="An agent session listing serial ports and connecting to one" width="600">
+</p>
+
+Here the device is the simulated demo device from [Getting started](docs/getting-started.md):
 
 > Open /dev/pts/10 at 115200 baud, send ping, and show me the reply.
 
@@ -61,10 +70,6 @@ serial_mcp_script .serial_mcp/scripts/smoke.serial --port /dev/pts/10 --var VERS
 
 It exits with status 0 when the device passes. With `--var VERSION=2.0.0` the device output no longer matches, and the\
 exit status is 1.
-
-<p align="center">
-  <img src="docs/assets/scan.gif" alt="An agent session listing serial ports and connecting to one" width="600">
-</p>
 
 ## Get started
 

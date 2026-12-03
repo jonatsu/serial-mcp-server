@@ -8,8 +8,9 @@ needs.
 
 - Read when you are new and want a first working session: [Getting started](getting-started.md) connects an agent to\
   the simulated demo device, step by step.
-- Read when you register the server with Claude Code, Claude Desktop, Cursor, Gemini CLI, VS Code, or Codex: [Set up\
-  MCP clients](how-to/set-up-clients.md).
+- Read when you register the server with Claude Code, Claude Desktop, Cursor, Gemini CLI, VS Code, or Codex, or the\
+  client cannot start it: [Set up MCP clients](how-to/set-up-clients.md), including fixes for a command the client\
+  cannot find and for tool names it rejects.
 - Read when you want to watch or type into a port in `screen` or `minicom` while the agent holds it: [Share a port with\
   the agent](how-to/share-a-port.md), including fixes for line endings and wrapping.
 - Read when you want a device session to run the same way every time, from an agent or in CI:\
