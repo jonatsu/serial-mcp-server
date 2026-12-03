@@ -17,7 +17,7 @@ The server is tested on Linux only; Windows is unsupported.
 Clone the repository, which holds the demo device, and install the server from it:
 
 ```bash
-git clone https://github.com/jonatsu/serial-mcp-server.git
+git clone --branch v0.3.0 https://github.com/jonatsu/serial-mcp-server.git
 cd serial-mcp-server
 uv tool install .
 ```
@@ -59,17 +59,30 @@ cp examples/demo-device/demo_device_plugin.py .serial_mcp/plugins/
 
 ## Register the server with Claude Code
 
-Plugins run Python code on your machine, so they are off until you allow them. Register the server with the demo plugin\
-allowed, then start Claude Code:
+Plugins run Python code on your machine, so they are off until you allow them. In your first terminal, register the\
+server with the demo plugin allowed:
 
 ```bash
 claude mcp add serial -e SERIAL_MCP_PLUGINS=demo_device_plugin -- serial_mcp
+```
+
+Check the registration. `serial` should show as connected:
+
+```bash
+claude mcp list
+```
+
+If it does not, see [If the client cannot start the\
+server](how-to/set-up-clients.md#if-the-client-cannot-start-the-server). Then start Claude Code in the same terminal:
+
+```bash
 claude
 ```
 
 ## Talk to the device
 
-Ask the agent, with your own port path:
+Claude Code may ask you to approve each serial tool the first time the agent calls it. Ask the agent, with your own\
+port path:
 
 > Open /dev/pts/10 at 115200 baud, send ping, and show me the reply.
 
@@ -124,16 +137,20 @@ Some checks you want to run the same way every time. Create `.serial_mcp/scripts
 
 ```text
 # Smoke test: the device answers and runs the expected firmware
-@prompt --off
+@prompt "> "
 @timeout 5s
 @fail_on "ERROR"
-@sendline ping
+ping
 @expect pong
-@expect "> "
-@sendline version
+version
 @expect "DemoDevice v{{VERSION}}"
-@expect "> "
 ```
+
+The first line is a comment. `@prompt "> "` makes each command wait for the device's prompt before the next one starts.\
+`@timeout 5s` limits how long each wait lasts, and `@fail_on "ERROR"` fails the run if the device prints `ERROR`.\
+`ping` and `version` are commands, sent as lines. Each `@expect` checks the reply to the command before it.\
+`{{VERSION}}` is filled in with the value you give when you run the script. [Run a serial\
+script](how-to/run-scripts.md) explains the rest.
 
 Then ask:
 
@@ -143,11 +160,11 @@ The agent calls `serial.script.run`, and the result says `"state": "passed"`, wi
 
 ## Run the script without the agent
 
-Ask the agent to close the connection, because only one program should hold the port. Then, in a terminal in the\
-repository's root, run the same script with your port path:
+Ask the agent to close the connection, because only one program should hold the port. Then open a third terminal in the\
+repository's root and run the same script with your port path. The `echo` prints the exit status:
 
 ```bash
-serial_mcp_script .serial_mcp/scripts/smoke.serial --port /dev/pts/10 --var VERSION=1.0.0
+serial_mcp_script .serial_mcp/scripts/smoke.serial --port /dev/pts/10 --var VERSION=1.0.0; echo "exit status $?"
 ```
 
 It prints `Run passed.`, the result file, and the port log, and exits with status 0. Run it again with\

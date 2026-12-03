@@ -5,8 +5,13 @@ or a sequence an agent worked out that you want to keep. A script is a text file
 It runs from an agent through `serial.script.run`, or with no agent through the `serial_mcp_script` command. Both use\
 the same engine and write the same result file.
 
-Before you start, have the server installed. To run from an agent, the agent needs an open connection to the device. To\
-run with `serial_mcp_script`, nothing else may hold the port: close it in the MCP server and in any terminal first.
+Scripts have limits that matter before you rely on one. There is no cleanup step after a failure, and there are no\
+conditionals or loops. A run deadline cannot interrupt a write already blocked in the operating system.\
+[Limitations](../reference/scripts.md#limitations) lists them all.
+
+Before you start, [install the server](../../README.md#get-started), which also installs `serial_mcp_script`. To run\
+from an agent, the agent needs an open connection to the device. To run with `serial_mcp_script`, nothing else may hold\
+the port: close it in the MCP server and in any terminal first.
 
 ## Write the script
 
@@ -111,7 +116,3 @@ show. The port log holds every byte sent and received, with timing.
 | The run ends `errored` with `regex_timeout` | A pattern backtracks without end | Rewrite it without nested or overlapping quantifiers |
 | Exit status `2` and nothing was sent | A syntax error, a busy or missing port, or an existing `--result` file | Read the message; it names every syntax error with its line |
 | The agent's tools return `script_running` | A run owns the connection | Wait for it, or cancel it with `serial.script.cancel` |
-
-Scripts have limits that matter before you rely on one: there is no cleanup step after a failure, no conditionals or\
-loops, and a run deadline that cannot interrupt a write already blocked in the operating system.\
-[Limitations](../reference/scripts.md#limitations) lists them all.

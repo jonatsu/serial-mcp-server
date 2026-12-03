@@ -18,8 +18,11 @@ claude mcp add serial -- serial_mcp
 Pass settings with `-e` after the name, one per variable:
 
 ```bash
-claude mcp add serial -e SERIAL_MCP_PLUGINS=all -e SERIAL_MCP_MIRROR=ro -- serial_mcp
+claude mcp add serial -e SERIAL_MCP_MIRROR=ro -e SERIAL_MCP_LOG_LEVEL=DEBUG -- serial_mcp
 ```
+
+Plugins are off until you allow them with `SERIAL_MCP_PLUGINS`, which you set the same way. [Use\
+plugins](use-plugins.md#enabling-plugins) says which value to choose and what a plugin can do.
 
 To share the setup with everyone who works in a project, put it in `.mcp.json` in the project root instead, in the\
 `mcpServers` shape below. Claude Code asks each person to approve a project's servers the first time it starts them.\
@@ -36,12 +39,14 @@ Claude Desktop, Cursor, Gemini CLI, and a Claude Code project's `.mcp.json` all 
       "command": "serial_mcp",
       "args": [],
       "env": {
-        "SERIAL_MCP_PLUGINS": "all"
+        "SERIAL_MCP_MIRROR": "ro"
       }
     }
   }
 }
 ```
+
+The `env` block is optional. Its entries are `SERIAL_MCP_*` settings; this one turns on the read-only mirror.
 
 | Client | File |
 | -- | -- |
@@ -68,16 +73,16 @@ VS Code reads `.mcp.json` in the workspace root, or `~/.copilot/mcp-config.json`
       "command": "serial_mcp",
       "args": [],
       "env": {
-        "SERIAL_MCP_PLUGINS": "all"
+        "SERIAL_MCP_MIRROR": "ro"
       }
     }
   }
 }
 ```
 
-Older setups keep servers in `.vscode/mcp.json` under a top-level `servers` key. VS Code has deprecated that format;\
-its [MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) describes\
-both.
+Older setups keep servers in `.vscode/mcp.json` under a top-level `servers` key. That format belongs to VS Code's Local\
+harness, which VS Code has deprecated and plans to remove in February 2027. Its [MCP configuration\
+reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) describes both formats.
 
 ## Codex CLI
 
@@ -89,7 +94,7 @@ command = "serial_mcp"
 args = []
 
 [mcp_servers.serial.env]
-SERIAL_MCP_PLUGINS = "all"
+SERIAL_MCP_MIRROR = "ro"
 ```
 
 The [Codex MCP documentation](https://developers.openai.com/codex/mcp) covers the other keys.
@@ -100,7 +105,7 @@ The [Codex MCP documentation](https://developers.openai.com/codex/mcp) covers th
 installing beforehand. Replace the `serial_mcp` command with `uvx` and these arguments:
 
 ```bash
-claude mcp add serial -- uvx --from git+https://github.com/jonatsu/serial-mcp-server serial_mcp
+claude mcp add serial -- uvx --from git+https://github.com/jonatsu/serial-mcp-server@v0.3.0 serial_mcp
 ```
 
 ```json
@@ -110,7 +115,7 @@ claude mcp add serial -- uvx --from git+https://github.com/jonatsu/serial-mcp-se
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/jonatsu/serial-mcp-server",
+        "git+https://github.com/jonatsu/serial-mcp-server@v0.3.0",
         "serial_mcp"
       ],
       "env": {}
@@ -119,8 +124,11 @@ claude mcp add serial -- uvx --from git+https://github.com/jonatsu/serial-mcp-se
 }
 ```
 
-The first start takes longer while uv downloads the server. Use this repository's URL: the `serial-mcp-server` package\
-on PyPI is the upstream project, which lacks this fork's features.
+The first start takes longer while uv downloads the server. The `@v0.3.0` at the end of the URL pins the release these\
+docs describe. Without it, uv runs the repository's default branch, which can be newer than the docs. To run another\
+release, replace the tag with one from the [releases page](https://github.com/jonatsu/serial-mcp-server/releases).\
+Use this repository's URL: the `serial-mcp-server` package on PyPI is the upstream project, which lacks this fork's\
+features.
 
 ## Check that it works
 

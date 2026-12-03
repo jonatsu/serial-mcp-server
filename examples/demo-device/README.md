@@ -7,10 +7,12 @@ started](../../docs/getting-started.md) walks through a whole session with it. S
   stdlib.
 - **`uart_server.py`** — real UART port. Designed for Raspberry Pi but works with any serial port. Requires pyserial.
 
+Run every command on this page from the repository's root directory.
+
 ## Quick start (PTY — local)
 
 ```bash
-python3 pty_server.py
+python3 examples/demo-device/pty_server.py
 ```
 
 Output:
@@ -28,11 +30,11 @@ Connect to: /dev/pts/10
 pip install pyserial
 
 # Default: /dev/serial0 at 115200 baud
-python3 uart_server.py
+python3 examples/demo-device/uart_server.py
 
 # Custom port and baud rate
-python3 uart_server.py --port /dev/ttyAMA0
-python3 uart_server.py --port /dev/ttyUSB0 --baud 9600
+python3 examples/demo-device/uart_server.py --port /dev/ttyAMA0
+python3 examples/demo-device/uart_server.py --port /dev/ttyUSB0 --baud 9600
 ```
 
 Connect from your dev machine using the USB-to-serial adapter port (e.g. `/dev/ttyUSB0` on Linux,\
@@ -40,13 +42,8 @@ Connect from your dev machine using the USB-to-serial adapter port (e.g. `/dev/t
 
 ## Test with the Serial MCP server
 
-```
-serial.open  →  { "port": "/dev/pts/10" }
-serial.write →  { "connection_id": "...", "data": "ping", "append_newline": true }
-serial.readline → { "connection_id": "..." }
-```
-
-Type `help` to see all available commands.
+To drive the device from an agent, follow [Getting started](../../docs/getting-started.md#talk-to-the-device). To see\
+the device's commands, ask the agent to send `help`, or read the [protocol spec](demo-device-spec.md).
 
 ## Protocol spec
 
@@ -63,15 +60,16 @@ that project and register the copy.
 
 ## Plugin
 
-See [demo_device_plugin.py](demo_device_plugin.py). Plugins are off by default. Start the server with\
-`SERIAL_MCP_PLUGINS=all` or `SERIAL_MCP_PLUGINS=demo_device_plugin`, the plugin's file name without `.py`. The plugin\
-file must lie inside the plugins directory, `.serial_mcp/plugins/` under the data root, which `SERIAL_MCP_SPEC_ROOT`\
-moves. See [Enabling plugins](../../docs/how-to/use-plugins.md#enabling-plugins) and [Installing a\
-plugin](../../docs/how-to/use-plugins.md#installing-a-plugin) for the rules. Copy the file there and load it:
+See [demo_device_plugin.py](demo_device_plugin.py). Plugins are off by default, and the plugin file must lie inside the\
+plugins directory, `.serial_mcp/plugins/` under the data root, which `SERIAL_MCP_SPEC_ROOT` moves. Copy it there:
 
-```
-serial.plugin.load  →  { "path": ".serial_mcp/plugins/demo_device_plugin.py" }
+```bash
+mkdir -p .serial_mcp/plugins && cp examples/demo-device/demo_device_plugin.py .serial_mcp/plugins/
 ```
 
-A relative `path` resolves against the server's working directory, so this one works when the server runs from the\
-project root. A plugin allowed by `SERIAL_MCP_PLUGINS` also loads by itself when the server starts.
+Allow the plugin by name when you start the server: `SERIAL_MCP_PLUGINS=demo_device_plugin`, the plugin's file name\
+without `.py`. A plugin copied before the server starts and allowed this way loads at start. If you copy it while the\
+server already runs with the plugin allowed, call `serial.plugin.load` with the path\
+`.serial_mcp/plugins/demo_device_plugin.py`. The [tools reference](../../docs/reference/tools.md#serialpluginload) says\
+how the server resolves a relative path. See [Enabling plugins](../../docs/how-to/use-plugins.md#enabling-plugins) and\
+[Installing a plugin](../../docs/how-to/use-plugins.md#installing-a-plugin) for the rules.
