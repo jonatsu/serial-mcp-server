@@ -4,7 +4,9 @@
 
 Do not open a public issue for a suspected vulnerability. Report it through GitHub's private vulnerability reporting\
 instead: open the repository's [Security tab](https://github.com/jonatsu/serial-mcp-server/security) and choose\
-**Report a vulnerability**. The report stays private until an advisory is published.
+**Report a vulnerability**. The report stays private until an advisory is published. This project is a fork of\
+[es617/serial-mcp-server](https://github.com/es617/serial-mcp-server); if the flaw looks like it is also there, report\
+it here and say so, and I pass it on to upstream once it is confirmed.
 
 Include:
 
