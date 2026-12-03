@@ -111,7 +111,7 @@ TOOLS: list[Tool] = [
         annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False),
         description=(
             "Use before writing a new script, to find one the user already keeps: lists the script files in the "
-            "scripts directory (SERIAL_MCP_SCRIPTS_DIR) with their sizes and first comment lines."
+            "scripts directory (SERIAL_MCP_SCRIPTS_DIR) with their sizes and first nonempty comment lines."
         ),
         inputSchema={"type": "object", "properties": {}, "required": []},
     ),
@@ -406,7 +406,7 @@ async def handle_script_cancel(state: SerialState, args: dict[str, Any]) -> dict
 
 
 def _list_scripts(root: Path) -> list[dict[str, Any]]:
-    """List the regular files directly in *root*, by name, with their sizes and first comment lines.
+    """List the regular files directly in *root*, by name, with their sizes and first nonempty comment lines.
 
     Subdirectories and symbolic links are skipped, and a missing directory gives an empty list. A file that
     cannot be read is logged and left out.
@@ -423,10 +423,11 @@ def _list_scripts(root: Path) -> list[dict[str, Any]]:
                 continue
             description = None
             with path.open("r", encoding="utf-8", errors="replace") as source_file:
-                for line in source_file:
+                for line in source_file:  # the first nonempty comment line, as the parser chooses it
                     if line.lstrip().startswith("#"):
                         description = line.lstrip()[1:].strip() or None
-                        break
+                        if description:
+                            break
             scripts.append({"name": path.name, "size": info.st_size, "description": description})
         except OSError as exc:
             logger.warning("Skipping unreadable script %s: %s", path.name, exc)

@@ -758,7 +758,7 @@ List the regular files directly in `SERIAL_MCP_SCRIPTS_DIR`. The tool skips subd
 
 Returns\
 `{ "ok": true, "scripts": [{ "name": "boot-smoke.script", "size": 412, "description": "Boot check" }], "count": 1 }`.\
-`size` is in bytes, and `description` is the first comment line of the file, or `null` when it has none.
+`size` is in bytes, and `description` is the first nonempty comment line of the file, or `null` when it has none.
 
 ### serial.script.template
 

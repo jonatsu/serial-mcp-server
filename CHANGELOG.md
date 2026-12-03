@@ -5,6 +5,11 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ## Unreleased
 
+### Fixed
+
+- `serial.script.list` describes a script by its first nonempty comment line, as a run does. Before, a script that\
+  opened with an empty `#` line was listed with no description.
+
 ## 0.3.0
 
 ### Added

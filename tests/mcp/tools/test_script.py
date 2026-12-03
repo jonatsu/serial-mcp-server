@@ -41,6 +41,7 @@ from serial_mcp_server.mcp.tools.script import (
 from serial_mcp_server.port.buffer import SerialBuffer
 from serial_mcp_server.port.writer import SerialWriter
 from serial_mcp_server.portlog.log import PortLog
+from serial_mcp_server.script import parse
 from serial_mcp_server.script.directives import DIRECTIVES
 from serial_mcp_server.script.runner import ScriptRunner
 from tests.helpers import reconfigure, start_request
@@ -550,6 +551,19 @@ class TestScriptDirectory:
         assert result["scripts"] == [
             {"name": "boot.script", "size": len(content.encode()), "description": "boot smoke test"}
         ]
+
+    async def test_list_skips_empty_comments_as_the_parser_does(self, connected_entry, script_env):
+        state, _conn = connected_entry
+        content = "#\n  #   \n# boot smoke test\nversion\n"
+        (script_env / "boot.script").write_text(content, encoding="utf-8")
+
+        result = await handle_script_list(state, {})
+
+        assert (
+            result["scripts"][0]["description"]
+            == parse(content, {}, script_env).description
+            == "boot smoke test"
+        )
 
     async def test_scripts_directory_comes_from_settings_not_a_later_environment_change(
         self, connected_entry, script_env, monkeypatch, tmp_path

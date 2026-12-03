@@ -67,7 +67,7 @@ class Script:
     """A fully validated script."""
 
     steps: tuple[Step, ...]
-    description: str | None  # the first comment line, without its marker
+    description: str | None  # the first nonempty comment line, without its marker
     variable_names: tuple[str, ...]  # names supplied to the parser, never their values
     sha256: str  # of the source text as UTF-8
 
