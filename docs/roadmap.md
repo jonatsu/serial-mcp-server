@@ -9,17 +9,14 @@ Sections are in priority order, and so are the items within each section: defect
 security and operations, then features, test gaps, platforms, and internal structure and tooling. Place a new item by\
 the same rule.
 
-Most items were collected from the archived\
-[pacing, logging, and script plan](plans/archive/pacing-logging-scripts-implementation-plan.md) and\
-[script runner design](plans/archive/script-runner-design.md) on 10 October 2026. An item with another source names it.
-
 ## Fix list
 
-These items are queued next, in this order. Each links to its entry below, which says what is wrong and why it\
-matters; remove a line when its entry goes. An item blocked on evidence keeps its place, and work continues with the\
-next one.
+These items are the ones chosen for the next rounds of work, and this order overrides the section order below. Each\
+links to its entry, which says what is wrong and why it matters; remove a line when its entry goes. An item blocked on\
+evidence keeps its place, and work continues with the next one.
 
-01. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
+01. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)\
+    (blocked until the symptom recurs)
 02. [Read positions in the port log](#read-positions-in-the-port-log)
 03. [Terminal control sequences in the text log](#terminal-control-sequences-in-the-text-log)
 04. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
@@ -35,18 +32,33 @@ next one.
 
 ### Intermittent mirror transmit-log mismatch
 
-One local integration run logged 4,303 mirror-input bytes where the harness expected 4,304. Received output matched\
-the expected device replies, log formats agreed on received bytes, and no admission loss was reported. Earlier runs\
-and the evidence-retaining recheck logged all expected input. The failed run's temporary files were removed, so the\
+One local integration run logged 4,303 mirror-input bytes where the harness expected 4,304. Received output matched the\
+expected device replies, log formats agreed on received bytes, and no admission loss was reported. Earlier runs, and\
+a rerun that kept its files, logged all expected input. The failed run's temporary files were removed, so the\
 missing byte and cause remain unknown. Retain failed harness artifacts and locate the first transmit-byte mismatch\
 before deciding whether input transport or log accounting needs a fix.
 
 ### Long command lines overwrite the mirrored terminal
 
-The user reports that long command lines overwrite the current row through the mirror while direct serial access works.\
-The symptom disappeared after the serial device rebooted, with no Minicom changes. The cause remains unconfirmed.\
-The [open investigation](investigations/mirror-long-line-overwrite.md) records the working terminal state, local\
-reproduction, hypotheses, and evidence needed on recurrence. Further hardware access requires fresh permission.
+On a real device, long command lines overwrote the current row through the mirror while direct serial access worked,\
+until a reboot of the device cleared it. The cause is unconfirmed. The [open\
+investigation](investigations/mirror-long-line-overwrite.md) holds the evidence and what to capture when it recurs.\
+Work on the device's hardware needs my go-ahead each time.
+
+### The command-line runner and server-only variables
+
+`serial_mcp_script` validates every `SERIAL_MCP_*` variable but uses only the data, file, log-format, and script\
+settings (`cli.py`). An invalid server-only value, such as `SERIAL_MCP_MIRROR`, stops it with exit status 2,\
+`SERIAL_MCP_LOG_LEVEL` has no effect on it, and it records a port log whatever `SERIAL_MCP_LOG` says. Decide which\
+variables the command honours, and validate only those.
+
+### Demo plugin replies out of step
+
+The demo plugin reads up to the first `> ` prompt, so the boot banner left in the buffer answers the first command, and\
+a failed read leaves a reply that the next command then receives. Clearing the buffer before each command would fix the\
+reference example; whether plugins need a helper for it is the design question. The demo plugin and the example in\
+[Use plugins](how-to/use-plugins.md) also read `reply["data"]` without checking `ok`, so a failed read surfaces as a\
+confusing `not_found`.
 
 ### An unbounded join in the script-run cleanup
 
@@ -56,9 +68,8 @@ Bounding it needs a decision on releasing the connection's claim while the runne
 
 ### Shutdown limit and worker threads
 
-`SHUTDOWN_LIMIT_SECONDS` (0.25 s) in `mcp/server.py` abandons `stop_connections` when it runs long, but AnyIO worker\
-threads are not daemon threads, so the interpreter may still wait for it at exit. Not verified end to end. From the\
-code comment review.
+The shutdown limit, `SHUTDOWN_LIMIT_SECONDS` in `mcp/server.py`, abandons `stop_connections` when it runs long, but\
+AnyIO worker threads are not daemon threads, so the interpreter may still wait for it at exit. Not verified end to end.
 
 ### Script termination still waits for blocking I/O
 
@@ -77,11 +88,11 @@ unexpectedly, so file-send events do not underreport completed work.
 
 ### Terminal control sequences in the text log
 
-The `text` and `lines` log formats write device output as decoded text, control characters included. A getty or\
-systemd can send terminal queries, such as `ESC[6n` and DCS `+q` requests, and printing such a log with `cat` makes the\
-reader's terminal answer them into its own input; in the field report the terminal had to be killed. Tool results are\
-JSON and safe. A sanitizing option for the text formats, which escapes control sequences visibly, would make the log\
-safe to print.
+The `text` and `lines` log formats write device output as decoded text, control characters included. A getty or systemd\
+can send terminal queries, such as `ESC[6n` and DCS `+q` requests, and printing such a log with `cat` makes the\
+reader's terminal answer them into its own input; in field use on real hardware the terminal had to be killed. Tool\
+results are JSON and safe. A sanitizing option for the text formats, which escapes control sequences visibly, would\
+make the log safe to print.
 
 ### Log and result rotation
 
@@ -98,10 +109,10 @@ front matter, and `serial.spec.read` then returns its content. [Goals](goals.md)
 file access staying inside the data directories. Confining specs to the data directory would remove the exception, but\
 it breaks anyone who registers specs from elsewhere in the project, so it needs a review of both tools first.
 
-### Default data directory
+### Logs and traces can land in another project's tree
 
-The default log directory, `<spec root>/logs/`, can sit inside another project's tree, where `.gitignore` does not\
-cover it. A per-user state directory would avoid that.
+The data directory's `logs/` and `traces/` folders can sit inside another project's tree, where its `.gitignore` does\
+not cover them. A per-user state directory as their default would avoid that.
 
 ### Directory modes
 
@@ -130,14 +141,15 @@ files differently and a connection can log to several at once.
 
 ### Default write pacing
 
-Pacing is off by default. On a target whose UART overruns, a long unpaced line loses characters, and the field report\
-saw lines of 198 to 217 bytes lose characters until `inter_char_delay_ms: 8` was set. A conservative default, or\
-pacing remembered per port or per spec, would prevent the loss at the cost of slower writes to devices that need none.
+Pacing is off by default. On a target whose UART overruns, a long unpaced line loses characters: in field use, lines\
+of 198 to 217 bytes lost characters until `inter_char_delay_ms: 8` was set. A conservative default, or pacing\
+remembered per port or per spec, would prevent the loss. It needs a design rather than a fix, because a default slows\
+writes to every device, including those that need no pacing.
 
 ### Stable port names
 
-A USB adapter can come back under another name, such as `/dev/ttyACM1` after `/dev/ttyACM0`, and the field report\
-opened the wrong port twice. `serial.open` accepts a `/dev/serial/by-id/` path, but `serial.list_ports` does not show\
+A USB adapter can come back under another name, such as `/dev/ttyACM1` after `/dev/ttyACM0`, and in field use the\
+wrong port was opened twice. `serial.open` accepts a `/dev/serial/by-id/` path, but `serial.list_ports` does not show\
 it next to each port. Listing that path, or letting `serial.open` match a USB serial number, would avoid the mix-up.
 
 ### Server version for the agent
@@ -152,21 +164,6 @@ server is newer. The version reaches the client only in the MCP handshake. Repor
 RFC 2217 or as a raw `socket://` stream, cannot be used. pyserial opens these through `serial_for_url`. A design should\
 decide how the mirror, control lines, and `exclusive` behave on such a port, and how the agent is kept to the hosts the\
 operator allows.
-
-### The command-line runner and server-only variables
-
-`serial_mcp_script` validates every `SERIAL_MCP_*` variable but uses only the data, file, log-format, and script\
-settings (`cli.py`). An invalid server-only value, such as `SERIAL_MCP_MIRROR`, stops it with exit status 2,\
-`SERIAL_MCP_LOG_LEVEL` has no effect on it, and it records a port log whatever `SERIAL_MCP_LOG` says. Decide which\
-variables the command honours, and validate only those.
-
-### Demo plugin replies out of step
-
-The demo plugin reads up to the first `> ` prompt, so the boot banner left in the buffer answers the first command, and\
-a failed read leaves a reply that the next command then receives. Clearing the buffer before each command would fix the\
-reference example; whether plugins need a helper for it is the design question. The demo plugin and the example in\
-[Use plugins](how-to/use-plugins.md) also read `reply["data"]` without checking `ok`, so a failed read surfaces as a\
-confusing `not_found`.
 
 ### A cleanup block for scripts
 
@@ -193,18 +190,17 @@ so removing one protection does not fail a test. Tests should isolate each layer
 
 ### Wall-clock bounds
 
-No test bounds the shutdown time (0.25 s), the `serial.send_file` delay, the file-mode check under a restrictive umask,\
+No test bounds the shutdown limit, the `serial.send_file` delay, the file-mode check under a restrictive umask,\
 or the runner's one-wake polling.
 
 ### Behavior pinned only indirectly
 
-The final conformance review of the script work listed behavior that no test pins directly: the five-second held-cancel\
-wait and claim release, the plugin path through `handle_write`, consumption at runner level, `window_overflow` in the\
-result, the end-of-stream branch inside a wait, `O_NOFOLLOW` and `O_EXCL` in `open_exclusive` (masked by the\
-symbolic-link pre-check), a strictly increasing `t` in the log, the 500 ms idle default, the top-level fields of\
-`serial.script.status`, repeated `--var`, exit status 2 for a run that ends cancelled without an interrupt, a flush\
-that cancels a running paced job, `serial.close` during a paced write at handler level, and signalling every thread\
-before joining.
+No test pins this script and port behavior directly: the five-second held-cancel wait and claim release, the plugin\
+path through `handle_write`, consumption at runner level, `window_overflow` in the result, the end-of-stream branch\
+inside a wait, `O_NOFOLLOW` and `O_EXCL` in `open_exclusive` (masked by the symbolic-link pre-check), a strictly\
+increasing `t` in the log, the 500 ms idle default, the top-level fields of `serial.script.status`, repeated `--var`,\
+exit status 2 for a run that ends cancelled without an interrupt, a flush that cancels a running paced job,\
+`serial.close` during a paced write at handler level, and signalling every thread before joining.
 
 ## Platform Support
 
@@ -217,7 +213,7 @@ inodes and `/proc`, so they are weaker there and untested.
 
 ### Limits scattered across modules
 
-Fixed limits and defaults, such as the 1 MiB read cap in `mcp/tools/io.py`, the mirror's output limit in\
+Fixed limits and defaults, such as the read cap in `mcp/tools/io.py`, the mirror's output limit in\
 `port/mirror.py`, the port log's admission limits in `portlog/log.py`, and the pulse cap in `mcp/tools/lines.py`, are\
 module constants spread across the package rather than kept in one place. The documentation repeats many of them by\
 hand and has drifted from several. Collecting them in one module would let one reference page list them and a test\
@@ -225,8 +221,8 @@ keep that page true.
 
 ### Generate the tools reference
 
-[The tools reference](reference/tools.md) restates every tool's schema by hand, and drifted from the code in several\
-places before the documentation overhaul. Generating its argument tables from the `Tool(...)` definitions, or a test\
+[The tools reference](reference/tools.md) restates every tool's schema by hand, so it drifts from the code whenever a\
+tool changes without it. Generating its argument tables from the `Tool(...)` definitions, or a test\
 that compares them, would keep it true. The existing tests check only that the variable and directive names match.
 
 ### Write jobs below the MCP layer
@@ -238,8 +234,8 @@ need them moved down; nothing needs that today. From the\
 ### Hook and Ruff updates
 
 Dependabot updates `uv.lock` only within the ranges in `pyproject.toml` (`versioning-strategy: lockfile-only`), so it\
-never moves the exact `ruff==0.17.0` pin, and the hook revisions in `.pre-commit-config.yaml` are outside its reach.\
-Ruff and the hooks therefore stay where they are until someone updates them. A monthly scheduled workflow could run\
-`pre-commit autoupdate` and open a pull request; when it moves ruff-pre-commit, the same change must raise the `ruff`\
-pin in the `dev` group and relock. Until then, run `pre-commit autoupdate` by hand now and then, keeping betterleaks on\
-its stable major as its comment says.
+never moves the exact `ruff` pin in the `dev` group, and the hook revisions in `.pre-commit-config.yaml` are outside\
+its reach. Ruff and the hooks therefore stay where they are until someone updates them. A monthly scheduled workflow\
+could run `pre-commit autoupdate` and open a pull request; when it moves ruff-pre-commit, the same change must raise\
+the `ruff` pin in the `dev` group and relock. Until then, run `pre-commit autoupdate` by hand now and then, keeping\
+betterleaks on its stable major as its comment says.

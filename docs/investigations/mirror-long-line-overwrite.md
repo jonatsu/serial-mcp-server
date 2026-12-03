@@ -1,12 +1,16 @@
 # Open investigation: long command lines overwrite the mirrored terminal
 
-Status: open; the reported failure has no confirmed cause or verified fix.
+Status: open; the reported failure has no confirmed cause or verified fix.\
+Recorded on 19 October 2026 at commit `41e1dad`, after v0.2.4; the local reproduction below ran on that code.
+
+To get a display working again now, try the wrapping fix in [Share a port](../how-to/share-a-port.md#fix-the-display).\
+It matches the local reproduction below, but it is not what cleared the reported case.
 
 ## Reported behavior
 
 Long command lines sometimes overwrite the current row instead of continuing on the next row.\
-The user reports this through the mirror while serial-mcp owns the serial port.\
-Direct serial access with Minicom works correctly according to the user.
+I saw this on a real device through the mirror while serial-mcp owned the serial port.\
+Direct serial access with Minicom worked correctly.
 
 The affected mirror command is:
 
@@ -14,10 +18,10 @@ The affected mirror command is:
 minicom -b 115200 -D /tmp/serial-mcp0
 ```
 
-Minicom line wrapping was off by default. The user has adding carriage returns to line feeds enabled.\
+Minicom line wrapping was off by default. Minicom's option to add a carriage return to each line feed was on.\
 The host terminal width during the failure is unknown.
 
-The symptom disappeared after the serial device rebooted. The user changed nothing on the Minicom side.\
+The symptom disappeared after the serial device rebooted. I changed nothing on the Minicom side.\
 Enabling Minicom wrapping was suggested, but was not the change that preceded recovery.\
 Reboot recovery does not establish which device-side state changed or whether the symptom will return.
 
@@ -27,7 +31,7 @@ Device identity and operational command payloads are omitted from this record.
 
 ## Working device-side terminal state
 
-The user supplied these values from the working session after reboot, through the mirrored connection.\
+I captured these values from the working session after reboot, through the mirrored connection.\
 They describe the serial device's terminal state, not a measurement of the host terminal window.\
 No corresponding capture exists from the failing session.
 
@@ -47,8 +51,8 @@ printf 'TERM=%s\n' "$TERM"
 TERM=vt220
 ```
 
-The device reports 313 columns, so the example command lines fit without reaching that width.\
-Their successful display therefore does not demonstrate correct wrapping at the device's current column boundary.
+The device reports 313 columns. The command lines tried after the reboot were shorter than that, so they never reached\
+the device's wrap point, and their correct display does not test how the device wraps.
 
 ## Local reproduction and its limits
 
@@ -68,12 +72,10 @@ That repair must not be treated as a verified fix for this report.
 ## Hypothesis and unresolved questions
 
 A mismatch between the device shell's assumed width and Minicom's display width is a working hypothesis.\
-Device-side terminal or line-editing state that resets on reboot is another aspect to investigate.\
-Neither hypothesis is confirmed by the working-state capture.
+Device-side terminal or line-editing state that resets on reboot is another aspect to investigate.
 
 The failing device-side width, shell width, terminal modes, and actual display control bytes remain unknown.\
-The mechanism that established the working device-side size of 93 rows and 313 columns is also unknown.\
-Minicom's unchanged configuration rules out changing its wrap option as the observed recovery action.
+The mechanism that established the working device-side size of 93 rows and 313 columns is also unknown.
 
 ## Evidence to collect on recurrence
 
@@ -92,7 +94,7 @@ Determine whether another agent or script changed terminal state or sent input b
 For a controlled reproduction, compare received serial bytes with mirror delivery and rendered cursor movement.\
 Preserve carriage returns, line feeds, and escape sequences exactly; do not normalize the transport to mask rendering.\
 Use harmless sample input and keep device identities and operational payloads out of retained captures.\
-Further hardware access requires fresh permission.
+Work on the hardware needs my go-ahead each time.
 
 Close this investigation only after evidence explains the original failure and verifies the correction.\
 A matching local symptom or disappearance after reboot alone is insufficient.
