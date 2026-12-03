@@ -85,8 +85,8 @@ The agent can do only what the tools allow, and the server enforces each limit i
 - File access is confined, with one exception. Script files load only from the scripts directory, and\
   `serial.send_file` reads only from the files directory. Both are subdirectories of the data directory by default. The\
   exception is specs: the agent can register and read a spec from anywhere in the project directory, the parent of the\
-  data directory, as [the roadmap](../roadmap.md#spec-registration-reads-any-project-file) records. Logs and result\
-  files are created owner-only.
+  data directory, as [the roadmap](../roadmap.md#spec-registration-reads-any-project-file) records. Logs, result\
+  files, the trace, and the directories the server creates for them are owner-only.
 - Every tool call is recorded in the trace, so you can see afterwards what the agent did.
 
 The server does not make the device safe from the agent. A write can reset a board, erase flash, or move an actuator,\

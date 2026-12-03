@@ -25,6 +25,30 @@ def log_base_name(prefix: str, now: datetime, number: int) -> str:
     return base if number == 0 else f"{base}-{number}"
 
 
+def make_private_dirs(directory: Path) -> None:
+    """Create *directory* and each missing parent with ``DIR_MODE``; leave existing directories as they are.
+
+    ``Path.mkdir(parents=True, mode=...)`` gives the mode only to the last directory, so the parents it creates get
+    the umask's default and other users can list them. An existing directory keeps its mode, because it may belong
+    to the operator's own layout.
+
+    Raises:
+        OSError: A directory cannot be created, or a component of the path exists and is not a directory.
+    """
+    missing: list[Path] = []
+    current = directory
+    while not current.is_dir() and current.parent != current:
+        missing.append(current)
+        current = current.parent
+    for path in reversed(missing):
+        try:
+            os.mkdir(path, DIR_MODE)
+        except FileExistsError:
+            # Another process may have created the directory meanwhile; a file in the way is an error.
+            if not path.is_dir():
+                raise
+
+
 def open_exclusive(path: Path) -> BinaryIO:
     """Create *path* for writing; never follow a symlink or reuse an existing file.
 

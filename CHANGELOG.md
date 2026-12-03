@@ -5,6 +5,12 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ## Unreleased
 
+### Fixed
+
+- Every directory the server or `serial_mcp_script` creates for port logs, result files, and the trace is readable by\
+  its owner only (mode `0700`). Before, only the last directory got that mode, and the others, such as the data\
+  directory, let other users list their contents. A directory that already exists keeps its mode.
+
 ## 0.3.1 - 2026-12-03
 
 ### Added

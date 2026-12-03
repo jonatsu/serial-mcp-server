@@ -64,6 +64,18 @@ class TestOpenLogFiles:
             assert stat.S_IMODE(path.stat().st_mode) & 0o077 == 0
 
     @POSIX_ONLY
+    def test_every_directory_it_creates_is_private_to_the_owner(self, tmp_path):
+        previous = os.umask(0o022)
+        try:
+            opened = open_log_files(tmp_path / "data" / "logs", ("text",), NOW)
+        finally:
+            os.umask(previous)
+        self.close_all(opened)
+
+        for directory in (tmp_path / "data", tmp_path / "data" / "logs"):
+            assert stat.S_IMODE(directory.stat().st_mode) == 0o700
+
+    @POSIX_ONLY
     def test_a_symlink_at_the_next_name_is_never_followed(self, tmp_path):
         outside = tmp_path / "outside.txt"
         outside.write_text("keep me")

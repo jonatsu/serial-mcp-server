@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TextIO
 
 from serial_mcp_server.config import DEFAULT_TRACE_MAX_BYTES
-from serial_mcp_server.private_files import FILE_MODE
+from serial_mcp_server.private_files import FILE_MODE, make_private_dirs
 
 if TYPE_CHECKING:
     from serial_mcp_server.config import Settings
@@ -65,7 +65,7 @@ def _truncated(value: Any, max_bytes: int) -> Any:
 def _open_trace_file(file_path: str) -> TextIO:
     """Open the trace file for appending, owner-only, without following a symbolic link at its path."""
     p = Path(file_path)
-    p.parent.mkdir(parents=True, exist_ok=True)
+    make_private_dirs(p.parent)
     # Open atomically without following symlinks (TOCTOU-safe)
     nofollow = getattr(os, "O_NOFOLLOW", 0)
     if nofollow:

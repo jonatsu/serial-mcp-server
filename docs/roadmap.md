@@ -79,11 +79,6 @@ result the agent sees, and model fields are snake_case for attribute access. Und
 the client. `plugin_api` re-exports `Tool` and `ToolAnnotations`, so their snake_case attributes are a breaking change\
 for plugins and need a minor release.
 
-### Directory modes
-
-Creating a log directory sets mode `0700` only on the last directory it creates and never tightens an existing one.\
-File contents stay private, because files are created `0600`.
-
 ## Features That Need a Design
 
 ### Read positions in the port log

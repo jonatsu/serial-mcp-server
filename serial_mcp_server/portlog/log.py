@@ -34,7 +34,12 @@ from serial_mcp_server.portlog.formats import (
     WriterOptions,
 )
 from serial_mcp_server.portlog.request import LogRequest
-from serial_mcp_server.private_files import DIR_MODE, MAX_NAME_COLLISIONS, log_base_name, open_exclusive
+from serial_mcp_server.private_files import (
+    MAX_NAME_COLLISIONS,
+    log_base_name,
+    make_private_dirs,
+    open_exclusive,
+)
 
 logger = logging.getLogger("serial_mcp_server")
 
@@ -382,7 +387,7 @@ def open_log_files(
     Raises:
         OSError: The directory cannot be created, or every name up to the limit is taken.
     """
-    directory.mkdir(parents=True, exist_ok=True, mode=DIR_MODE)
+    make_private_dirs(directory)
     for number in range(MAX_NAME_COLLISIONS):
         base = log_base_name(LOG_FILE_PREFIX, now, number)
         paths = {name: directory / f"{base}.{FORMATS[name].extension}" for name in formats}

@@ -12,10 +12,10 @@ from pathlib import Path
 from typing import BinaryIO
 
 from serial_mcp_server.private_files import (
-    DIR_MODE,
     FILE_MODE,
     MAX_NAME_COLLISIONS,
     log_base_name,
+    make_private_dirs,
     open_exclusive,
 )
 from serial_mcp_server.script.model import StepKind
@@ -160,11 +160,11 @@ def open_result_file(metadata: RunMetadata, started_at: datetime) -> tuple[Path,
     """
     if metadata.result_path is not None:
         path = metadata.result_path
-        path.parent.mkdir(parents=True, exist_ok=True, mode=DIR_MODE)
+        make_private_dirs(path.parent)
         return path, open_exclusive(path)
 
     directory = metadata.result_directory
-    directory.mkdir(parents=True, exist_ok=True, mode=DIR_MODE)
+    make_private_dirs(directory)
     timestamp = started_at.astimezone()
     for number in range(MAX_NAME_COLLISIONS):
         base = log_base_name(RESULT_PREFIX, timestamp, number)
