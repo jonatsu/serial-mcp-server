@@ -48,7 +48,7 @@ record into the log, and the log knows nothing about a port.
 `serial.script.run` and the command. `mcp/` and `cli.py` are the two callers of that engine, and `cli.py` imports\
 nothing from `mcp/`, so a script run from the command line needs none of the MCP server's connection state.\
 `plugin_api.py` is on top because it re-exports the MCP server's response builders, state type, and handlers for\
-plugins. `cli.py` and `plugin_api.py` never import each other. The archived [package layout\
+plugins. `cli.py` and `plugin_api.py` never import each other. The [package layout\
 design](package-layout.md) is the source for this layering.
 
 ## How a tool call reaches its handler
