@@ -130,10 +130,27 @@ print("left the block", flush=True)
 """
 
 
-def _run_deadline_child(block_seconds: float) -> tuple[subprocess.CompletedProcess[str], float]:
+# A second Ctrl-C during the stop: the block raises while the stop's worker, a non-daemon thread, still runs, and
+# the interpreter would wait for that thread at exit.
+_INTERRUPTED_CHILD = """
+import threading, time
+from serial_mcp_server.port.connection import exit_deadline
+worker = threading.Thread(target=time.sleep, args=(20,), name="stuck-stop")
+worker.start()
+try:
+    with exit_deadline(7, seconds=0.3):
+        raise KeyboardInterrupt
+except KeyboardInterrupt:
+    pass
+"""
+
+
+def _run_deadline_child(
+    block_seconds: float, code: str = _DEADLINE_CHILD
+) -> tuple[subprocess.CompletedProcess[str], float]:
     start = time.monotonic()
     child = subprocess.run(  # noqa: S603 - fixed interpreter and code
-        [sys.executable, "-c", _DEADLINE_CHILD, str(block_seconds)],
+        [sys.executable, "-c", code, str(block_seconds)],
         capture_output=True,
         text=True,
         timeout=30,
@@ -150,6 +167,14 @@ def test_a_block_that_overruns_the_exit_deadline_ends_the_process_naming_the_stu
     assert "stuck-close" in child.stderr
     # The stuck thread is not a daemon thread, so only os._exit can end the process before its 60 s sleep.
     assert elapsed < 10
+
+
+def test_an_interrupt_that_leaves_the_block_keeps_the_exit_deadline():
+    child, elapsed = _run_deadline_child(block_seconds=0, code=_INTERRUPTED_CHILD)
+
+    assert child.returncode == 7
+    assert "stuck-stop" in child.stderr
+    assert elapsed < 10  # the stuck worker sleeps 20 s, and only the deadline ends the process sooner
 
 
 def test_a_block_that_ends_in_time_cancels_the_exit_deadline():

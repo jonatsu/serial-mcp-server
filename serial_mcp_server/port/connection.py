@@ -105,17 +105,17 @@ def exit_deadline(status: int, seconds: float = EXIT_DEADLINE_SECONDS) -> Genera
     """Run the block, which ends the process's work; if it is still running after *seconds*, exit with *status*.
 
     Python cannot stop a stuck thread, so the only way past one is to end the whole process: a daemon timer logs
-    the threads still running and calls ``os._exit``, which skips every cleanup that has not run yet. Leaving
-    the block in time cancels the timer.
+    the threads still running and calls ``os._exit``, which skips every cleanup that has not run yet. Finishing
+    the block in time cancels the timer. An exception out of the block, such as a second Ctrl-C, leaves it
+    running: the stop's worker thread may still be stuck, and the interpreter would wait for it at exit. A
+    process that exits in time ends the daemon timer with it.
     """
     timer = threading.Timer(seconds, _force_exit, args=(status, seconds))
     timer.daemon = True
     timer.name = "serial-exit-deadline"
     timer.start()
-    try:
-        yield
-    finally:
-        timer.cancel()
+    yield
+    timer.cancel()
 
 
 def _force_exit(status: int, seconds: float) -> None:

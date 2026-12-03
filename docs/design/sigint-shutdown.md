@@ -33,6 +33,7 @@ itself; see [Script runner](script-runner.md).
 | The first SIGINT, with the Python default handler in place | The runner cancels serving. The shutdown runs and the process exits with status 0. |
 | SIGINT, when the process inherited it as ignored | Nothing happens. The server keeps serving. |
 | Stopping the connections outlasts the exit deadline | When the deadline passes, the process ends at once with status 1. |
+| A second SIGINT while the connections stop | It interrupts the shutdown, and the exit deadline keeps running. A stop that finishes in time exits with status 0; a stuck one ends at the deadline with status 1. |
 | Any other signal, such as SIGTERM or SIGHUP | The default action ends the process at once. The shutdown does not run. |
 
 ## 4. Solution Strategy
