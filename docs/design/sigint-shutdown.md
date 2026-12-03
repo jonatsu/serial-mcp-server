@@ -147,7 +147,7 @@ closure. No unresolved behavior choice remains.
 ## 10. Quality Requirements
 
 The authoritative regression is\
-[`test_the_server_exits_on_sigint_while_its_client_keeps_stdin_open`](../../../tests/mcp/test_stdin.py). It requires\
+[`test_the_server_exits_on_sigint_while_its_client_keeps_stdin_open`](../../tests/mcp/test_stdin.py). It requires\
 one SIGINT, open client stdin, exit within five seconds, status zero, and no traceback.
 
 Qualify the eventual correction at the demonstrated signal/transport overlap, with both the lowest supported\

@@ -4,6 +4,13 @@ How the server's code is organized, for someone about to change it: the package 
 handler, how blocking calls meet cancellation, where configuration comes from, and how plugins load.\
 [CONTRIBUTING](../../CONTRIBUTING.md) holds the workflow around these: setup, checks, tests, and releases.
 
+Each subsystem with its own design document, kept true to the code:
+
+- Read when you change the package layers, configuration loading, or the plugin interface's place:\
+  [Package layout](package-layout.md).
+- Read when you change the script engine, the script language, or run results: [Script runner](script-runner.md).
+- Read when you change how the server stops on Ctrl-C or a closed client: [Shutdown](sigint-shutdown.md).
+
 ## Package layout
 
 The package groups its modules by the capability each one owns. This tree lists the top-level parts, highest layer\
@@ -42,7 +49,7 @@ record into the log, and the log knows nothing about a port.
 nothing from `mcp/`, so a script run from the command line needs none of the MCP server's connection state.\
 `plugin_api.py` is on top because it re-exports the MCP server's response builders, state type, and handlers for\
 plugins. `cli.py` and `plugin_api.py` never import each other. The archived [package layout\
-design](../plans/archive/package-layout-design.md) is the source for this layering.
+design](package-layout.md) is the source for this layering.
 
 ## How a tool call reaches its handler
 

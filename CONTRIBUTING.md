@@ -83,9 +83,10 @@ Each kind of text has one home, so a reader knows where to look and a fact is wr
 | `docs/getting-started.md` | The tutorial: a first session with the demo device. |
 | `docs/how-to/` | One task each, such as setting up a client or sharing a port. |
 | `docs/reference/` | Lookup material: tools, configuration, the script language, and the plugin interface. |
-| `docs/explanation/` | How the parts work and why: concepts for users, internals for contributors. |
+| `docs/explanation/` | How the parts work and why, for users. |
+| `docs/design/` | How the code is built and why, kept true to the code: the internals overview and one design per subsystem. Read before changing a layer, a handler, cancellation, configuration, or plugin loading. |
 | `docs/roadmap.md` | Known work that no plan covers yet. |
-| `docs/plans/` | Designs and implementation plans; finished ones move to `docs/plans/archive/`. |
+| `docs/plans/` | Implementation plans; finished ones move to `docs/plans/archive/`. A plan's design lives in `docs/design/` for good. |
 | `docs/investigations/` | Open investigations of problems whose cause is not yet known. |
 | `CHANGELOG.md` | User-visible changes per release. |
 | `SECURITY.md` | How to report a vulnerability privately, and what counts as one. |
@@ -98,7 +99,7 @@ it. A behavior change updates the document that owns the behavior in the same co
 
 ## Changing the code
 
-[Internals](docs/explanation/internals.md) explains the package layers, how a tool call reaches its handler, how\
+[Internals](docs/design/internals.md) explains the package layers, how a tool call reaches its handler, how\
 blocking calls meet cancellation, where configuration comes from, and how plugins load. Read it before changing any of\
 them.
 
@@ -119,7 +120,7 @@ its tools.
 
 1. Add the `Tool(...)` definition to the appropriate `mcp/tools/*.py` `TOOLS` list
 2. Write the handler function with the signature\
-   [Internals](docs/explanation/internals.md#how-a-tool-call-reaches-its-handler) gives
+   [Internals](docs/design/internals.md#how-a-tool-call-reaches-its-handler) gives
 3. Add the mapping to the `HANDLERS` dict
 4. Add tests in the corresponding `test_*.py`
 5. Keep the text the MCP client sees in step with the behavior: the tool `description` and each property `description`\

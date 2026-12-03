@@ -2,7 +2,7 @@
 
 Status: implemented, 9 October 2026. Units 1 to 11 and the final integration gate are done; the\
 [Execution Record](#execution-record) holds the results. Basis: `main` at `21afcf1`, and the accepted\
-[package layout design](package-layout-design.md) on branch `refactor/package-layout`. The design owns the target\
+[package layout design](../../design/package-layout.md) on branch `refactor/package-layout`. The design owns the target\
 structure, the configuration model, the plugin interface, and the switch to AnyIO; this plan owns the order and the\
 checks.
 

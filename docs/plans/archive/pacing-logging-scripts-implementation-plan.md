@@ -11,7 +11,7 @@ reviewer wording, the preface of the Script Runner Units (the user waived a dedi
 Integration bullets and reviewer paragraph. Unit 8's Changes paragraph was later corrected to the as-built order of\
 argument splitting and substitution. Basis: `main` at `c638652` (feat(mcp): require SDK 1.30 and annotate tools), the\
 pacing review of commits `f5a71d8` and `9a7e45b`, the decisions recorded in [Design Basis](#design-basis), and the\
-[script runner design](script-runner-design.md) for units 8 to 12. Execution record:\
+[script runner design](../../design/script-runner.md) for units 8 to 12. Execution record:\
 [Execution Record](#execution-record) at the end of this plan; the repository has no other tracker.
 
 ## Implementation Overview
@@ -136,7 +136,7 @@ operator-controlled directory, because a free path would let an agent send any r
 over the serial line.
 
 The script runner interprets a text file as a sequence of commands and expectations. Its\
-[design](script-runner-design.md) governs units 8 to 12.
+[design](../../design/script-runner.md) governs units 8 to 12.
 
 ## Shared Preflight
 
@@ -554,8 +554,8 @@ path checks.
 
 ## Script Runner Units
 
-Units 8 to 12 realize the [script runner design](script-runner-design.md). The design owns the script language, the\
-matching model, run states, the tool contracts, and the CLI behavior; these units cite its sections rather than\
+Units 8 to 12 realize the [script runner design](../../design/script-runner.md). The design owns the script language,\
+the matching model, run states, the tool contracts, and the CLI behavior; these units cite its sections rather than\
 restating them. The engine lives in a new package, `serial_mcp_server/script/`, with no MCP import, so the MCP tools\
 (unit 11) and the command-line runner (unit 12) share it.
 
@@ -805,8 +805,9 @@ pseudo-terminal device. Start `examples/demo-device/pty_server.py`. Start the se
 
 The default `code-reviewer` reviews the combined diff for cross-unit correctness.
 
-A fresh reviewer runs `conformance-review` against this plan and the [script runner design](script-runner-design.md),\
-using base `c638652` and the integrated head. No separate spec exists, so conformance coverage is limited.
+A fresh reviewer runs `conformance-review` against this plan and the [script runner\
+design](../../design/script-runner.md), using base `c638652` and the integrated head. No separate spec exists, so\
+conformance coverage is limited.
 
 Record both reviews and close both gates before integration. Merging and pushing still require the user's authorization.
 

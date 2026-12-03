@@ -38,8 +38,8 @@ needs.
 
 - Read before your first change: [CONTRIBUTING](../CONTRIBUTING.md) covers setup, checks, tests, and releases.
 - Read before you change the package's layers, a tool handler, cancellation, configuration loading, or the plugin\
-  loader: [Internals](explanation/internals.md).
-- Read when you want the design or plan behind a finished change: the [archived plans](plans/archive/).
+  loader: [Internals](design/internals.md).
+- Read when you want the plan behind a finished change: the [archived plans](plans/archive/).
 - Read when you run the simulated demo device itself, on a PTY or a real UART, or want its spec and plugin: [Demo\
   device](../examples/demo-device/README.md).
 
