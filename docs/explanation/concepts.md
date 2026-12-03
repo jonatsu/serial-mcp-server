@@ -80,10 +80,14 @@ the device.
 The agent can do only what the tools allow, and the server enforces each limit itself, whatever the agent asks for:
 
 - Plugins run arbitrary Python with the server's privileges, so they are off until `SERIAL_MCP_PLUGINS` enables them,\
-  and the agent can load only plugins the policy allows, from `plugins/` in the data directory.
-- File access is confined. Script files load only from the scripts directory, `serial.send_file` reads only from the\
-  files directory, and specs register only from inside the project directory. Logs and result files are created\
-  owner-only.
+  and the agent can load only plugins the policy allows, from `plugins/` in the data directory. The data directory is\
+  where the server keeps its specs, plugins, scripts, files, logs, and traces, `.serial_mcp/` by default;\
+  [the configuration reference](../reference/configuration.md#the-data-directory) says how the server finds it.
+- File access is confined, with one exception. Script files load only from the scripts directory, and\
+  `serial.send_file` reads only from the files directory. Both are subdirectories of the data directory by default. The\
+  exception is specs: the agent can register and read a spec from anywhere in the project directory, the parent of the\
+  data directory, as [the roadmap](../roadmap.md#spec-registration-reads-any-project-file) records. Logs and result\
+  files are created owner-only.
 - Every tool call is recorded in the trace, so you can see afterwards what the agent did.
 
 The server does not make the device safe from the agent. A write can reset a board, erase flash, or move an actuator,\
@@ -109,8 +113,6 @@ calls one tool instead of composing writes and reads. The agent can draft a plug
 | What it gives the agent | Knowledge of what the device can do | Tools that do it in one call |
 | Needed? | No; raw tools still work | No; raw tools still work |
 | Scope | Attached to one connection with `serial.spec.attach` | Global, for every connection |
-
-Neither needs the other. Together, the spec explains the device and the plugin makes the common operations fast.
 
 ## The port log records the wire
 
