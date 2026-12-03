@@ -5,6 +5,8 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-03
+
 ### Added
 
 - `serial.connections.list` and `serial.open` report `server_version`, the version of the running server. An agent can\
