@@ -13,10 +13,11 @@ Most items were collected from the archived\
 [pacing, logging, and script plan](plans/archive/pacing-logging-scripts-implementation-plan.md) and\
 [script runner design](plans/archive/script-runner-design.md) on 10 October 2026. An item with another source names it.
 
-## Fix list after the documentation overhaul
+## Fix list
 
-These items are queued for the work that follows the documentation overhaul, in this order. Each links to its entry\
-below, which says what is wrong and why it matters; remove a line when its entry goes.
+These items are queued next, in this order. Each links to its entry below, which says what is wrong and why it\
+matters; remove a line when its entry goes. An item blocked on evidence keeps its place, and work continues with the\
+next one.
 
 01. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)
 02. [Read positions in the port log](#read-positions-in-the-port-log)

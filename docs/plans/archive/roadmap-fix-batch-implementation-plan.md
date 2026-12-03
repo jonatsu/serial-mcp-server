@@ -6,7 +6,7 @@ Status: implemented, 30 November 2026. All five units and the final gate are don
 ## Outcome and design basis
 
 Fix the small defects at the top of the [roadmap's fix\
-list](../../roadmap.md#fix-list-after-the-documentation-overhaul) whose correct behavior the code and the documentation\
+list](../../roadmap.md#fix-list) whose correct behavior the code and the documentation\
 already settle, so each lands as a patch-level fix with no public-interface break. The basis is the current\
 implementation and the corrected references in `docs/reference/`, which state the intended behavior; no separate design\
 is needed, because no unit changes an interface. The work serves the reliable-access goal and the untrusted-agent\
