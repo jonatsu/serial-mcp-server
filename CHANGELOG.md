@@ -5,6 +5,12 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ## Unreleased
 
+### Added
+
+- `serial.list_ports` shows each port's `/dev/serial/by-path/` link as `by_path`, named after the USB socket. Use it to\
+  tell identical adapters apart. `by_id` is now left out for adapters that share vendor, product, and serial number,\
+  because udev keeps one `by-id` link for them that can point at either adapter.
+
 ### Fixed
 
 - Every directory the server or `serial_mcp_script` creates for port logs, result files, and the trace is readable by\

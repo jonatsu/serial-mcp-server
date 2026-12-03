@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import time
+from collections import Counter
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -58,6 +59,8 @@ STOPBITS_MAP = {
 
 # udev's links named by USB vendor, product, and serial number; they keep their name when the device reconnects.
 BY_ID_DIR = Path("/dev/serial/by-id")
+# udev's links named by the USB socket the adapter is plugged into; they tell identical adapters apart.
+BY_PATH_DIR = Path("/dev/serial/by-path")
 
 BYTESIZE_MAP = {
     5: pyserial.FIVEBITS,
@@ -81,7 +84,10 @@ TOOLS: list[Tool] = [
             "ports on this machine with their description, USB vendor and product IDs, manufacturer, and serial "
             "number, which identify the device. A USB port that udev names also has by_id, a /dev/serial/by-id/ path that keeps "
             "its name when the adapter reconnects, while a name such as /dev/ttyACM0 can move to another "
-            "device; pass by_id to serial.open when the user names a device rather than a port."
+            "device; pass by_id to serial.open when the user names a device rather than a port. by_path names the "
+            "USB socket instead and stays right while the adapter goes back into the same socket. by_id is left out "
+            "when two adapters share vendor, product, and serial number, because its link can then point at either; "
+            "use by_path for those."
         ),
         inputSchema={"type": "object", "properties": {}, "required": []},
     ),
@@ -248,14 +254,14 @@ TOOLS: list[Tool] = [
 # ---------------------------------------------------------------------------
 
 
-def by_id_links() -> dict[str, str]:
-    """Map each device a ``BY_ID_DIR`` link points to onto that link; empty where the directory is missing.
+def udev_links(directory: Path) -> dict[str, str]:
+    """Map each device a link in *directory* points to onto that link; empty where the directory is missing.
 
     When two links point to one device, the first in sorted order is kept, so the choice is stable.
     """
     links: dict[str, str] = {}
     try:
-        entries = sorted(BY_ID_DIR.iterdir())
+        entries = sorted(directory.iterdir())
     except OSError:
         return links
     for link in entries:
@@ -265,13 +271,21 @@ def by_id_links() -> dict[str, str]:
 
 async def handle_list_ports(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
     ports = await anyio.to_thread.run_sync(serial.tools.list_ports.comports, abandon_on_cancel=True)
-    links = await anyio.to_thread.run_sync(by_id_links, abandon_on_cancel=True)
+    id_links = await anyio.to_thread.run_sync(udev_links, BY_ID_DIR, abandon_on_cancel=True)
+    path_links = await anyio.to_thread.run_sync(udev_links, BY_PATH_DIR, abandon_on_cancel=True)
+    # Adapters that share vendor, product, and serial number (or all lack one) share one by-id name, and udev keeps
+    # a single link for it, which can point at either adapter after a reconnect.
+    identities = Counter((p.vid, p.pid, p.serial_number) for p in ports if p.vid is not None)
     port_list = []
     for p in sorted(ports, key=lambda x: x.device):
         info: dict[str, Any] = {"device": p.device, "description": p.description, "hwid": p.hwid}
-        by_id = links.get(os.path.realpath(p.device))
-        if by_id is not None:
+        device = os.path.realpath(p.device)
+        by_id = id_links.get(device)
+        if by_id is not None and identities[(p.vid, p.pid, p.serial_number)] < 2:
             info["by_id"] = by_id
+        by_path = path_links.get(device)
+        if by_path is not None:
+            info["by_path"] = by_path
         if p.name:
             info["name"] = p.name
         if p.vid is not None:

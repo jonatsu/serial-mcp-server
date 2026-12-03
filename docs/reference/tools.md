@@ -82,6 +82,7 @@ Returns:
     {
       "device": "/dev/ttyUSB0",
       "by_id": "/dev/serial/by-id/usb-FTDI_FT232R_ABC123-if00-port0",
+      "by_path": "/dev/serial/by-path/pci-0000:00:14.0-usb-0:2:1.0-port0",
       "name": "ttyUSB0",
       "description": "USB Serial",
       "hwid": "USB VID:PID=1234:5678",
@@ -104,6 +105,12 @@ strings such as `"0x1234"`.
 A name such as `/dev/ttyACM0` can pass to another adapter when devices reconnect, but the link keeps pointing at the\
 same adapter, so pass it to `serial.open` to be sure of the device. The field appears only where udev made such a link,\
 usually for USB adapters on Linux.
+
+`by_path` is the port's link in `/dev/serial/by-path/`, which udev names after the USB socket the adapter is plugged\
+into. It stays right while the adapter goes back into the same socket, and it tells identical adapters apart. Two\
+adapters with the same vendor, product, and serial number, or with no serial number, share one `by-id` name, and udev\
+keeps one link for it that can point at either adapter after a reconnect. `serial.list_ports` leaves out `by_id` for\
+such adapters, so open them through `by_path`.
 
 ### serial.open
 

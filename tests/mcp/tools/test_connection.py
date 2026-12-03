@@ -95,6 +95,55 @@ class TestListPorts:
         assert listed[str(device)]["by_id"] == str(link)
         assert "by_id" not in listed[str(other)]
 
+    @staticmethod
+    def _usb_ports(tmp_path, serial_numbers):
+        """Two USB adapters with by-id and by-path links; returns the ports and the two link directories."""
+        by_id, by_path = tmp_path / "by-id", tmp_path / "by-path"
+        by_id.mkdir()
+        by_path.mkdir()
+        ports = []
+        for index, serial_number in enumerate(serial_numbers):
+            device = tmp_path / f"ttyUSB{index}"
+            device.touch()
+            (by_id / f"usb-TestCo_Adapter_{serial_number}-if00-{index}").symlink_to(device)
+            (by_path / f"pci-0000:00:14.0-usb-0:{index + 1}:1.0").symlink_to(device)
+            port = MagicMock(device=str(device), description="USB Serial", hwid="USB", vid=0x1A86, pid=0x7523)
+            port.name = device.name
+            port.serial_number = serial_number
+            port.manufacturer = port.product = port.location = None
+            ports.append(port)
+        return ports, by_id, by_path
+
+    async def _list(self, ports, by_id, by_path):
+        with (
+            patch(
+                "serial_mcp_server.mcp.tools.connection.serial.tools.list_ports.comports", return_value=ports
+            ),
+            patch("serial_mcp_server.mcp.tools.connection.BY_ID_DIR", by_id),
+            patch("serial_mcp_server.mcp.tools.connection.BY_PATH_DIR", by_path),
+        ):
+            result = await handle_list_ports(SerialState(), {})
+        return result["ports"]
+
+    async def test_each_port_lists_its_by_path_link(self, tmp_path):
+        ports, by_id, by_path = self._usb_ports(tmp_path, ["A1", "B2"])
+
+        listed = await self._list(ports, by_id, by_path)
+
+        assert [port["by_path"] for port in listed] == [
+            str(by_path / "pci-0000:00:14.0-usb-0:1:1.0"),
+            str(by_path / "pci-0000:00:14.0-usb-0:2:1.0"),
+        ]
+        assert all("by_id" in port for port in listed)
+
+    async def test_adapters_that_share_a_serial_number_get_no_by_id(self, tmp_path):
+        ports, by_id, by_path = self._usb_ports(tmp_path, ["SAME", "SAME"])
+
+        listed = await self._list(ports, by_id, by_path)
+
+        assert all("by_id" not in port for port in listed)
+        assert all("by_path" in port for port in listed)
+
     async def test_list_ports_empty(self):
         state = SerialState()
         with patch(

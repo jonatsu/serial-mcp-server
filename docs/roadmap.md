@@ -18,9 +18,8 @@ evidence keeps its place, and work continues with the next one.
 1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)\
    (waits on a comparison on the device)
 2. [Read positions in the port log](#read-positions-in-the-port-log)
-3. [Stable port names](#stable-port-names)
-4. [Limits scattered across modules](#limits-scattered-across-modules)
-5. [Generate the tools reference](#generate-the-tools-reference)
+3. [Limits scattered across modules](#limits-scattered-across-modules)
+4. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -87,14 +86,6 @@ A read that uses `tail_bytes` returns only the end of what it read, and the rest
 the result says where in the log the read starts and ends, so a caller that needs the omitted part searches the log\
 by hand. Reporting a position needs a design, because the `text`, `lines`, `raw`, and `jsonl` formats lay out their\
 files differently and a connection can log to several at once.
-
-### Stable port names
-
-A USB adapter can come back under another name, such as `/dev/ttyACM1` after `/dev/ttyACM0`, and in field use the\
-wrong port was opened twice. `serial.list_ports` now shows each port's `/dev/serial/by-id/` link, which an agent can\
-open instead. Where udev makes no such link, or two adapters share a serial number, letting `serial.open` match a USB\
-serial number or a `/dev/serial/by-path/` link would still help. That changes the open tool's interface, so it needs a\
-design.
 
 ### Network serial ports
 
