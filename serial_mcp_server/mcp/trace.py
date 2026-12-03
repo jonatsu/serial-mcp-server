@@ -23,6 +23,10 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# Events that ``tail`` returns when the caller gives no count. A larger count is honored, up to what the ring
+# holds, so this is a default, not a limit.
+DEFAULT_TAIL_EVENTS = 50
+
 # ---------------------------------------------------------------------------
 # Sanitize args
 # ---------------------------------------------------------------------------
@@ -138,7 +142,7 @@ class TraceBuffer:
         """Return *args* as this buffer records them: payloads stripped or cut, per its settings."""
         return sanitize_args(args, payloads=self._payloads, max_bytes=self._max_payload_bytes)
 
-    def tail(self, n: int = 50) -> list[dict[str, Any]]:
+    def tail(self, n: int = DEFAULT_TAIL_EVENTS) -> list[dict[str, Any]]:
         if n < 0:
             raise ValueError("n must be a nonnegative integer.")
         if n == 0:

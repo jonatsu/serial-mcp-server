@@ -20,6 +20,22 @@ from serial_mcp_server.mcp.tools.schemas import CONNECTION_ID
 # Tool definitions
 # ---------------------------------------------------------------------------
 
+# Longest pulse, in milliseconds. A larger duration_ms is clamped, not rejected; the reply reports the value
+# used. Ten seconds is far longer than any reset or bootloader pulse needs, and it bounds how long one call
+# holds a line low.
+_MAX_PULSE_MS = 10_000
+# Pulse length when the call gives no duration_ms. About one tenth of a second resets common boards.
+_DEFAULT_PULSE_MS = 100
+
+_PULSE_DURATION_MS = {
+    "type": ["integer", "string"],
+    "default": _DEFAULT_PULSE_MS,
+    "description": (
+        f"Pulse duration in milliseconds (default {_DEFAULT_PULSE_MS}). A longer value than {_MAX_PULSE_MS} "
+        f"is clamped to {_MAX_PULSE_MS}; the reply gives the duration used."
+    ),
+}
+
 TOOLS: list[Tool] = [
     # ---- set_dtr ----
     Tool(
@@ -78,11 +94,7 @@ TOOLS: list[Tool] = [
             "type": "object",
             "properties": {
                 "connection_id": CONNECTION_ID,
-                "duration_ms": {
-                    "type": ["integer", "string"],
-                    "default": 100,
-                    "description": "Pulse duration in milliseconds (default 100).",
-                },
+                "duration_ms": _PULSE_DURATION_MS,
             },
             "required": ["connection_id"],
         },
@@ -99,11 +111,7 @@ TOOLS: list[Tool] = [
             "type": "object",
             "properties": {
                 "connection_id": CONNECTION_ID,
-                "duration_ms": {
-                    "type": ["integer", "string"],
-                    "default": 100,
-                    "description": "Pulse duration in milliseconds (default 100).",
-                },
+                "duration_ms": _PULSE_DURATION_MS,
             },
             "required": ["connection_id"],
         },
@@ -146,13 +154,8 @@ async def handle_set_rts(state: SerialState, args: dict[str, Any]) -> dict[str, 
     )
 
 
-# Longest pulse, in milliseconds. A larger duration_ms is clamped, not rejected; the reply reports the value
-# used.
-_MAX_PULSE_MS = 10_000
-
-
 async def handle_pulse_dtr(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
-    """Pulse DTR low for ``duration_ms`` (100 ms by default, at most ``_MAX_PULSE_MS``), then set it high.
+    """Pulse DTR low for ``duration_ms`` (``_DEFAULT_PULSE_MS`` by default, at most ``_MAX_PULSE_MS``), then set it high.
 
     The wait is an event-loop sleep, so other tools run meanwhile. A request cancelled during the wait still
     sets the line high. ``handle_pulse_rts`` behaves the same way.
@@ -161,7 +164,7 @@ async def handle_pulse_dtr(state: SerialState, args: dict[str, Any]) -> dict[str
     blocked = script_running_error(state, conn.connection_id)
     if blocked is not None:
         return blocked
-    duration_ms = min(int(args.get("duration_ms", 100)), _MAX_PULSE_MS)
+    duration_ms = min(int(args.get("duration_ms", _DEFAULT_PULSE_MS)), _MAX_PULSE_MS)
     conn.ser.dtr = False
     conn.log_slot.event("dtr", value=False)
     try:
@@ -180,7 +183,7 @@ async def handle_pulse_rts(state: SerialState, args: dict[str, Any]) -> dict[str
     blocked = script_running_error(state, conn.connection_id)
     if blocked is not None:
         return blocked
-    duration_ms = min(int(args.get("duration_ms", 100)), _MAX_PULSE_MS)
+    duration_ms = min(int(args.get("duration_ms", _DEFAULT_PULSE_MS)), _MAX_PULSE_MS)
     conn.ser.rts = False
     conn.log_slot.event("rts", value=False)
     try:

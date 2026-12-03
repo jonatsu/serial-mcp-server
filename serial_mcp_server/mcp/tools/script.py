@@ -36,6 +36,10 @@ logger = logging.getLogger("serial_mcp_server")
 MAX_SCRIPT_BYTES = 256 * 1024
 # Largest ``wait_ms`` of ``serial.script.run``. A larger value is rejected, not clamped.
 MAX_WAIT_MS = 60_000
+# Longest ``serial.script.status`` waits for a finished run's thread to close the run's log. When it passes, the
+# status reply carries what the run has so far and may lack the result and log paths. Five seconds covers a slow
+# disk flush without holding up the caller.
+RUN_FINISH_WAIT_SECONDS = 5.0
 
 _RUN_ID = {"type": "string", "description": "The run_id that serial.script.run returned."}
 
@@ -388,9 +392,9 @@ async def handle_script_status(state: SerialState, args: dict[str, Any]) -> dict
         identifier = f"run_id {run_id!r}" if run_id is not None else f"connection_id {connection_id!r}"
         return _err("not_found", f"No retained script run for {identifier}.")
     if run.runner.done.is_set() and not run.finished.is_set():
-        # The runner has a result, but its thread may still be closing the run's log. Wait up to 5 s
-        # for it, so the status carries the final result and log paths; after that, report what there is.
-        await anyio.to_thread.run_sync(run.finished.wait, 5.0, abandon_on_cancel=True)
+        # The runner has a result, but its thread may still be closing the run's log. Wait for it, so the
+        # status carries the final result and log paths; after RUN_FINISH_WAIT_SECONDS, report what there is.
+        await anyio.to_thread.run_sync(run.finished.wait, RUN_FINISH_WAIT_SECONDS, abandon_on_cancel=True)
     return _job_status(run)
 
 

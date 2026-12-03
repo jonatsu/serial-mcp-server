@@ -150,8 +150,8 @@ TOOLS: list[Tool] = [
                 "query": {"type": "string", "description": "Search terms (space-separated)."},
                 "k": {
                     "type": ["integer", "string"],
-                    "description": "Max results to return (default 10).",
-                    "default": 10,
+                    "description": f"Max results to return (default {store.DEFAULT_SEARCH_K}).",
+                    "default": store.DEFAULT_SEARCH_K,
                 },
             },
             "required": ["spec_id", "query"],
@@ -248,7 +248,7 @@ async def handle_spec_read(state: SerialState, args: dict[str, Any]) -> dict[str
 async def handle_spec_search(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
     spec_id = args["spec_id"]
     query = args["query"]
-    k = int(args.get("k", 10))
+    k = int(args.get("k", store.DEFAULT_SEARCH_K))
     try:
         results = store.search_spec(state.settings.data_root, spec_id, query, k=k)
     except KeyError as exc:

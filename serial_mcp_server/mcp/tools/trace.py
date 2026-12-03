@@ -8,7 +8,7 @@ from mcp.types import Tool, ToolAnnotations
 
 from serial_mcp_server.mcp.responses import _ok
 from serial_mcp_server.mcp.state import SerialState
-from serial_mcp_server.mcp.trace import get_trace_buffer
+from serial_mcp_server.mcp.trace import DEFAULT_TAIL_EVENTS, get_trace_buffer
 
 # ---------------------------------------------------------------------------
 # Tool definitions
@@ -45,8 +45,11 @@ TOOLS: list[Tool] = [
             "properties": {
                 "n": {
                     "type": ["integer", "string"],
-                    "description": "Nonnegative count of recent events (default 50); zero returns none. Integer strings are accepted.",
-                    "default": 50,
+                    "description": (
+                        f"Nonnegative count of recent events (default {DEFAULT_TAIL_EVENTS}); zero returns none. "
+                        "Integer strings are accepted."
+                    ),
+                    "default": DEFAULT_TAIL_EVENTS,
                 },
             },
             "required": [],
@@ -67,7 +70,7 @@ async def handle_trace_status(_state: SerialState, _args: dict[str, Any]) -> dic
 
 
 async def handle_trace_tail(_state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
-    count = args.get("n", 50)
+    count = args.get("n", DEFAULT_TAIL_EVENTS)
     if isinstance(count, bool) or not isinstance(count, (int, str)):
         raise ValueError("n must be a nonnegative integer.")
     n = int(count)

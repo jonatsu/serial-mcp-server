@@ -16,7 +16,7 @@ logger = logging.getLogger("serial_mcp_server")
 # ---------------------------------------------------------------------------
 
 
-# Also the most a single read tool returns (``MAX_READ_BYTES``).
+# The read tools' ``MAX_READ_BYTES`` is this value, so one read can take the whole buffer.
 DEFAULT_BUFFER_BYTES = 1_048_576  # 1 MiB
 
 

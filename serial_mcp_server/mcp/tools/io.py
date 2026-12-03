@@ -26,7 +26,7 @@ from serial_mcp_server.mcp.tools.schemas import (
     pacing_properties,
 )
 from serial_mcp_server.mcp.writes import duration_error, run_write_job
-from serial_mcp_server.port.buffer import Received
+from serial_mcp_server.port.buffer import DEFAULT_BUFFER_BYTES, Received
 from serial_mcp_server.port.connection import SerialConnection
 from serial_mcp_server.port.pacing import (
     MAX_PACING_DELAY_MS,
@@ -40,8 +40,12 @@ from serial_mcp_server.port.pacing import (
 # ---------------------------------------------------------------------------
 
 # Largest nbytes or max_bytes a read tool honors. A bigger request is clamped without an error, so check
-# n_read in the reply. It equals the read buffer's capacity, so a read can never return more than is held.
-MAX_READ_BYTES = 1_048_576  # 1 MiB
+# n_read in the reply. It is the read buffer's capacity, because a read can never return more than is held.
+MAX_READ_BYTES = DEFAULT_BUFFER_BYTES
+# Bytes serial.read returns when the call gives no nbytes: enough for a prompt or a short reply.
+_DEFAULT_READ_BYTES = 256
+# Bytes serial.readline and serial.read_until take when the call gives no max_bytes: a long console line.
+_DEFAULT_LINE_BYTES = 4096
 MAX_WRITE_DELAY_MS = MAX_PACING_DELAY_MS
 PACING_KEYS = ("inter_char_delay_ms", "chunk_size", "chunk_delay_ms")
 
@@ -159,7 +163,7 @@ TOOLS: list[Tool] = [
             "type": "object",
             "properties": {
                 "connection_id": CONNECTION_ID,
-                "nbytes": max_bytes(256),
+                "nbytes": max_bytes(_DEFAULT_READ_BYTES, MAX_READ_BYTES),
                 "timeout_ms": READ_TIMEOUT_MS,
                 "as": DATA_FORMAT,
                 "tail_bytes": TAIL_BYTES,
@@ -228,7 +232,7 @@ TOOLS: list[Tool] = [
             "properties": {
                 "connection_id": CONNECTION_ID,
                 "timeout_ms": READ_TIMEOUT_MS,
-                "max_bytes": max_bytes(4096),
+                "max_bytes": max_bytes(_DEFAULT_LINE_BYTES, MAX_READ_BYTES),
                 "newline": {
                     "type": "string",
                     "description": "Line ending to wait for, for this call only; default the connection's.",
@@ -259,7 +263,7 @@ TOOLS: list[Tool] = [
                     "description": "Text to wait for (default a newline).",
                 },
                 "timeout_ms": READ_TIMEOUT_MS,
-                "max_bytes": max_bytes(4096),
+                "max_bytes": max_bytes(_DEFAULT_LINE_BYTES, MAX_READ_BYTES),
                 "as": DATA_FORMAT,
                 "tail_bytes": TAIL_BYTES,
             },
@@ -306,7 +310,7 @@ async def handle_read(state: SerialState, args: dict[str, Any]) -> dict[str, Any
     receives them.
     """
     conn = state.get_connection(args["connection_id"])
-    nbytes = min(int(args.get("nbytes", 256)), MAX_READ_BYTES)
+    nbytes = min(int(args.get("nbytes", _DEFAULT_READ_BYTES)), MAX_READ_BYTES)
     fmt = args.get("as", "text")
     timeout_ms = args.get("timeout_ms")
     timeout_s = int(timeout_ms) / 1000.0 if timeout_ms is not None else conn.timeout
@@ -373,7 +377,7 @@ async def handle_write(state: SerialState, args: dict[str, Any]) -> dict[str, An
 
 async def handle_readline(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
     conn = state.get_connection(args["connection_id"])
-    max_bytes = min(int(args.get("max_bytes", 4096)), MAX_READ_BYTES)
+    max_bytes = min(int(args.get("max_bytes", _DEFAULT_LINE_BYTES)), MAX_READ_BYTES)
     fmt = args.get("as", "text")
     timeout_ms = args.get("timeout_ms")
     newline = args.get("newline", conn.newline)
@@ -392,7 +396,7 @@ async def handle_readline(state: SerialState, args: dict[str, Any]) -> dict[str,
 async def handle_read_until(state: SerialState, args: dict[str, Any]) -> dict[str, Any]:
     conn = state.get_connection(args["connection_id"])
     delimiter = args.get("delimiter", "\n")
-    max_bytes = min(int(args.get("max_bytes", 4096)), MAX_READ_BYTES)
+    max_bytes = min(int(args.get("max_bytes", _DEFAULT_LINE_BYTES)), MAX_READ_BYTES)
     fmt = args.get("as", "text")
     timeout_ms = args.get("timeout_ms")
     expected = delimiter.encode(conn.encoding, errors="replace")

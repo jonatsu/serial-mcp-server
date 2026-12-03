@@ -320,8 +320,9 @@ variable values and a result must not repeat them. `concurrent=True` releases th
 a slow search does not freeze the event loop, the readers, or a cancel. It cannot be interrupted, so a cancel can wait\
 up to the limit.
 
-The window keeps at most 1 MiB of unconsumed text. Past that, the oldest text is dropped, which can lose an earlier\
-match, and the result records the count as `window_overflow`. The limit keeps a long silent expect from growing memory.
+The window keeps at most 1 048 576 characters of unconsumed text. Past that, the oldest text is dropped, which can\
+lose an earlier match, and the result records the count as `window_overflow`. The limit keeps a long silent expect\
+from growing memory.
 
 ### 8.3 Run states and results
 

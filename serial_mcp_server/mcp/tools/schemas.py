@@ -37,11 +37,14 @@ TAIL_BYTES: dict[str, Any] = {
 }
 
 
-def max_bytes(default: int) -> dict[str, Any]:
+def max_bytes(default: int, maximum: int) -> dict[str, Any]:
     return {
         "type": ["integer", "string"],
         "default": default,
-        "description": f"Return at most this many bytes (default {default}); the rest stays buffered.",
+        "description": (
+            f"Return at most this many bytes (default {default}); the rest stays buffered. A value above "
+            f"{maximum} is clamped to {maximum} with no error, so check n_read."
+        ),
     }
 
 

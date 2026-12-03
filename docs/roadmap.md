@@ -17,8 +17,7 @@ evidence keeps its place, and work continues with the next one.
 
 1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)\
    (waits on a comparison on the device)
-2. [Limits scattered across modules](#limits-scattered-across-modules)
-3. [Generate the tools reference](#generate-the-tools-reference)
+2. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -135,14 +134,6 @@ CI does not test Windows. The `serial.send_file` confinement checks rely on stab
 weaker there and untested.
 
 ## Internal Structure and Tooling
-
-### Limits scattered across modules
-
-Fixed limits and defaults, such as the read cap in `mcp/tools/io.py`, the mirror's output limit in\
-`port/mirror.py`, the port log's admission limits in `portlog/log.py`, and the pulse cap in `mcp/tools/lines.py`, are\
-module constants spread across the package rather than kept in one place. The documentation repeats many of them by\
-hand and has drifted from several. Collecting them in one module would let one reference page list them and a test\
-keep that page true.
 
 ### Generate the tools reference
 

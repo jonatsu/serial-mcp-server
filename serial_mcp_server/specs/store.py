@@ -15,6 +15,9 @@ from serial_mcp_server.specs.frontmatter import compute_spec_id, parse_frontmatt
 
 INDEX_FILE = "index.json"
 SPECS_SUBDIR = "specs"
+# Snippets that spec search returns when the caller gives no k. A larger k is honored, so this is a default, not
+# a limit.
+DEFAULT_SEARCH_K = 10
 
 
 def _ensure_spec_dir(spec_root: Path) -> None:
@@ -156,14 +159,14 @@ def read_spec(spec_root: Path, spec_id: str) -> dict[str, Any]:
     }
 
 
-def search_spec(spec_root: Path, spec_id: str, query: str, k: int = 10) -> list[dict[str, Any]]:
+def search_spec(spec_root: Path, spec_id: str, query: str, k: int = DEFAULT_SEARCH_K) -> list[dict[str, Any]]:
     """Search a spec's content line-by-line for query terms.
 
     Returns up to *k* snippets with line numbers and context.
     Scoring: count of query terms found per line (case-insensitive).
 
     The query splits on whitespace, and a term matches as a substring, not a whole word. Only the best *k*
-    lines come back (10 from the tool unless it passes another), highest score first and then in file order,
+    lines come back (``DEFAULT_SEARCH_K`` unless the caller passes another), highest score first and then in file order,
     so a broad query can leave later matches out.
     """
     spec_data = read_spec(spec_root, spec_id)
