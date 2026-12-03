@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import logging
 import re
+import signal
 import sys
 import time
 from collections.abc import Callable
@@ -257,6 +258,17 @@ CONFIG_ERROR_EXIT_STATUS = 2
 FORCED_EXIT_STATUS = 1
 
 
+def _end_on_sigterm() -> None:
+    """Make SIGTERM end the server through the path Ctrl-C takes.
+
+    ``signal.default_int_handler`` raises ``KeyboardInterrupt``, so SIGTERM cancels serving, runs ``_run``'s
+    shutdown inside ``exit_deadline``, and exits with status 0, exactly as the first SIGINT does. A SIGTERM the
+    process inherited as ignored stays ignored, as an inherited ignored SIGINT does (Python keeps that one itself).
+    """
+    if signal.getsignal(signal.SIGTERM) == signal.SIG_DFL:
+        signal.signal(signal.SIGTERM, signal.default_int_handler)
+
+
 def main() -> None:
     try:
         settings = config.load()
@@ -268,6 +280,7 @@ def main() -> None:
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
         stream=sys.stderr,
     )
+    _end_on_sigterm()
     try:
         anyio.run(_run, settings)
     except _BENIGN_SYNC:

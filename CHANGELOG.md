@@ -11,6 +11,10 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   compare it with the release you installed and ask you to restart the client when the running server is older.
 - `serial.list_ports` shows each port's `/dev/serial/by-id/` link as `by_id`. Open that link to get the same adapter\
   even after it reconnects under another name, such as `/dev/ttyACM1`.
+- SIGTERM ends the server and `serial_mcp_script` the way Ctrl-C does: the connections stop, the port log closes, and\
+  the command writes its result file. The server exits with status 0, and the command with the new status 143. Before,\
+  SIGTERM killed either program at once, so a CI job timeout left no result file. A SIGTERM a launcher set to ignored\
+  stays ignored.
 
 ### Fixed
 

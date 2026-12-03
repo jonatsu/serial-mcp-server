@@ -141,7 +141,7 @@ into its exit status.
 | `errored` | `end_of_stream` | The port stopped delivering data, for example because the device was unplugged. | `2` |
 | `errored` | `serial_error` | A write was not fully accepted, a serial call failed, or text could not be encoded. | `2` |
 | `errored` | `file_error` | The `@send_file` file was missing, unreadable, or a directory when its step ran. | `2` |
-| `cancelled` | `cancelled` | [`serial.script.cancel`](tools.md#serialscriptcancel), [`serial.close`](tools.md#serialclose), or Ctrl-C stopped the run. | `130` after Ctrl-C, else `2` |
+| `cancelled` | `cancelled` | [`serial.script.cancel`](tools.md#serialscriptcancel), [`serial.close`](tools.md#serialclose), Ctrl-C, or SIGTERM stopped the run. | `130` after Ctrl-C, `143` after SIGTERM, else `2` |
 | `cancelled` | `writer_closed` | The connection's writer closed under the run. | `2` |
 
 ## Run result
@@ -361,6 +361,7 @@ failure, the result file path, and the log paths. Standard output stays empty.
 | `1` | The script failed: an `@expect` timed out, an `@fail_on` pattern matched, the run reached `SERIAL_MCP_SCRIPT_MAX_SECONDS`, or another check failed. |
 | `2` | The run errored, the arguments or script were unusable, the port could not be opened, the run ended `cancelled` without an interrupt, or the command hit an unexpected error. It is also the status when releasing the port took longer than 5 s, whatever the run's outcome; the result file still records the outcome. |
 | `130` | You interrupted the command with Ctrl-C. |
+| `143` | SIGTERM ended the command, for example a CI job timeout. |
 
 ### Result file
 
@@ -370,10 +371,11 @@ With `--result`, the command creates the file's parent directories and refuses a
 
 ### Interrupting
 
-Ctrl-C (SIGINT) cancels the run. The command waits up to five seconds for the run to stop, then stops the writer and\
-reader, closes the port log and the port, and exits with status `130`. The result file records the state `cancelled`. A\
-second Ctrl-C does not skip that cleanup. Other signals, such as SIGTERM, end the command at once and write no result\
-file.
+Ctrl-C (SIGINT) and SIGTERM cancel the run. The command waits up to five seconds for the run to stop, then stops the\
+writer and reader, closes the port log and the port, and exits with status `130` after Ctrl-C or `143` after SIGTERM.\
+The result file records the state `cancelled`. A second signal does not skip that cleanup. If the command inherited\
+SIGTERM as ignored, such as from a background job, it stays ignored. Other signals, such as SIGKILL, end the command at\
+once and write no result file.
 
 ### Paths
 

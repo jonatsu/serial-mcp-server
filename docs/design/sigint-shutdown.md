@@ -20,7 +20,8 @@ a second signal to end an idle server.
 - Exit must not depend on the client. A thread blocked reading stdin cannot be cancelled, so the server's exit must\
   never wait for that thread.
 - The server keeps the SDK's stdio transport. Only the transport's stdin object is replaced.
-- The server installs no signal handler of its own and keeps the SIGINT disposition it inherits.
+- The server keeps the SIGINT disposition it inherits. Its one handler of its own routes SIGTERM into the Ctrl-C path,\
+  and only when SIGTERM was not inherited as ignored.
 
 ## 3. Context and Scope
 
@@ -35,7 +36,8 @@ itself; see [Script runner](script-runner.md).
 | SIGINT, when the process inherited it as ignored | Nothing happens. The server keeps serving. |
 | Stopping the connections outlasts the exit deadline | When the deadline passes, the process ends at once with status 1. |
 | A second SIGINT while the connections stop | It interrupts the shutdown, and the exit deadline keeps running. A stop that finishes in time exits with status 0; a stuck one ends at the deadline with status 1. |
-| Any other signal, such as SIGTERM or SIGHUP | The default action ends the process at once. The shutdown does not run. |
+| SIGTERM | The same as the first SIGINT: the shutdown runs and the process exits with status 0. A SIGTERM inherited as ignored stays ignored. |
+| Any other signal, such as SIGHUP | The default action ends the process at once. The shutdown does not run. |
 
 ## 4. Solution Strategy
 
@@ -148,6 +150,10 @@ status 0.
 SIGINT is handled by the runner that `anyio.run` uses, and the server adds no handler. A process that inherits SIGINT\
 as ignored keeps ignoring it. Restoring the default handler in the production entry point would override the launcher's\
 choice and change how background jobs behave, which the Ctrl-C defect never needed.
+
+SIGTERM, which service managers and `timeout` send, gets `signal.default_int_handler` before `anyio.run` starts, so it\
+raises `KeyboardInterrupt` and follows the Ctrl-C path through the same shutdown and exit deadline. `main` installs it\
+only while SIGTERM has the default action, so a launcher that ignores SIGTERM keeps that choice.
 
 Stdin is read by the daemon thread in `StdinLines`. The SDK's own reader waits for each line in an AnyIO worker thread.\
 That thread cannot be interrupted and is not a daemon thread, so after Ctrl-C both the cancellation and the exit would\

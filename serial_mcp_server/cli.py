@@ -1,7 +1,8 @@
 """The ``serial_mcp_script`` command: run one serial script on a port, with no agent and no MCP server.
 
 The outcome is the exit status plus the result file: 0 passed, 1 failed, 2 errored or unusable
-input, 130 interrupted. Everything here is synchronous, and nothing imports ``mcp``.
+input, 130 interrupted by Ctrl-C, 143 ended by SIGTERM. Everything here is synchronous, and nothing
+imports ``mcp``.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import signal
 import sys
 import time
 import traceback
@@ -32,6 +34,7 @@ EXIT_PASSED = 0
 EXIT_FAILED = 1
 EXIT_ERROR = 2
 EXIT_INTERRUPTED = 130
+EXIT_TERMINATED = 143  # 128 + SIGTERM
 # Progress poll interval. A step that starts and ends between two polls is never printed.
 _POLL_SECONDS = 0.2
 _DEFAULT_BAUD = 115200
@@ -64,6 +67,14 @@ class _CliError(Exception):
     """A failure already worded for the user; ``main`` prints it and exits with ``EXIT_ERROR``."""
 
 
+class _Terminated(KeyboardInterrupt):
+    """Raised by the SIGTERM handler. A ``KeyboardInterrupt``, so every Ctrl-C path also handles SIGTERM."""
+
+
+def _raise_terminated(signum: int, frame: object) -> None:
+    raise _Terminated
+
+
 def _say(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
 
@@ -79,7 +90,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="serial_mcp_script",
         description="Run one serial script on a port. Exit status: 0 passed, 1 failed, "
-        "2 errored or unusable input, 130 interrupted.",
+        "2 errored or unusable input, 130 interrupted by Ctrl-C, 143 ended by SIGTERM.",
     )
     parser.add_argument("script", type=Path, help="Path of the script to run.")
     parser.add_argument("--port", required=True, help="Serial port to open, such as /dev/ttyUSB0.")
@@ -209,18 +220,22 @@ def _summarize(runner: ScriptRunner, result: RunResult | None) -> None:
 
 
 def _run(runner: ScriptRunner) -> int:
-    interrupted = False
+    interrupted: KeyboardInterrupt | None = None  # the first signal decides the exit status
     try:
         runner.start()
         _report_progress(runner)
-    except KeyboardInterrupt:
-        interrupted = True
-        _say("Interrupted: cancelling the run.")
+    except KeyboardInterrupt as exc:
+        interrupted = exc
+        _say(
+            "Terminated: cancelling the run."
+            if isinstance(exc, _Terminated)
+            else "Interrupted: cancelling the run."
+        )
         _cancel_run(runner)
     result = runner.result
     _summarize(runner, result)
-    if interrupted:
-        return EXIT_INTERRUPTED
+    if interrupted is not None:
+        return EXIT_TERMINATED if isinstance(interrupted, _Terminated) else EXIT_INTERRUPTED
     if result is None:
         return EXIT_ERROR
     return _EXIT_BY_STATE.get(result.state, EXIT_ERROR)
@@ -306,6 +321,22 @@ def _make_runner(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command; SIGTERM cancels the run as Ctrl-C does and ends with status 143.
+
+    An inherited ignored SIGTERM stays ignored, as Python itself keeps an inherited ignored SIGINT. The previous
+    handler comes back on return, because tests call this in the pytest process.
+    """
+    previous = signal.getsignal(signal.SIGTERM)
+    if previous != signal.SIG_DFL:
+        return _main(argv)
+    signal.signal(signal.SIGTERM, _raise_terminated)
+    try:
+        return _main(argv)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+def _main(argv: Sequence[str] | None) -> int:
     args = _build_parser().parse_args(argv)
     try:
         settings = _load_settings(args.files_dir, args.log_dir)

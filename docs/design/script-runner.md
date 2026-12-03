@@ -244,9 +244,8 @@ ends. It then prints a summary, releases the port, and exits.
 Exit status 1 means only that the script failed: an expect timed out, a fail pattern matched, or the run reached its\
 time limit. A usage error, a parse error, a port that cannot be opened, an existing `--result` file, an errored run,\
 and an unexpected exception all give 2, so a CI job can tell a failing test from a broken setup. Ctrl-C cancels the\
-run, waits for it, bounded, releases the port, and exits 130. [The exit status\
-table](../reference/scripts.md#exit-status) lists every case. The command does not handle SIGTERM, so SIGTERM ends it\
-at once without a result file.
+run, waits for it, bounded, releases the port, and exits 130. SIGTERM takes the same path and exits 143, unless the\
+command inherited SIGTERM as ignored. [The exit status table](../reference/scripts.md#exit-status) lists every case.
 
 ## 7. Deployment View
 

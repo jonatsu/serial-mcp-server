@@ -37,6 +37,7 @@ EXIT_PASSED = 0
 EXIT_FAILED = 1
 EXIT_ERROR = 2
 EXIT_INTERRUPTED = 130
+EXIT_TERMINATED = 143
 CLI = [sys.executable, "-m", "serial_mcp_server.cli"]
 # A child that inherits SIGINT as ignored (a background job) never sees Ctrl-C, so restore Python's handler.
 SIGINT_CLI = [
@@ -336,6 +337,87 @@ def test_sigint_during_a_sleep_exits_130_and_records_a_cancelled_run(device, tmp
     assert stdout == ""
     assert "Traceback" not in stderr
     assert read_result(result_path)["state"] == "cancelled"
+
+
+def test_sigterm_during_a_sleep_exits_143_and_records_a_cancelled_run(device, tmp_path):
+    script = write_script(tmp_path, "@sleep 60s\n")
+    result_path = tmp_path / "result.json"
+    process = subprocess.Popen(  # noqa: S603
+        [
+            *CLI,
+            str(script),
+            "--port",
+            device.path,
+            "--result",
+            str(result_path),
+            "--log-dir",
+            str(tmp_path / "logs"),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    # A stall becomes EOF on stderr, which reaches the pytest.fail below.
+    watchdog = threading.Timer(PROCESS_TIMEOUT_SECONDS, process.kill)
+    watchdog.start()
+    try:
+        assert process.stderr is not None
+        for progress in process.stderr:  # the step line proves the run is inside @sleep
+            if "@sleep 60s" in progress:
+                break
+        else:
+            pytest.fail("the CLI never reported the @sleep step")
+        process.send_signal(signal.SIGTERM)
+        stdout, stderr = process.communicate(timeout=PROCESS_TIMEOUT_SECONDS)
+    finally:
+        watchdog.cancel()
+        if process.poll() is None:
+            process.kill()
+            process.communicate()
+
+    assert process.returncode == EXIT_TERMINATED, stderr
+    assert stdout == ""
+    assert "Traceback" not in stderr
+    assert read_result(result_path)["state"] == "cancelled"
+
+
+def test_an_inherited_ignored_sigterm_stays_ignored(device, tmp_path):
+    script = write_script(tmp_path, "@sleep 2s\n")
+    result_path = tmp_path / "result.json"
+    # exec keeps the ignored disposition, as a launcher that started the command in the background would.
+    command = [
+        sys.executable,
+        "-c",
+        "import os, signal, sys; signal.signal(signal.SIGTERM, signal.SIG_IGN); os.execv(sys.executable, sys.argv[1:])",
+        *CLI,
+        str(script),
+        "--port",
+        device.path,
+        "--result",
+        str(result_path),
+        "--log-dir",
+        str(tmp_path / "logs"),
+    ]
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)  # noqa: S603
+    watchdog = threading.Timer(PROCESS_TIMEOUT_SECONDS, process.kill)
+    watchdog.start()
+    try:
+        assert process.stderr is not None
+        for progress in process.stderr:  # the step line proves the run is inside @sleep
+            if "@sleep 2s" in progress:
+                break
+        else:
+            pytest.fail("the CLI never reported the @sleep step")
+        process.send_signal(signal.SIGTERM)
+        _stdout, stderr = process.communicate(timeout=PROCESS_TIMEOUT_SECONDS)
+    finally:
+        watchdog.cancel()
+        if process.poll() is None:
+            process.kill()
+            process.communicate()
+
+    assert process.returncode == EXIT_PASSED, stderr
+    assert read_result(result_path)["state"] == "passed"
 
 
 def test_no_log_skips_the_port_log(device, tmp_path):
