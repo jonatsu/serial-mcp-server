@@ -14,6 +14,9 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   the documentation now discard earlier output the same way and return a failed write or read as it is.
 - A file send that fails partway with a serial error records the bytes the port already took in its `send_file_end`\
   port-log event, from `serial.send_file` and from a script's `@send_file` alike. Before, the event said 0.
+- The `text` port log writes control characters that a terminal could act on as `\xNN` escapes, so printing it with\
+  `cat` is safe. Before, a device's terminal query such as `ESC[6n` in the log made the reader's terminal answer into\
+  its own input. Read the `raw` or `jsonl` log for the exact bytes.
 
 ## 0.3.0 - 2026-12-03
 

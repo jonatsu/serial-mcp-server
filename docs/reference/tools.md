@@ -583,7 +583,7 @@ log writes one file for each format:
 
 | Format | Extension | Content |
 | -- | -- | -- |
-| `text` | `txt` | Received bytes written unchanged, so lines split where the device sent newlines. Default when `SERIAL_MCP_LOG_FORMATS` is unset. |
+| `text` | `txt` | Received bytes, so lines split where the device sent newlines. Control characters that a terminal could act on are written as `\xNN` escapes, so printing the file with `cat` is safe. Default when `SERIAL_MCP_LOG_FORMATS` is unset. |
 | `jsonl` | `jsonl` | One JSON object per received or transmitted chunk, plus control events. |
 | `lines` | `lines.jsonl` | One JSON object per newline-terminated line in each direction, stamped when the line's first byte arrived. The text omits the trailing `\r\n` or `\n`. |
 | `raw` | `bin` | Received bytes only, byte-exact, for replay and binary diffing. |
@@ -604,8 +604,14 @@ Set `log_text_timestamps` on `serial.open` or `serial.log.start` to `elapsed` or
 `text` log in the style of `grabserial`, a serial capture tool by Tim Bird. The prefix is `[<time> <delta>] `, stamped\
 when the line's first byte arrives. With `elapsed`, `<time>` is seconds since the first received byte; with `system` it\
 is the UTC wall-clock time. `<delta>` is seconds since the previous line, and both numbers have six decimal places. The\
-default is `SERIAL_MCP_LOG_TEXT_TIMESTAMPS`, which is `off` unless set, so the `text` file holds exactly the received\
-bytes. Transmitted bytes never appear in the `text` file.
+default is `SERIAL_MCP_LOG_TEXT_TIMESTAMPS`, which is `off` unless set, so the `text` file has no prefixes.\
+Transmitted bytes never appear in the `text` file.
+
+The `text` file escapes C0 control characters other than tab, line feed, and carriage return, the DEL character, and\
+the UTF-8 form of the C1 controls U+0080 to U+009F. Each escaped byte appears as `\xNN`, so a device's terminal query,\
+such as `ESC[6n`, reads `\x1b[6n` and cannot make the reader's terminal answer it. A backslash the device sent is\
+written as it is, so for the exact bytes read the `raw` or `jsonl` file. The `lines` file escapes the same characters\
+through its JSON encoding.
 
 ### Log files
 
@@ -763,11 +769,11 @@ Write a labelled marker into the log between the surrounding traffic, for exampl
 ```
 
 `connection_id` and `label` are both required. The `jsonl` format records `{"event": "mark", "label": "step 2: boot"}`\
-and the `lines` format records the same event. The `text` and `raw` files stay byte-identical to the received data.\
-Returns `{ "ok": true, "message": "Marked /dev/ttyUSB0.", "connection_id": "s1a2b3c4", "label": "step 2: boot" }`. A\
-connection that is not logging returns `not_logging`. A rejected marker returns `log_failed`; it is not reported as\
-successfully recorded. An oversized label is rejected, and [Fixed limits](configuration.md#fixed-limits) gives the\
-limit.
+and the `lines` format records the same event. The `text` and `raw` files hold only received data, so a mark never\
+appears in them. Returns\
+`{ "ok": true, "message": "Marked /dev/ttyUSB0.", "connection_id": "s1a2b3c4", "label": "step 2: boot" }`. A connection\
+that is not logging returns `not_logging`. A rejected marker returns `log_failed`; it is not reported as successfully\
+recorded. An oversized label is rejected, and [Fixed limits](configuration.md#fixed-limits) gives the limit.
 
 ---
 

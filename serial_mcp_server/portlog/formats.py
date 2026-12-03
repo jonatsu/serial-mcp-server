@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import codecs
 import json
+import re
 from collections import deque
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -168,8 +169,26 @@ def _write_json_line(fh: BinaryIO, record: dict[str, Any]) -> None:
     fh.write(json.dumps(record, default=str).encode("utf-8") + b"\n")
 
 
+# Control characters a terminal could act on when someone prints the text log: C0 controls other than tab, line feed
+# and carriage return, DEL, and the UTF-8 form of the C1 controls U+0080 to U+009F. A device's terminal queries, such
+# as ESC[6n, would otherwise make the reader's terminal answer into its own input.
+_TERMINAL_CONTROLS = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\xc2[\x80-\x9f]")
+_C1_LEAD = b"\xc2"
+
+
+def _escape_controls(data: bytes) -> bytes:
+    """Write each terminal control byte of *data* as a visible ``\\xNN`` escape."""
+    return _TERMINAL_CONTROLS.sub(
+        lambda match: "".join(f"\\x{byte:02x}" for byte in match.group()).encode("ascii"), data
+    )
+
+
 class TextWriter(_FileWriter):
-    """Received bytes, unchanged, so lines split where the device sent newlines.
+    """Received bytes, so lines split where the device sent newlines, with terminal controls escaped.
+
+    Control characters that a terminal could act on are written as ``\\xNN`` escapes, so printing the log cannot
+    drive the reader's terminal; ``raw`` and ``jsonl`` keep the exact bytes. A UTF-8 lead byte that may start a C1
+    control is held until the next chunk shows what follows it, and written when the log closes.
 
     With ``text_timestamps`` set to ``elapsed`` or ``system``, each line starts with a
     grabserial-style prefix ``[<time> <delta>] ``, stamped when the line's first byte
@@ -182,11 +201,23 @@ class TextWriter(_FileWriter):
         self._at_line_start = True
         self._first_offset: float | None = None
         self._previous_offset: float | None = None
+        self._held = b""
+
+    def close(self) -> None:
+        self._release_held()
+        super().close()
+
+    def _release_held(self) -> None:
+        if self._held:
+            self._fh.write(self._held)
+            self._at_line_start = False
+            self._held = b""
 
     def write(self, entry: Entry) -> None:
         if entry.kind == KIND_RX and entry.data:
             self._write_received(entry)
         elif entry.kind == KIND_OVERFLOW:
+            self._release_held()
             lead = b"" if self._at_line_start else b"\n"
             count = entry.fields["dropped_bytes"]
             events = entry.fields.get("dropped_events", 0)
@@ -196,20 +227,26 @@ class TextWriter(_FileWriter):
             self._fh.write(lead + f"--- serial-mcp: {loss} ---\n".encode("ascii"))
             self._at_line_start = True
         elif entry.name == LOG_ADMISSION_FAILED_EVENT:
+            self._release_held()
             lead = b"" if self._at_line_start else b"\n"
             self._fh.write(lead + f"--- serial-mcp: {entry.fields['reason']} ---\n".encode("ascii"))
             self._at_line_start = True
 
     def _write_received(self, entry: Entry) -> None:
+        data, self._held = self._held + entry.data, b""
+        if data.endswith(_C1_LEAD):
+            data, self._held = data[: -len(_C1_LEAD)], _C1_LEAD
+        if not data:
+            return
         if self._mode == TextTimestamps.OFF:
-            self._fh.write(entry.data)
-            self._at_line_start = entry.data.endswith(b"\n")
+            self._fh.write(_escape_controls(data))
+            self._at_line_start = data.endswith(b"\n")
             return
         out = bytearray()
-        for part, ends_line in _split_lines(entry.data):
+        for part, ends_line in _split_lines(data):
             if self._at_line_start:
                 out += self._prefix(entry).encode("ascii")
-            out += part
+            out += _escape_controls(part)
             if ends_line:
                 out += b"\n"
             self._at_line_start = ends_line
@@ -418,7 +455,7 @@ LOG_FORMATS_SCHEMA: dict[str, Any] = {
     "items": {"type": "string", "enum": list(FORMATS)},
     "description": (
         "Port log file formats; default text. "
-        "text: received bytes unchanged. "
+        "text: received bytes, with terminal control characters written as \\xNN so the file is safe to print. "
         "jsonl: every chunk in both directions plus control events. "
         "lines: one entry per line, with idle or 64 KiB segments flagged partial and later segments continued. "
         "raw: received bytes, byte-exact."

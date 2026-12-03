@@ -416,7 +416,7 @@ class TestThroughPortLog:
 
         assert log.files["raw"].read_bytes() == b"".join(chunks)
         assert log.files["raw"].suffix == ".bin"
-        assert log.files["text"].read_bytes() == b"".join(chunks)
+        assert log.files["text"].read_bytes() == b"\xff\\x00abc\r\n\x80"  # the text file escapes the NUL
 
     def test_the_disk_thread_flushes_an_idle_prompt_without_further_traffic(self, tmp_path):
         sink = open(tmp_path / "p.lines.jsonl", "wb")  # noqa: SIM115 - closed by the log
@@ -468,3 +468,28 @@ class TestTimestampSetting:
     def test_invalid_environment_value_names_the_variable(self, tmp_path):
         with pytest.raises(ConfigError, match="SERIAL_MCP_LOG_TEXT_TIMESTAMPS"):
             self.configured(tmp_path, SERIAL_MCP_LOG_TEXT_TIMESTAMPS="fast")
+
+
+class TestTextEscaping:
+    @pytest.mark.parametrize("mode", ["off", "elapsed"])
+    def test_control_characters_are_written_as_visible_escapes(self, mode):
+        writer, sink = text_writer(mode)
+        drive(writer, [rx(0.0, b"login: \x1b[6n\x1bP+q544e\x1b\\\x07\x7f\r\n")])
+        line = sink.getvalue().split(b"] ", 1)[-1]
+        assert line == b"login: \\x1b[6n\\x1bP+q544e\\x1b\\\\x07\\x7f\r\n"
+
+    def test_tabs_line_ends_and_other_text_pass_through(self):
+        writer, sink = text_writer("off")
+        drive(writer, [rx(0.0, b"a\tb \xc3\xa9 \xe2\x82\xac\r\n")])
+        assert sink.getvalue() == b"a\tb \xc3\xa9 \xe2\x82\xac\r\n"
+
+    def test_a_utf8_c1_control_split_across_chunks_is_escaped(self):
+        writer, sink = text_writer("off")
+        drive(writer, [rx(0.0, b"x\xc2"), rx(0.1, b"\x9b6n\n")])
+        assert sink.getvalue() == b"x\\xc2\\x9b6n\n"
+
+    def test_a_held_lead_byte_is_written_when_the_log_closes(self):
+        writer, sink = text_writer("off")
+        drive(writer, [rx(0.0, b"end\xc2")])
+        writer.close()
+        assert sink.getvalue() == b"end\xc2"

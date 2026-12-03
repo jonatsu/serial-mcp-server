@@ -15,17 +15,16 @@ These items are the ones chosen for the next rounds of work, and this order over
 links to its entry, which says what is wrong and why it matters; remove a line when its entry goes. An item blocked on\
 evidence keeps its place, and work continues with the next one.
 
-01. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)\
-    (blocked until the symptom recurs)
-02. [Read positions in the port log](#read-positions-in-the-port-log)
-03. [Terminal control sequences in the text log](#terminal-control-sequences-in-the-text-log)
-04. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-05. [Default write pacing](#default-write-pacing)
-06. [Stable port names](#stable-port-names)
-07. [Server version for the agent](#server-version-for-the-agent)
-08. [Demo device end-to-end check](#demo-device-end-to-end-check)
-09. [Limits scattered across modules](#limits-scattered-across-modules)
-10. [Generate the tools reference](#generate-the-tools-reference)
+1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)\
+   (blocked until the symptom recurs)
+2. [Read positions in the port log](#read-positions-in-the-port-log)
+3. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
+4. [Default write pacing](#default-write-pacing)
+5. [Stable port names](#stable-port-names)
+6. [Server version for the agent](#server-version-for-the-agent)
+7. [Demo device end-to-end check](#demo-device-end-to-end-check)
+8. [Limits scattered across modules](#limits-scattered-across-modules)
+9. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -70,14 +69,6 @@ therefore does not bound these operations. Investigate bounded I/O or safe inter
 while a writer can still touch the port.
 
 ## Security and Operations
-
-### Terminal control sequences in the text log
-
-The `text` and `lines` log formats write device output as decoded text, control characters included. A getty or systemd\
-can send terminal queries, such as `ESC[6n` and DCS `+q` requests, and printing such a log with `cat` makes the\
-reader's terminal answer them into its own input; in field use on real hardware the terminal had to be killed. Tool\
-results are JSON and safe. A sanitizing option for the text formats, which escapes control sequences visibly, would\
-make the log safe to print.
 
 ### Log and result rotation
 
