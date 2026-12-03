@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -193,16 +193,22 @@ def env_name(field_name: str) -> str:
 _FIELD_FOR_ENV = {env_name(name): name for name in Settings.model_fields}
 
 
-def load(environ: Mapping[str, str] = os.environ) -> Settings:
+def load(environ: Mapping[str, str] = os.environ, *, fields: Collection[str] | None = None) -> Settings:
     """Build ``Settings`` from the ``SERIAL_MCP_*`` entries of *environ*; a blank value means the default.
+
+    With *fields*, only the variables of those settings are read and validated; every other setting keeps its
+    default, so a caller that uses a few settings is not stopped by an invalid value it never reads.
 
     Raises:
         ConfigError: One or more values are invalid; the message names each variable.
+        ValueError: *fields* names a setting that does not exist.
     """
+    if fields is not None and (unknown := set(fields) - set(Settings.model_fields)):
+        raise ValueError(f"Unknown settings: {sorted(unknown)}")
     values: dict[str, str] = {}
     for name, raw in environ.items():
         field_name = _FIELD_FOR_ENV.get(name)
-        if field_name is not None and raw.strip():
+        if field_name is not None and (fields is None or field_name in fields) and raw.strip():
             values[field_name] = raw.strip()
     try:
         return Settings.model_validate(values)

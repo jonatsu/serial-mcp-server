@@ -6,11 +6,11 @@ client's MCP configuration, as [Set up MCP clients](../how-to/set-up-clients.md)
 
 ## Environment variables
 
-Both programs read and validate every variable once, when they start. An unset or blank variable means its default. Any\
-invalid value stops the start with exit status 2 and a message that names every invalid variable, so one start reports\
-every mistake. The "Used by" column tells which program acts on a variable: the command validates the others and then\
-ignores them. In particular it never configures logging, so `SERIAL_MCP_LOG_LEVEL` has no effect on it, and it records\
-a port log unless `--no-log` is given, whatever `SERIAL_MCP_LOG` says.
+Both programs read and validate their variables once, when they start. An unset or blank variable means its default.\
+Any invalid value stops the start with exit status 2 and a message that names every invalid variable, so one start\
+reports every mistake. The "Used by" column tells which program reads a variable. The command reads only the ones\
+marked "command" and ignores the rest, so an invalid server-only value, such as a mistyped `SERIAL_MCP_MIRROR`, cannot\
+stop it. It records a port log unless `--no-log` is given, as `serial.script.run` does, whatever `SERIAL_MCP_LOG` says.
 
 A boolean accepts `1`, `true`, `yes`, `on`, `y`, or `t` for true, and `0`, `false`, `no`, `off`, `n`, or `f` for false,\
 in any case. Choice variables (log level, log formats, timestamp mode, mirror mode) are also case-insensitive. A number\
@@ -62,7 +62,7 @@ creates no link, and reports `link` as `null`.
 
 | Variable | Used by | Default | Description |
 | -- | -- | -- | -- |
-| `SERIAL_MCP_LOG_LEVEL` | server | `WARNING` | Python log level: `DEBUG`, `INFO`, `WARNING` (or `WARN`), `ERROR`, or `CRITICAL` (or `FATAL`). Logs go to stderr. |
+| `SERIAL_MCP_LOG_LEVEL` | server, command | `WARNING` | Python log level: `DEBUG`, `INFO`, `WARNING` (or `WARN`), `ERROR`, or `CRITICAL` (or `FATAL`). Logs go to stderr. |
 | `SERIAL_MCP_TRACE` | server | enabled | JSONL tracing of every tool call. Set to a false value, such as `0` or `off`, to disable. |
 | `SERIAL_MCP_TRACE_PAYLOADS` | server | disabled | Include the top-level `data`, `source`, and `vars` arguments of every tool call, plugin tools too, in the traced arguments. The trace strips them by default. |
 | `SERIAL_MCP_TRACE_MAX_BYTES` | server | `16384` | Most characters of one traced payload before it is cut. It applies only when `SERIAL_MCP_TRACE_PAYLOADS` is on. A whole number. |

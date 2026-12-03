@@ -7,6 +7,7 @@ input, 130 interrupted. Everything here is synchronous, and nothing imports ``mc
 from __future__ import annotations
 
 import argparse
+import logging
 import os
 import sys
 import time
@@ -41,6 +42,21 @@ _TIMEOUT_SECONDS = 0.2
 _ENCODING = "utf-8"
 _NEWLINE = "\r\n"
 _CONNECTION_ID = "cli"
+# The settings a script run uses. The command reads and validates only these, so a server-only variable, such as
+# SERIAL_MCP_MIRROR, cannot stop it. It records a port log unless --no-log, as serial.script.run does, so
+# SERIAL_MCP_LOG is not among them.
+_RUN_SETTINGS = frozenset(
+    {
+        "data_root",
+        "files_dir",
+        "log_dir",
+        "log_formats",
+        "log_text_timestamps",
+        "log_level",
+        "script_max_seconds",
+        "script_pattern_seconds",
+    }
+)
 _EXIT_BY_STATE = {RunState.PASSED: EXIT_PASSED, RunState.FAILED: EXIT_FAILED}
 
 
@@ -208,7 +224,7 @@ def _run(runner: ScriptRunner) -> int:
 def _load_settings(files_dir: Path | None, log_dir: Path | None) -> Settings:
     """Load the configuration, then let ``--files-dir`` and ``--log-dir`` override their settings."""
     try:
-        settings = config.load()
+        settings = config.load(fields=_RUN_SETTINGS)
     except ConfigError as exc:
         raise _CliError(str(exc)) from exc
     overrides = {name: value for name, value in (("files_dir", files_dir), ("log_dir", log_dir)) if value}
@@ -288,6 +304,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     try:
         settings = _load_settings(args.files_dir, args.log_dir)
+        logging.basicConfig(
+            level=getattr(logging, settings.log_level),
+            format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+            stream=sys.stderr,
+        )
         files_root = settings.files_dir
         script = _load_script(args.script, dict(args.var), files_root)
         # lexists, so a dangling symlink counts as existing: the runner would refuse to create through it.

@@ -17,6 +17,9 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 - The `text` port log writes control characters that a terminal could act on as `\xNN` escapes, so printing it with\
   `cat` is safe. Before, a device's terminal query such as `ESC[6n` in the log made the reader's terminal answer into\
   its own input. Read the `raw` or `jsonl` log for the exact bytes.
+- `serial_mcp_script` reads and validates only the `SERIAL_MCP_*` variables it uses, and `SERIAL_MCP_LOG_LEVEL` now\
+  sets its log level. Before, an invalid server-only value, such as a mistyped `SERIAL_MCP_MIRROR`, stopped it with\
+  exit status 2, and the log level had no effect on it.
 
 ## 0.3.0 - 2026-12-03
 

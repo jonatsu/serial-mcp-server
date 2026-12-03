@@ -18,13 +18,12 @@ evidence keeps its place, and work continues with the next one.
 1. [Long command lines overwrite the mirrored terminal](#long-command-lines-overwrite-the-mirrored-terminal)\
    (blocked until the symptom recurs)
 2. [Read positions in the port log](#read-positions-in-the-port-log)
-3. [The command-line runner and server-only variables](#the-command-line-runner-and-server-only-variables)
-4. [Default write pacing](#default-write-pacing)
-5. [Stable port names](#stable-port-names)
-6. [Server version for the agent](#server-version-for-the-agent)
-7. [Demo device end-to-end check](#demo-device-end-to-end-check)
-8. [Limits scattered across modules](#limits-scattered-across-modules)
-9. [Generate the tools reference](#generate-the-tools-reference)
+3. [Default write pacing](#default-write-pacing)
+4. [Stable port names](#stable-port-names)
+5. [Server version for the agent](#server-version-for-the-agent)
+6. [Demo device end-to-end check](#demo-device-end-to-end-check)
+7. [Limits scattered across modules](#limits-scattered-across-modules)
+8. [Generate the tools reference](#generate-the-tools-reference)
 
 ## Defects
 
@@ -42,13 +41,6 @@ On a real device, long command lines overwrote the current row through the mirro
 until a reboot of the device cleared it. The cause is unconfirmed. The [open\
 investigation](investigations/mirror-long-line-overwrite.md) holds the evidence and what to capture when it recurs.\
 Work on the device's hardware needs my go-ahead each time.
-
-### The command-line runner and server-only variables
-
-`serial_mcp_script` validates every `SERIAL_MCP_*` variable but uses only the data, file, log-format, and script\
-settings (`cli.py`). An invalid server-only value, such as `SERIAL_MCP_MIRROR`, stops it with exit status 2,\
-`SERIAL_MCP_LOG_LEVEL` has no effect on it, and it records a port log whatever `SERIAL_MCP_LOG` says. Decide which\
-variables the command honours, and validate only those.
 
 ### An unbounded join in the script-run cleanup
 

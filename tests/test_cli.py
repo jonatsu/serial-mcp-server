@@ -598,3 +598,34 @@ def test_the_pattern_limit_comes_from_the_environment(device, tmp_path, monkeypa
     assert result["failure"]["reason"] == "regex_timeout"
     assert "longer than 0.3 s" in result["failure"]["detail"]
     assert result["steps"][-1]["duration"] < 2  # the default limit is 2 s
+
+
+def test_an_invalid_server_only_setting_does_not_stop_the_command(device, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERIAL_MCP_MIRROR", "not-a-mode")
+    monkeypatch.setenv("SERIAL_MCP_MAX_CONNECTIONS", "zero")
+    script = write_script(tmp_path, PING_SCRIPT)
+
+    done = run_cli(script, "--port", device.path, "--log-dir", tmp_path / "logs")
+
+    assert done.returncode == EXIT_PASSED, done.stderr
+
+
+def test_an_invalid_setting_the_command_uses_exits_two_naming_it(tmp_path, monkeypatch):
+    monkeypatch.setenv("SERIAL_MCP_LOG_FORMATS", "not-a-format")
+    script = write_script(tmp_path, PING_SCRIPT)
+
+    done = run_cli(script, "--port", tmp_path / "no-such-port")
+
+    assert done.returncode == EXIT_ERROR
+    assert "SERIAL_MCP_LOG_FORMATS" in done.stderr
+
+
+def test_the_log_level_setting_sets_the_commands_log_level(tmp_path, monkeypatch):
+    monkeypatch.setenv("SERIAL_MCP_LOG_LEVEL", "DEBUG")
+    levels: list[int] = []
+    monkeypatch.setattr(cli.logging, "basicConfig", lambda **kwargs: levels.append(kwargs["level"]))
+    script = write_script(tmp_path, PING_SCRIPT)
+
+    cli.main([str(script), "--port", str(tmp_path / "no-such-port"), "--log-dir", str(tmp_path / "logs")])
+
+    assert levels == [cli.logging.DEBUG]
