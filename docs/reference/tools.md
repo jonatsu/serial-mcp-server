@@ -104,6 +104,9 @@ strings such as `"0x1234"`.
 Open a serial port connection. Returns a `connection_id` for use with other tools. Defaults are 115200 baud, 8N1,\
 `\r\n` line terminator.
 
+Changed in 0.3.0: `exclusive` defaults to `true`, and `config.newline` is the string itself. See the\
+[0.3.0 changelog](../../CHANGELOG.md#030---2026-12-03).
+
 ```json
 {
   "port": "/dev/ttyUSB0",
@@ -154,8 +157,9 @@ limit.
 also locks the port cannot open it, and this open fails with `io_error` when another process holds the lock. The lock\
 is advisory: a program that does not check it can still open the port. With `false`, the port opens shared, and\
 another program can open it while this server holds it. A person shares the port through the\
-[mirror](../how-to/share-a-port.md) instead, which works with the lock. The `already_open` check knows only this\
-server's own connections.
+[mirror](../how-to/share-a-port.md) instead, which works with the lock. On Windows, pyserial ignores `exclusive`, and a\
+port opens exclusively anyway. Windows is untested, because the project supports only Linux until CI tests it. The\
+`already_open` check knows only this server's own connections.
 
 `timeout_ms` is the default wait of `serial.read`, `serial.readline`, and `serial.read_until` on this connection, and\
 `0` makes them return only what is already buffered. It does not set the port's own read timeout: the server fixes that\
@@ -229,6 +233,9 @@ Returns `{ "ok": true, "message": "Closed /dev/ttyUSB0.", "connection_id": "s1a2
 
 Check whether a serial connection is still open and return its configuration.
 
+Changed in 0.3.0: `config.newline` is the string itself. See the\
+[0.3.0 changelog](../../CHANGELOG.md#030---2026-12-03).
+
 ```json
 {
   "connection_id": "s1a2b3c4"
@@ -266,6 +273,9 @@ zero means earlier output is lost, so read more often. Each drop also records a 
 
 Change write pacing, text encoding, or the newline of an open connection without reopening it. Reopening can toggle DTR\
 and RTS and reset the device, so use this tool instead.
+
+Changed in 0.3.0: `config.newline` is the string itself. See the\
+[0.3.0 changelog](../../CHANGELOG.md#030---2026-12-03).
 
 ```json
 {
@@ -628,6 +638,9 @@ instead of `dir`: `open`, `close`, `dtr`, `rts`, `flush`, `configure`, `mark`, `
 `send_file_end`, `script_start`, `script_end`, `log_overflow` and `log_admission_failed`. The metadata of an event is\
 sized as its JSON text with non-ASCII characters escaped, including the source, the event name, and the fields. Keys\
 and containers count toward the value limit.
+
+Changed in 0.3.0: the `newline` of an `open` event is the string itself. See the\
+[0.3.0 changelog](../../CHANGELOG.md#030---2026-12-03).
 
 ### Log loss
 
@@ -1269,6 +1282,9 @@ The server maps an exception that a tool raises to one of these codes. The same 
 | `internal` | Any other exception. The message names the tool and says to check the server log, which goes to stderr. | Report it, with the server log. |
 
 [Errors from a handler](plugin-api.md#errors-from-a-handler) names the exceptions that map to these codes.
+
+Changed in 0.3.0: a `RuntimeError` returns `internal`, and only the connection limit returns `limit_reached`. See the\
+[0.3.0 changelog](../../CHANGELOG.md#030---2026-12-03).
 
 ### Errors that belong to specific tools
 

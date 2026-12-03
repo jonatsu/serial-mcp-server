@@ -1,9 +1,8 @@
 # Concepts
 
-How the server works and why it works that way, for someone deciding how to use it: how an agent drives a port, who\
-else may use the port, what the server enforces, how specs and plugins carry device knowledge, and how the mirror, the\
-port log, scripts, and the trace fit around an open connection. The [tools reference](../reference/tools.md) and the\
-[configuration reference](../reference/configuration.md) hold the exact arguments, defaults, and limits.
+This page answers one question for someone deciding how to use the server: how does it work, and why does it work that\
+way? The [tools reference](../reference/tools.md) and the [configuration reference](../reference/configuration.md) hold\
+the exact arguments, defaults, and limits.
 
 ## An agent drives a port through stateful tools
 

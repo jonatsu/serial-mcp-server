@@ -48,6 +48,9 @@ so `@sendline "help"` sends `help` and `@send " "` sends one space. Any other qu
 such as `@sendline \x22help\x22`. Other directives use POSIX shell-style argument quoting, where quotes group words.\
 The parser substitutes variables after splitting, so spaces and quotes in values stay inside one argument.
 
+Changed in 0.3.0: the parser removes wrapping quotes from `@send`, `@sendline`, `@newline`, and `@mark`. See the\
+[0.3.0 changelog](../../CHANGELOG.md#030---2026-12-03).
+
 The text directives `@send`, `@sendline`, and `@newline` decode escapes before variable substitution. Backslashes in\
 variable values therefore stay literal. An escape other than `\r`, `\n`, `\t`, `\xHH`, and `\\` is a parse error.\
 `@sendhex` sends raw bytes. Text writes use the connection's encoding. In those directives, `\xHH` is a Unicode code\
@@ -96,6 +99,9 @@ A prompt wait removes only the prompt. The command's output before the prompt st
 the command still finds it, as in `@prompt "> "`, `ping`, `@expect pong`. That output stays until the script sends its\
 next input, with a bare line or any `@send` directive, and is then dropped, so an `@expect` after a later command\
 cannot match an earlier command's output.
+
+Changed in 0.3.0: a prompt wait keeps the command's output; before, it consumed the output with the prompt. See the\
+[0.3.0 changelog](../../CHANGELOG.md#030---2026-12-03).
 
 Fail patterns search new output whenever the runner wakes. They also include the 256 characters before the latest\
 output, so a pattern split across chunks still matches. Every search has a time limit (see\

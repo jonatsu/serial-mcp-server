@@ -16,27 +16,56 @@ A boolean accepts `1`, `true`, `yes`, `on`, `y`, or `t` for true, and `0`, `fals
 in any case. Choice variables (log level, log formats, timestamp mode, mirror mode) are also case-insensitive. A number\
 must be greater than 0. The variables that count seconds accept decimals, but not `inf` or `nan`.
 
+### General
+
 | Variable | Used by | Default | Description |
 | -- | -- | -- | -- |
 | `SERIAL_MCP_SPEC_ROOT` | server, command | `.serial_mcp/`, found as [The data directory](#the-data-directory) describes | The data directory that holds specs, plugins, scripts, files, logs, and traces. The directory variables below default to subdirectories of it. |
 | `SERIAL_MCP_MAX_CONNECTIONS` | server | `10` | Maximum simultaneous open serial connections, a whole number. One more open returns `limit_reached`. |
 | `SERIAL_MCP_PLUGINS` | server | disabled | Plugin policy: `all` or `*` to allow every plugin, or a comma-separated list of plugin names to allow only those. Unset or blank disables plugins. Names are case-sensitive. See [the plugin interface reference](plugin-api.md#plugin-policy). |
+| `SERIAL_MCP_TOOL_SEPARATOR` | server | `.` | Text that replaces the dots in tool names. It can be any non-empty string. Set it to `_` for MCP clients that warn about or rewrite dots in tool names, such as Cursor. It renames plugin tools too, and the tool names inside tool messages and hints. |
+
+### PTY mirror
+
+| Variable | Used by | Default | Description |
+| -- | -- | -- | -- |
 | `SERIAL_MCP_MIRROR` | server | `off` | PTY mirror mode: `off`, `ro` (read-only), or `rw` (read-write). On Windows the server logs a warning and uses `off`. |
-| `SERIAL_MCP_MIRROR_LINK` | server | `/tmp/serial-mcp` when the mirror is on | Prefix of the PTY symlinks. The server appends a number: `/tmp/serial-mcp0`, `/tmp/serial-mcp1`, and so on. A prefix that ends in `/` puts the links in that directory. The number is the lowest one this server process is not using, so two servers with the same prefix pick the same names. The server replaces only a symbolic link to a pseudo-terminal that no longer exists, as a crashed server leaves. Anything else with that name stays: the server logs a warning, creates no link, and reports `link` as `null`. |
+| `SERIAL_MCP_MIRROR_LINK` | server | `/tmp/serial-mcp` when the mirror is on | Prefix of the PTY symlinks. The server appends a number: `/tmp/serial-mcp0`, `/tmp/serial-mcp1`, and so on. A prefix that ends in `/` puts the links in that directory. [Mirror link names](#mirror-link-names) says how the server picks the number and handles a name that is taken. |
+
+### Mirror link names
+
+The number that the server appends to `SERIAL_MCP_MIRROR_LINK` is the lowest one this server process is not using, so\
+two servers with the same prefix pick the same names. The server replaces only a symbolic link to a pseudo-terminal\
+that no longer exists, as a crashed server leaves. Anything else with that name stays: the server logs a warning,\
+creates no link, and reports `link` as `null`.
+
+### Writes, scripts, and files
+
+| Variable | Used by | Default | Description |
+| -- | -- | -- | -- |
 | `SERIAL_MCP_MAX_WRITE_SECONDS` | server | `60` | Cap on the estimated duration of a paced `serial.write` and of any `serial.send_file` transfer. The estimate is the larger of the pauses between segments and the time on the wire at the connection's baud rate, counting each byte's start, data, parity, and stop bits. Longer writes are rejected with `invalid_params` before any byte is sent. Script writes are not subject to it. |
 | `SERIAL_MCP_SCRIPT_MAX_SECONDS` | server, command | `3600` | Duration limit for one script run, including waits for paced writes. Exceeding it ends the run `failed` with the reason `max_duration`. Active serial calls and synchronous file reads must settle before the run finishes. |
 | `SERIAL_MCP_SCRIPT_PATTERN_SECONDS` | server, command | `2` | Longest one pattern search in a script may take. A search that runs longer ends the run `errored` with `regex_timeout`. A cancel that arrives during a search waits for it, so a larger value also slows cancelling. |
 | `SERIAL_MCP_SCRIPTS_DIR` | server | `.serial_mcp/scripts/` | Directory for script files used by `serial.script.run` and `serial.script.list`. |
 | `SERIAL_MCP_FILES_DIR` | server, command | `.serial_mcp/files/` | The only directory `serial.send_file` and `@send_file` read from. Files must be regular and at most 1 MiB. Do not put hard links or bind mounts to sensitive files in it: the server cannot tell them from regular files. |
+
+### Port log
+
+| Variable | Used by | Default | Description |
+| -- | -- | -- | -- |
 | `SERIAL_MCP_LOG` | server | disabled | Set to a true value, such as `1`, to record every connection's bytes in a port log. `serial.open` can override it per connection with `log`. |
 | `SERIAL_MCP_LOG_FORMATS` | server, command | `text` | Comma-separated port log formats (`text`, `jsonl`, `lines`, `raw`) used when a connection does not choose its own. |
 | `SERIAL_MCP_LOG_TEXT_TIMESTAMPS` | server, command | `off` | Prefix each line of the `text` log with `[time delta]`: `off`, `elapsed`, or `system`. `serial.open` can override it with `log_text_timestamps`. |
 | `SERIAL_MCP_LOG_DIR` | server, command | `.serial_mcp/logs/` | Directory for port log and script result files. Files are created with mode `0600`. The server never rotates or deletes them, and every `serial.script.run` adds a result file and, when the connection has no active log, a port log. Point this at a directory you clean. |
+
+### Server log and trace
+
+| Variable | Used by | Default | Description |
+| -- | -- | -- | -- |
 | `SERIAL_MCP_LOG_LEVEL` | server | `WARNING` | Python log level: `DEBUG`, `INFO`, `WARNING` (or `WARN`), `ERROR`, or `CRITICAL` (or `FATAL`). Logs go to stderr. |
 | `SERIAL_MCP_TRACE` | server | enabled | JSONL tracing of every tool call. Set to a false value, such as `0` or `off`, to disable. |
 | `SERIAL_MCP_TRACE_PAYLOADS` | server | disabled | Include the top-level `data`, `source`, and `vars` arguments of every tool call, plugin tools too, in the traced arguments. The trace strips them by default. |
 | `SERIAL_MCP_TRACE_MAX_BYTES` | server | `16384` | Most characters of one traced payload before it is cut. It applies only when `SERIAL_MCP_TRACE_PAYLOADS` is on. A whole number. |
-| `SERIAL_MCP_TOOL_SEPARATOR` | server | `.` | Text that replaces the dots in tool names. It can be any non-empty string. Set it to `_` for MCP clients that warn about or rewrite dots in tool names, such as Cursor. It renames plugin tools too, and the tool names inside tool messages and hints. |
 
 ## The data directory
 

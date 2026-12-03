@@ -51,6 +51,33 @@ its writer thread queues and paces every write, which keeps the port log, the PT
 consistent. A plugin that reads the port object directly gets the port's fixed 200 ms read timeout, not the\
 connection's `timeout_ms`, which sets only the handlers' default wait.
 
+## Example
+
+This handler serves a `demo.version` tool that sends `version` and returns the reply up to the `> ` prompt. The module\
+also needs a `TOOLS` entry for the tool, as [Module contract](#module-contract) requires.
+
+```python
+from serial_mcp_server.plugin_api import SerialState, handle_read_until, handle_write, ok
+
+
+async def version(state: SerialState, args: dict) -> dict:
+    connection_id = args["connection_id"]
+    written = await handle_write(state, {"connection_id": connection_id, "data": "version", "append_newline": True})
+    if not written["ok"]:
+        return written
+    reply = await handle_read_until(state, {"connection_id": connection_id, "delimiter": "> "})
+    if not reply["ok"]:
+        return reply
+    return ok(version=reply["data"].removesuffix("> ").strip())
+
+
+HANDLERS = {"demo.version": version}
+```
+
+A plugin does nothing with `state` except pass it to the four handlers, which find the connection from `connection_id`.\
+A read that times out still returns `ok` with whatever arrived, so a plugin that needs the prompt checks that `data`\
+ends with the delimiter.
+
 ## Errors from a handler
 
 An exception that a handler raises becomes an error result, as the table maps it. The same mapping applies to every\
@@ -66,6 +93,9 @@ tool. See [Errors](tools.md#errors) for the full list of codes.
 | Any other exception, `RuntimeError` included | `internal`, with the details in the server log |
 
 Return `err("your_code", "message")` to choose the code.
+
+Changed in 0.3.0: a `RuntimeError` returns `internal`, and only the connection limit returns `limit_reached`. See the\
+[0.3.0 changelog](../../CHANGELOG.md#030---2026-12-03).
 
 ## Names and collisions
 

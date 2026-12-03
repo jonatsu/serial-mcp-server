@@ -96,10 +96,10 @@ with it:
   port, stopping a connection, or discarding a log. It runs in a shielded cancel scope, so a pending cancellation\
   cannot skip it.
 
-The SDK cancels a request through the request's cancel scope, and a shielded scope holds against that. A task cancelled\
-directly with `Task.cancel()` goes through shields, so tests cancel a tool call with `tests.helpers.start_request`,\
-which runs the handler in its own cancel scope the way the SDK does. Async tests run on AnyIO's pytest plugin, on the\
-asyncio backend.
+The SDK cancels a request through the request's cancel scope, and a shielded scope holds against that. A shield does\
+not hold against `Task.cancel()` called on the task itself, so tests cancel a tool call with\
+`tests.helpers.start_request`, which runs the handler in its own cancel scope the way the SDK does. Async tests run on\
+AnyIO's pytest plugin, on the asyncio backend.
 
 ## Configuration
 

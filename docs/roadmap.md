@@ -114,23 +114,23 @@ it breaks anyone who registers specs from elsewhere in the project, so it needs 
 The data directory's `logs/` and `traces/` folders can sit inside another project's tree, where its `.gitignore` does\
 not cover them. A per-user state directory as their default would avoid that.
 
+### MCP Python SDK 2
+
+`pyproject.toml` caps `mcp` below 2, and the SDK's own guidance recommends that cap for projects not yet ported.\
+Version 1 receives only critical and security fixes, and only in its newest release. Version 2 (July 2026) removes the\
+low-level server's `list_tools` and `call_tool` decorators and `server.request_context`, so `mcp/server.py` needs a\
+port to the `on_list_tools` and `on_call_tool` constructor handlers. A handler exception no longer becomes an error\
+result the agent sees, and model fields are snake_case for attribute access. Under protocol revision 2026-07-28, a\
+`tools/list_changed` notification reaches only clients that subscribed, which changes how `serial.plugin.load` tells\
+the client. `plugin_api` re-exports `Tool` and `ToolAnnotations`, so their snake_case attributes are a breaking change\
+for plugins and need a minor release.
+
 ### Directory modes
 
 Creating a log directory sets mode `0700` only on the last directory it creates and never tightens an existing one.\
 File contents stay private, because files are created `0600`.
 
 ## Features That Need a Design
-
-### MCP Python SDK 2
-
-`pyproject.toml` caps `mcp` below 2, and the SDK's own guidance recommends that cap for projects not yet ported.\
-Version 2 (July 2026) removes the low-level server's `list_tools` and `call_tool` decorators and\
-`server.request_context`, so `mcp/server.py` needs a port to the `on_list_tools` and `on_call_tool` constructor\
-handlers. A handler exception no longer becomes an error result the agent sees, and model fields are snake_case for\
-attribute access. Under protocol revision 2026-07-28, a `tools/list_changed` notification reaches only clients that\
-subscribed, which changes how `serial.plugin.load` tells the client. `plugin_api` re-exports `Tool` and\
-`ToolAnnotations`, so their snake_case attributes are a breaking change for plugins and need a minor release. Version 1\
-receives only critical and security fixes, and only in its newest release.
 
 ### Read positions in the port log
 
@@ -191,23 +191,33 @@ so removing one protection does not fail a test. Tests should isolate each layer
 ### Wall-clock bounds
 
 No test bounds the shutdown limit, the `serial.send_file` delay, the file-mode check under a restrictive umask,\
-or the runner's one-wake polling.
+or the runner's one-wake polling. Without a bound, a change that makes any of them wait longer still passes the suite.
 
 ### Behavior pinned only indirectly
 
-No test pins this script and port behavior directly: the five-second held-cancel wait and claim release, the plugin\
-path through `handle_write`, consumption at runner level, `window_overflow` in the result, the end-of-stream branch\
-inside a wait, `O_NOFOLLOW` and `O_EXCL` in `open_exclusive` (masked by the symbolic-link pre-check), a strictly\
-increasing `t` in the log, the 500 ms idle default, the top-level fields of `serial.script.status`, repeated `--var`,\
-exit status 2 for a run that ends cancelled without an interrupt, a flush that cancels a running paced job,\
-`serial.close` during a paced write at handler level, and signalling every thread before joining.
+No test pins these script and port behaviors directly. Remove a line when its test lands.
+
+- The five-second held-cancel wait and claim release.
+- The plugin path through `handle_write`.
+- Consumption at runner level.
+- `window_overflow` in the result.
+- The end-of-stream branch inside a wait.
+- `O_NOFOLLOW` and `O_EXCL` in `open_exclusive`, which the symbolic-link pre-check masks.
+- A strictly increasing `t` in the log.
+- The 500 ms idle default.
+- The top-level fields of `serial.script.status`.
+- Repeated `--var`.
+- Exit status 2 for a run that ends cancelled without an interrupt.
+- A flush that cancels a running paced job.
+- `serial.close` during a paced write at handler level.
+- Signalling every thread before joining.
 
 ## Platform Support
 
 ### Windows
 
-The suite has never run on Windows, and CI does not test it. The `serial.send_file` confinement checks rely on stable\
-inodes and `/proc`, so they are weaker there and untested.
+CI does not test Windows. The `serial.send_file` confinement checks rely on stable inodes and `/proc`, so they are\
+weaker there and untested.
 
 ## Internal Structure and Tooling
 
@@ -227,9 +237,9 @@ that compares them, would keep it true. The existing tests check only that the v
 
 ### Write jobs below the MCP layer
 
-`run_write_job` and the write-duration check live in `mcp/`. A non-MCP caller, such as the command-line runner, would\
-need them moved down; nothing needs that today. From the\
-[package layout plan](plans/archive/package-layout-implementation-plan.md).
+`run_write_job` and the write-duration check live in `mcp/`. Moving them down becomes necessary when code outside\
+`mcp/`, such as the command-line runner, has to run a write job or check a write's duration; nothing does today. From\
+the [package layout plan](plans/archive/package-layout-implementation-plan.md).
 
 ### Hook and Ruff updates
 
