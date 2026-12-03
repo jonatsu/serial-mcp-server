@@ -54,13 +54,29 @@ UNPACED_SEGMENT_BYTES = 4096
 
 @dataclass(eq=False)
 class WriteJob:
-    """One queued write. ``future`` resolves to the number of bytes written."""
+    """One queued write. ``future`` resolves to the number of bytes written.
+
+    ``accepted`` counts the bytes the port took so far. Only the writer thread changes it; read it once
+    ``future`` is done, for the progress of a write that failed with an error carrying no count of its own.
+    """
 
     payload: bytes
     pacing: Pacing
     source: str
     future: Future[int] = field(default_factory=Future)
     cancel: threading.Event = field(default_factory=threading.Event)
+    accepted: int = 0
+
+
+def bytes_written_by(job: WriteJob) -> int:
+    """The bytes a finished *job* got onto the port, also when it failed with an error that carries no count."""
+    future = job.future
+    if future.cancelled():
+        return 0
+    error = future.exception()
+    if isinstance(error, WriteAborted):
+        return error.bytes_written
+    return job.accepted if error is not None else future.result()
 
 
 def _write_segment(ser: Any, segment: bytes, bytes_before: int) -> int:
@@ -247,14 +263,13 @@ class SerialWriter:
         # send bytes nobody wants, and set_result on it would raise.
         if not job.future.set_running_or_notify_cancel():
             return
+
+        def sent(segment: bytes, accepted: int) -> None:
+            job.accepted += accepted
+            self.log_slot.tx(segment, job.source, accepted)
+
         try:
-            n = write_serial_payload(
-                self.ser,
-                job.payload,
-                job.pacing,
-                job.cancel,
-                lambda segment, accepted: self.log_slot.tx(segment, job.source, accepted),
-            )
+            n = write_serial_payload(self.ser, job.payload, job.pacing, job.cancel, sent)
             if not job.pacing.is_paced:
                 self.ser.flush()
         except BaseException as exc:  # hand every failure to the waiting caller

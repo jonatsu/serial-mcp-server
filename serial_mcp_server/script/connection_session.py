@@ -15,7 +15,13 @@ from typing import Any, Literal
 from serial_mcp_server.confined_files import MAX_CONFINED_FILE_BYTES, read_confined_file
 from serial_mcp_server.port.connection import SerialConnection
 from serial_mcp_server.port.pacing import Pacing
-from serial_mcp_server.port.writer import SOURCE_MCP, UNPACED_SEGMENT_BYTES, WriteAborted
+from serial_mcp_server.port.writer import (
+    SOURCE_MCP,
+    UNPACED_SEGMENT_BYTES,
+    WriteAborted,
+    WriteJob,
+    bytes_written_by,
+)
 from serial_mcp_server.portlog.formats import SEND_FILE_END_EVENT, SEND_FILE_START_EVENT
 from serial_mcp_server.script.matcher import OutputMatcher
 
@@ -43,6 +49,9 @@ class ConnectionSession:
         check_runtime: Callable[[], None] | None,
     ) -> int:
         job = self._conn.writer.submit(payload, pacing, source=SOURCE_MCP)
+        return self._wait(job, cancel, check_runtime)
+
+    def _wait(self, job: WriteJob, cancel: threading.Event, check_runtime: Callable[[], None] | None) -> int:
         # Poll instead of blocking on result(): this is the runner thread, and it must
         # wake periodically to check run limits and forward cancellation. Keep waiting for a running job:
         # releasing the run's claim while a serial call is still active would let another caller overlap it.
@@ -95,13 +104,14 @@ class ConnectionSession:
         if not effective_pacing.is_paced:
             effective_pacing = Pacing(chunk_size=UNPACED_SEGMENT_BYTES)
         self.log_event(SEND_FILE_START_EVENT, path=relative, size=len(payload))
+        job = self._conn.writer.submit(payload, effective_pacing, source=SOURCE_MCP)
         try:
-            written = self._submit(payload, effective_pacing, cancel, check_runtime)
-        except WriteAborted as exc:
-            self.log_event(SEND_FILE_END_EVENT, path=relative, bytes_written=exc.bytes_written)
-            raise
+            written = self._wait(job, cancel, check_runtime)
         except Exception:
-            self.log_event(SEND_FILE_END_EVENT, path=relative, bytes_written=0)
+            # A failed serial write or flush carries no count, so the job's own progress gives it; a runtime check
+            # that fails while the job still runs reports the progress so far.
+            sent = bytes_written_by(job) if job.future.done() else job.accepted
+            self.log_event(SEND_FILE_END_EVENT, path=relative, bytes_written=sent)
             raise
         self.log_event(SEND_FILE_END_EVENT, path=relative, bytes_written=written)
         return written

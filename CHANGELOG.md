@@ -12,6 +12,8 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 - The demo device's plugin answers each command with that command's reply. Before, the boot banner still in the buffer\
   answered the first command, and output a timed-out read left behind answered the next one. The plugin examples in\
   the documentation now discard earlier output the same way and return a failed write or read as it is.
+- A file send that fails partway with a serial error records the bytes the port already took in its `send_file_end`\
+  port-log event, from `serial.send_file` and from a script's `@send_file` alike. Before, the event said 0.
 
 ## 0.3.0 - 2026-12-03
 

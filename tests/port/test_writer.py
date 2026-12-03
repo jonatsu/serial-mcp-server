@@ -9,7 +9,13 @@ import pytest
 import serial as pyserial
 
 from serial_mcp_server.port.pacing import NO_PACING, Pacing
-from serial_mcp_server.port.writer import SerialWriter, WriteAborted, WriterClosed, write_serial_payload
+from serial_mcp_server.port.writer import (
+    SerialWriter,
+    WriteAborted,
+    WriterClosed,
+    bytes_written_by,
+    write_serial_payload,
+)
 
 WAIT_S = 2.0
 
@@ -318,3 +324,15 @@ class TestWriteTimeout:
             write_serial_payload(ser, b"ABC", NO_PACING)
 
         assert excinfo.value.bytes_written == 0
+
+
+def test_a_job_that_fails_mid_payload_reports_the_bytes_the_port_took(started_writer):
+    ser = MagicMock()
+    ser.write.side_effect = [4, pyserial.SerialException("device disconnected")]
+    writer = started_writer(ser)
+
+    job = writer.submit(b"0123456789", Pacing(chunk_size=4, chunk_delay_ms=1))
+    with pytest.raises(pyserial.SerialException):
+        job.future.result(timeout=5)
+
+    assert bytes_written_by(job) == 4

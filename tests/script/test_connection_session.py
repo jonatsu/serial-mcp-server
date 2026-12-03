@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
+import serial
 
 if TYPE_CHECKING:
     import serial as pyserial
@@ -149,3 +150,59 @@ def test_a_send_file_cancelled_while_queued_logs_zero_bytes_written(gated, tmp_p
     writer.stop()
     writer.join()
     assert port.writes == [b"PASTE"]
+
+
+class FailingSecondWrite:
+    """A port that accepts its first write, then fails every later one as a broken device would."""
+
+    port = "failing"
+    is_open = True
+
+    def __init__(self) -> None:
+        self.writes = 0
+
+    def write(self, data: bytes) -> int:
+        self.writes += 1
+        if self.writes > 1:
+            raise serial.SerialException("device disconnected")
+        return len(data)
+
+    def flush(self) -> None:
+        pass
+
+
+def test_a_send_file_that_fails_mid_transfer_logs_the_bytes_already_sent(tmp_path: Path):
+    port = FailingSecondWrite()
+    writer = SerialWriter(port, NO_PACING)
+    writer.start()
+    conn = SerialConnection(
+        connection_id="s1",
+        port="failing",
+        baudrate=115200,
+        bytesize=8,
+        parity="N",
+        stopbits=1,
+        timeout=0.2,
+        write_timeout=0.2,
+        encoding="utf-8",
+        newline="\n",
+        ser=cast("pyserial.Serial", port),
+        writer=writer,
+        buffer=SerialBuffer(),
+    )
+    session = ConnectionSession(conn, tmp_path)
+    (tmp_path / "blob.bin").write_bytes(b"0123456789")
+    events: list[tuple[str, dict[str, object]]] = []
+    session.log_event = lambda name, **fields: events.append((name, fields))  # type: ignore[method-assign]
+
+    try:
+        with pytest.raises(serial.SerialException):
+            session.send_file(
+                tmp_path / "blob.bin", Pacing(chunk_size=4, chunk_delay_ms=1), threading.Event()
+            )
+    finally:
+        writer.stop()
+        writer.join()
+
+    end = [fields for name, fields in events if name == "send_file_end"]
+    assert end == [{"path": "blob.bin", "bytes_written": 4}]

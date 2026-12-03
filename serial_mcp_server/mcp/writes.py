@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from concurrent.futures import Future
 from typing import Any
 
 import anyio
@@ -12,7 +11,7 @@ import anyio.to_thread
 from serial_mcp_server.mcp.responses import _err
 from serial_mcp_server.port.connection import SerialConnection
 from serial_mcp_server.port.pacing import Pacing
-from serial_mcp_server.port.writer import WriteAborted, WriterClosed
+from serial_mcp_server.port.writer import WriteAborted, WriterClosed, bytes_written_by
 
 
 def duration_error(estimate_seconds: float, cap: float) -> dict[str, Any] | None:
@@ -30,15 +29,6 @@ def duration_error(estimate_seconds: float, cap: float) -> dict[str, Any] | None
         f"Estimated write time {estimate_seconds:.1f} s exceeds the {cap:g} s cap "
         "(SERIAL_MCP_MAX_WRITE_SECONDS). Send less data per call or reduce the pacing delay.",
     )
-
-
-def _bytes_written_by(future: Future[int]) -> int:
-    if future.cancelled():
-        return 0
-    error = future.exception()
-    if isinstance(error, WriteAborted):
-        return error.bytes_written
-    return 0 if error is not None else future.result()
 
 
 async def run_write_job(
@@ -64,7 +54,7 @@ async def run_write_job(
             on_done(0)
         return 0, _err("connection_closed", str(exc))
     if on_done is not None:
-        job.future.add_done_callback(lambda future: on_done(_bytes_written_by(future)))
+        job.future.add_done_callback(lambda _future: on_done(bytes_written_by(job)))
     try:
         # A cancelled request abandons the waiting thread, and cancelling the job below ends that thread's
         # wait: at once for a queued job, at the next segment boundary for a running one.

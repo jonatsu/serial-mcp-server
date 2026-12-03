@@ -69,12 +69,6 @@ the run releases its connection. Synchronous file reads also finish before runti
 therefore does not bound these operations. Investigate bounded I/O or safe interruption without releasing ownership\
 while a writer can still touch the port.
 
-### File-send counts after unexpected transport errors
-
-A script file send records `bytes_written=0` on generic transport exceptions, even if earlier segments were accepted.\
-Cooperative aborts retain their partial count. Preserve accepted-byte progress when a serial write or flush fails\
-unexpectedly, so file-send events do not underreport completed work.
-
 ## Security and Operations
 
 ### Terminal control sequences in the text log

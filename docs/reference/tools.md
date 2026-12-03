@@ -491,7 +491,8 @@ bytes is refused, although an unpaced `serial.write` of that size is not capped.
 `write_aborted` with `bytes_written`, as `serial.write` does.
 
 With a port log active, the log records `send_file_start` and `send_file_end` events with that path, and the transfer's\
-`tx` entries sit between them, even when the transfer is cancelled.
+`tx` entries sit between them, even when the transfer is cancelled. `send_file_end` carries `bytes_written`, the bytes\
+the port took, also when the transfer stops on an error.
 
 Returns `{ "ok": true, "bytes_written": 1234, "path": "uboot/env.txt" }`. The path is relative to the files directory,\
 so neither the response nor the log shows the operator's directory layout.
