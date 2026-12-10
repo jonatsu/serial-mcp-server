@@ -18,6 +18,8 @@ concurrency:
 
 # Every job installs from uv.lock with `--locked`, which also fails when the lock no longer matches pyproject.toml.
 # The tools (ruff, basedpyright, import-linter, pip-audit, twine) come from the lock's dev group.
+# setup-uv's enable-cache stays at its default, auto: it caches on main and pull requests and skips tag pushes, so a
+# release builds without a cache an earlier run wrote. Checkouts keep no token, because no step pushes with git.
 
 jobs:
   lint:
@@ -25,10 +27,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
         with:
           python-version: "3.11"
-          enable-cache: true
       - run: uv sync --locked
       # The same hooks as a local commit: Ruff, Markdown formatting and linting, EditorConfig, and the secrets scan.
       - run: uv run pre-commit run --all-files --show-diff-on-failure
@@ -39,10 +42,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
         with:
           python-version: "3.11"
-          enable-cache: true
       # The project environment in .venv, which [tool.basedpyright] points at, as `just typecheck` uses it.
       - run: uv sync --locked --extra test
       - run: uv run basedpyright
@@ -55,10 +59,11 @@ jobs:
         python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
         with:
           python-version: ${{ matrix.python-version }}
-          enable-cache: true
       - run: uv sync --locked --extra test
       - run: uv run python -m pytest tests/ -v --cov --cov-report=term-missing --cov-report="markdown:coverage.md"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -73,6 +78,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
         with:
           python-version: "3.11"
@@ -86,10 +93,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
         with:
           python-version: "3.11"
-          enable-cache: true
       - run: uv sync --locked
       - run: uv run python tests/integration/run.py
 
@@ -100,10 +108,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0  # full history for hatch-vcs versioning
+          persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
         with:
           python-version: "3.11"
-          enable-cache: true
       - run: uv sync --locked
       - run: uv build
       - run: uv run twine check dist/*
@@ -121,10 +129,11 @@ jobs:
     continue-on-error: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
         with:
           python-version: "3.11"
-          enable-cache: true
       - run: uv sync --locked
       - run: uv export --locked --no-default-groups --no-emit-project --format requirements-txt -o runtime-requirements.txt
       - name: pip-audit
@@ -145,12 +154,16 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [lint, typecheck, test, test-lowest, integration, build, audit]
+    # The release environment admits only v* tags, and a tag ruleset limits who may create one.
+    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write  # create the GitHub release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false  # gh reads GH_TOKEN; nothing pushes with git
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: dist

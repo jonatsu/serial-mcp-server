@@ -225,6 +225,9 @@ Releases are published as GitHub releases on this repository, with the wheel and
 published to PyPI or the MCP registry from here, because the `serial-mcp-server` package on PyPI and the\
 `io.github.es617/serial-mcp-server` registry entry belong to the upstream project.
 
+Two GitHub settings guard a release. The "Release tags" ruleset lets only the repository admin create, move, or delete\
+a `v*` tag. The release job runs in the `release` environment, which admits only `v*` tags.
+
 To release, on an up-to-date `main` with CI green:
 
 1. Rename the CHANGELOG's `## Unreleased` heading to `## X.Y.Z - YYYY-MM-DD` with the release day's date, add a new\
