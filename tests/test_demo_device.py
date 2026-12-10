@@ -8,22 +8,22 @@ from types import ModuleType
 
 import pytest
 
-DEMO_DIR = Path(__file__).resolve().parents[1] / "examples" / "demo-device"
+DEVICE_MODULE = Path(__file__).resolve().parents[1] / "examples" / "demo-device" / "demo_device.py"
 
 
-def _load(name: str) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, DEMO_DIR / f"{name}.py")
+def _load_device_module() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("demo_device", DEVICE_MODULE)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-@pytest.fixture(params=["pty_server", "uart_server"])
-def device_and_output(request):
-    """A demo device from each server, not booted, and the list that collects every byte it sends."""
+@pytest.fixture
+def device_and_output():
+    """A demo device, not booted, and the list that collects every byte it sends."""
     sent: list[bytes] = []
-    device = _load(request.param).DemoDevice(sent.append)
+    device = _load_device_module().DemoDevice(sent.append)
     return device, sent
 
 

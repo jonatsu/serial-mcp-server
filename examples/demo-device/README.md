@@ -7,6 +7,8 @@ started](../../docs/getting-started.md) walks through a whole session with it. S
   stdlib.
 - **`uart_server.py`** — real UART port. Designed for Raspberry Pi but works with any serial port. Requires pyserial.
 
+Both run the same device, `DemoDevice` in `demo_device.py`, so a change to its commands or replies goes there.
+
 Run every command on this page from the repository's root directory.
 
 ## Quick start (PTY — local)
