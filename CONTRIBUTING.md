@@ -232,7 +232,8 @@ To release, on an up-to-date `main` with CI green:
 2. Update the tag in the install and clone commands to `vX.Y.Z`. Find them with\
    `rg -n 'v[0-9]+\.[0-9]+\.[0-9]+' README.md docs --glob '!docs/plans/archive/**' --glob '!docs/reviews/**'`, and\
    commit the change. The search also lists versions that are not this project's release, such as the demo device's\
-   firmware version and the release an investigation was recorded after; leave those as they are.
+   firmware version and the release an investigation was recorded after; leave those as they are. In the same commit,\
+   set the example replies' `server_version` to `X.Y.Z`; find them with `rg -n '"server_version"' docs`.
 3. Optionally tag a release candidate, `vX.Y.Zrc1`, and push the tag. CI builds it and creates a pre-release with\
    generated notes.
 4. Tag `vX.Y.Z` on the commit on `main` that holds the final CHANGELOG section, and push the tag. CI runs the checks,\
