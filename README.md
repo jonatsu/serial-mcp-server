@@ -80,9 +80,9 @@ and the `serial_mcp_script` command.
 With uv or pipx, the commands get their own environment and land on your `PATH`, where the MCP client finds them:
 
 ```bash
-uv tool install git+https://github.com/jonatsu/serial-mcp-server.git@v0.3.2
+uv tool install git+https://github.com/jonatsu/serial-mcp-server.git@v0.4.0
 # or
-pipx install git+https://github.com/jonatsu/serial-mcp-server.git@v0.3.2
+pipx install git+https://github.com/jonatsu/serial-mcp-server.git@v0.4.0
 ```
 
 If uv or pipx warns that its directory for commands is not on your `PATH`, run the command it suggests.
@@ -92,7 +92,7 @@ the system Python:
 
 ```bash
 python3 -m venv ~/.venvs/serial-mcp
-~/.venvs/serial-mcp/bin/pip install git+https://github.com/jonatsu/serial-mcp-server.git@v0.3.2
+~/.venvs/serial-mcp/bin/pip install git+https://github.com/jonatsu/serial-mcp-server.git@v0.4.0
 ```
 
 The commands are then in `~/.venvs/serial-mcp/bin/`. Put that directory on your `PATH`, or give the client the\
@@ -129,7 +129,8 @@ clients, settings, and running the server with `uvx` and no install.
 
 - [Project goals](docs/goals.md) state the scope, and the [roadmap](docs/roadmap.md) lists known work.
 - [CONTRIBUTING](CONTRIBUTING.md) covers development and releases.
-- The [CHANGELOG](CHANGELOG.md) lists what changed in each release. Below 1.0 a minor release breaks something, so if\
-  you upgrade from 0.2 or earlier, read the [0.3.0 section](CHANGELOG.md#030---2026-12-03), where each breaking change\
-  is marked "Breaking:".
+- The [CHANGELOG](CHANGELOG.md) lists what changed in each release. Below 1.0 a minor release breaks something, so when\
+  you upgrade across one, read its section, where each breaking change is marked "Breaking:". From 0.3, read the\
+  [0.4.0 section](CHANGELOG.md#040---2026-12-11), and from 0.2 or earlier, the [0.3.0\
+  section](CHANGELOG.md#030---2026-12-03) too.
 - The project is licensed under the MIT License; see [LICENSE](LICENSE).

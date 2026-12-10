@@ -225,7 +225,7 @@ Returns:
     "pending_bytes": 0,
     "undelivered_bytes": 0
   },
-  "server_version": "0.3.2"
+  "server_version": "0.4.0"
 }
 ```
 
@@ -980,7 +980,7 @@ Returns:
     }
   ],
   "count": 1,
-  "server_version": "0.3.2"
+  "server_version": "0.4.0"
 }
 ```
 
@@ -1094,8 +1094,10 @@ attached.
 
 Read full spec content, file path, and metadata by spec_id. Returns `spec_id`, `path`, `meta` (the front matter,\
 parsed), and `content` (the whole file, front matter included, so its line numbers match those of\
-`serial.spec.search`). Changed in 0.4.0: the reply no longer repeats the text after the front matter as `body`. An\
-unknown `spec_id` or a missing file returns `not_found`.
+`serial.spec.search`). An unknown `spec_id` or a missing file returns `not_found`.
+
+Changed in 0.4.0: the reply no longer repeats the text after the front matter as `body`. See the [0.4.0\
+changelog](../../CHANGELOG.md#040---2026-12-11).
 
 ```json
 {
@@ -1347,7 +1349,7 @@ Changed in 0.3.0: a `RuntimeError` returns `internal`, and only the connection l
 [0.3.0 changelog](../../CHANGELOG.md#030---2026-12-03).
 
 Changed in 0.4.0: an argument the tool does not take returns `invalid_params`; before, the tool ran as if it were\
-absent. See the [CHANGELOG](../../CHANGELOG.md).
+absent. See the [0.4.0 changelog](../../CHANGELOG.md#040---2026-12-11).
 
 ### Errors that belong to specific tools
 
