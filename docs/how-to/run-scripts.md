@@ -43,6 +43,21 @@ instead of the reply. Add `@echo on` near the top, and each command's echo is co
 Save the script in the scripts directory, `.serial_mcp/scripts/` by default, so the agent can run it by name. The\
 [script reference](../reference/scripts.md) lists every directive.
 
+## Have the agent write the script
+
+When the agent has just worked out a sequence on the device, ask it to keep that sequence as a script, for example:\
+"Turn the checks you just ran into a script, save it as smoke.serial in the scripts directory, and run it." The agent\
+reads the script language from `serial.script.template`, and checks `serial.script.list` for a script you already keep.\
+The server has no tool that writes files, so the agent saves the script with its client's own file tool, as Claude\
+Code's agent does.
+
+If the client gives the agent no file tool, the agent can still pass the script's text to `serial.script.run` as\
+`source` and run it once. Save that text in `.serial_mcp/scripts/` yourself, so the agent and `serial_mcp_script` can\
+run it again.
+
+Read the script before you keep it. Check that every line it sends is one you want sent on every run, and that each\
+`@expect` checks the reply you care about. [Write the script](#write-the-script) explains each line of an example.
+
 ## Run it from an agent
 
 Ask the agent, for example: "Run smoke.serial on the open connection with VERSION set to 1.0.0." The agent calls\
