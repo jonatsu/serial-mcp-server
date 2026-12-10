@@ -21,6 +21,9 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   `serial-mcp-log-20261211-0039.txt`, so a directory listing sorts them by time. Before, the date was day, month, year\
   (`serial-mcp-log-11122026-0039.txt`). Update any script or CI step that matches the old names. Files already\
   written keep their names.
+- **Breaking:** `serial.spec.read` returns the spec file once, as `content`, and no longer repeats the text after its\
+  front matter as `body`, which cost the agent the spec's tokens twice on every read. Read the text from `content`, and\
+  the front matter's values from `meta`.
 
 ### Fixed
 

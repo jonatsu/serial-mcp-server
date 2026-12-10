@@ -1092,9 +1092,10 @@ attached.
 
 ### serial.spec.read
 
-Read full spec content, file path, and metadata by spec_id. Returns `spec_id`, `path`, `meta` (the front matter),\
-`body` (the text after the front matter), and `content` (the whole file). An unknown `spec_id` or a missing file\
-returns `not_found`.
+Read full spec content, file path, and metadata by spec_id. Returns `spec_id`, `path`, `meta` (the front matter,\
+parsed), and `content` (the whole file, front matter included, so its line numbers match those of\
+`serial.spec.search`). Changed in 0.4.0: the reply no longer repeats the text after the front matter as `body`. An\
+unknown `spec_id` or a missing file returns `not_found`.
 
 ```json
 {

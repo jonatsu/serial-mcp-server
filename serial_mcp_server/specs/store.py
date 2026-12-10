@@ -129,6 +129,8 @@ def list_specs(spec_root: Path) -> list[dict[str, Any]]:
 def read_spec(spec_root: Path, spec_id: str) -> dict[str, Any]:
     """Read full spec content + path + metadata.
 
+    ``content`` is the whole file once, front matter included, so its line numbers match ``search_spec``'s.
+
     Raises ``KeyError`` if the spec_id is not in the index.
     Raises ``FileNotFoundError`` if the file no longer exists.
     """
@@ -148,13 +150,12 @@ def read_spec(spec_root: Path, spec_id: str) -> dict[str, Any]:
         raise FileNotFoundError(f"Spec file missing: {file_path}")
 
     content = file_path.read_text(encoding="utf-8")
-    meta, body = parse_frontmatter(content)
+    meta, _body = parse_frontmatter(content)
 
     return {
         "spec_id": spec_id,
         "path": str(file_path),
         "meta": meta,
-        "body": body,
         "content": content,
     }
 

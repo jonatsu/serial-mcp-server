@@ -105,8 +105,8 @@ class TestReadSpec:
         result = read_spec(data_root_for(tmp_path), entry["spec_id"])
         assert result["spec_id"] == entry["spec_id"]
         assert result["meta"]["name"] == "Test Device"
-        assert "# Test Device Protocol" in result["body"]
         assert result["content"] == VALID_SPEC
+        assert "body" not in result  # the text is returned once, in content
 
     def test_unknown_id(self, monkeypatch, tmp_path):
         with pytest.raises(KeyError):

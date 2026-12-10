@@ -125,8 +125,9 @@ TOOLS: list[Tool] = [
         name="serial.spec.read",
         annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False),
         description=(
-            "Use before sending commands to a device with a spec: returns the spec's full content, file path, "
-            "and metadata. For one command or topic, serial.spec.search is shorter."
+            "Use before sending commands to a device with a spec: returns the whole spec file once as content, "
+            "with its path and its parsed front matter as meta; content's line numbers match serial.spec.search's. "
+            "For one command or topic, serial.spec.search is shorter."
         ),
         inputSchema={
             "type": "object",

@@ -43,12 +43,6 @@ the run releases its connection. Synchronous file reads also finish before runti
 therefore does not bound these operations. Investigate bounded I/O or safe interruption without releasing ownership\
 while a writer can still touch the port.
 
-### `serial.spec.read` returns the spec twice
-
-The reply carries the whole file as `content` and the same text without its front matter as `body`, so every read costs\
-the agent the spec's tokens twice. `serial.spec.search` reads `content`. Dropping one key changes the tool's result, so\
-it needs a minor release.
-
 ## Security and Operations
 
 ### Log and result rotation
