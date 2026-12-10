@@ -13,6 +13,12 @@ default_install_hook_types:
 default_stages:
   - pre-commit
 
+# markdownlint-cli2 runs on Node. Without this, pre-commit builds its Node with nodeenv's "latest", which follows Node's
+# newest release, prereleases included, and nodeenv 1.11.0 fails on a version such as v27.0.0-alpha.0.3.0. "lts" picks
+# the newest long-term-support release instead, locally and in CI alike.
+default_language_version:
+  node: lts
+
 repos:
   # Generic hygiene: https://github.com/pre-commit/pre-commit-hooks
   - repo: https://github.com/pre-commit/pre-commit-hooks
