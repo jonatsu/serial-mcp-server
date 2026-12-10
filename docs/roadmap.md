@@ -43,6 +43,32 @@ the run releases its connection. Synchronous file reads also finish before runti
 therefore does not bound these operations. Investigate bounded I/O or safe interruption without releasing ownership\
 while a writer can still touch the port.
 
+### Tools ignore unknown arguments
+
+A tool call with an argument the schema does not name runs as if the argument were absent. `serial.trace.tail` with\
+`limit` instead of `n` returns the default 50 events, and the agent cannot tell that its argument was dropped.\
+Rejecting unknown arguments with `invalid_params` would surface the mistake, but it breaks any client or plugin that\
+sends extra keys today, so it needs a minor release.
+
+### Log and result file names do not sort by date
+
+`private_files.py` names port logs and result files with the date as day, month, year, such as\
+`serial-mcp-log-11122026-0039.txt`, so a directory listing does not sort them by date, and the date reads differently\
+by locale. `YYYYMMDD` would sort. Scripts that match the current names break, so the change needs a minor release and a\
+CHANGELOG entry under Changed.
+
+### `serial.spec.read` returns the spec twice
+
+The reply carries the whole file as `content` and the same text without its front matter as `body`, so every read costs\
+the agent the spec's tokens twice. `serial.spec.search` reads `content`. Dropping one key changes the tool's result, so\
+it needs a minor release.
+
+### `serial_mcp --help` waits on standard input
+
+The server takes no options, so `--help` and `--version` start it, and it waits for an MCP client on standard input\
+with no output. A person checking the install sees nothing happen. Answering both flags before the server starts would\
+fix it.
+
 ## Security and Operations
 
 ### Log and result rotation
@@ -111,8 +137,7 @@ polling. Without a bound, a change that makes any of them wait longer still pass
 
 No test pins these script and port behaviors directly. Remove a line when its test lands.
 
-- The five-second held-cancel wait and claim release.
-- The plugin path through `handle_write`.
+- The length of the held-cancel wait, five seconds; the test of the claim release patches the wait out.
 - Consumption at runner level.
 - `window_overflow` in the result.
 - The end-of-stream branch inside a wait.
@@ -139,7 +164,9 @@ weaker there and untested.
 
 [The tools reference](reference/tools.md) restates every tool's schema by hand, so it drifts from the code whenever a\
 tool changes without it. Generating its argument tables from the `Tool(...)` definitions, or a test\
-that compares them, would keep it true. The existing tests check only that the variable and directive names match.
+that compares them, would keep it true. Tests already hold the configuration variable names, the fixed limits' values,\
+and the script directive names to the code; nothing checks the tools reference's argument tables, defaults, error\
+codes, or result shapes.
 
 ### Write jobs below the MCP layer
 
