@@ -871,11 +871,11 @@ These errors come back from the call itself, and nothing is sent to the port:
 - `script_running`: another run is active on the connection.
 
 A run that starts can still end `failed`, `errored`, or `cancelled`; [How a run ends](scripts.md#how-a-run-ends) lists\
-the reasons. Two of them concern files and patterns. A `@send_file` file that exists but cannot be read passes the\
+the reasons. Three of them concern files and patterns. A `@send_file` file that exists but cannot be read passes the\
 parser's check. When its step runs, the run ends `errored` with the reason `file_error` if the file is unreadable by\
 permission, or is missing or a directory because it changed after parsing. Any other read error ends it `errored` with\
 the reason `serial_error`. A result file that cannot be written also ends the run `errored` with `file_error`, whatever\
-its outcome before; [How a run ends](scripts.md#how-a-run-ends) lists the rest. A pattern search longer than the limit\
+its outcome before. A pattern search longer than the limit\
 (`SERIAL_MCP_SCRIPT_PATTERN_SECONDS`, default 2 s) ends the run `errored` with the reason `regex_timeout`; see\
 [Timeouts and cancelling](scripts.md#timeouts-and-cancelling).
 
@@ -998,7 +998,9 @@ Tools for managing serial device protocol specs. A spec is a markdown file with 
 inside the project directory, which is the parent of the data directory; `serial.spec.template` suggests a path in the\
 `specs` directory of the data directory. The spec index, `index.json` in the data directory, records the registered\
 specs. When the index exists but cannot be read as a JSON object, every tool that reads it returns `index_corrupt` and\
-leaves the file as it is. Delete the file to start a new index, which forgets every registration.
+leaves the file as it is. Delete the file to start a new index, which forgets every registration. When an index entry\
+points outside the project directory, as after a hand edit, `serial.spec.attach`, `serial.spec.read`, and\
+`serial.spec.search` return `invalid_params` for that spec; register the file again from inside the project.
 
 ### serial.spec.template
 
