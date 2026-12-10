@@ -74,16 +74,18 @@ exit status is 1.
 ## Get started
 
 You need Linux, Python 3.11 or newer, Git, and an MCP client. Install the current release from this repository with\
-[uv](https://docs.astral.sh/uv/) or pip. Either way you get the `serial_mcp` server and the `serial_mcp_script`\
-command.
+[uv](https://docs.astral.sh/uv/), [pipx](https://pipx.pypa.io/), or pip. Each way gives you the `serial_mcp` server\
+and the `serial_mcp_script` command.
 
-With uv, the commands get their own environment and land on your `PATH`, where the MCP client finds them:
+With uv or pipx, the commands get their own environment and land on your `PATH`, where the MCP client finds them:
 
 ```bash
 uv tool install git+https://github.com/jonatsu/serial-mcp-server.git@v0.3.2
+# or
+pipx install git+https://github.com/jonatsu/serial-mcp-server.git@v0.3.2
 ```
 
-If uv warns that its tool directory is not on your `PATH`, run the command it suggests.
+If uv or pipx warns that its directory for commands is not on your `PATH`, run the command it suggests.
 
 With pip, install into a virtual environment, because Debian, Ubuntu, and other distributions refuse a pip install into\
 the system Python:
@@ -98,8 +100,8 @@ absolute path to `serial_mcp` in it, because a client's configuration file does 
 `python3 -m venv` needs the `python3-venv` package.
 
 Without Git, download the wheel from the [releases page](https://github.com/jonatsu/serial-mcp-server/releases) and\
-pass the file to `uv tool install` or `pip install`. Do not install from PyPI: its `serial-mcp-server` package is the\
-upstream project, which lacks this fork's features.
+pass the file to `uv tool install`, `pipx install`, or `pip install`. Do not install from PyPI: its `serial-mcp-server`\
+package is the upstream project, which lacks this fork's features.
 
 Register the server with your client. With Claude Code:
 
