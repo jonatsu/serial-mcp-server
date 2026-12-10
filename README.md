@@ -73,15 +73,18 @@ exit status is 1.
 
 ## Get started
 
-You need Linux, Python 3.11 or newer, Git, and an MCP client. Install the current release from this repository:
+You need Linux, Python 3.11 or newer, Git, [uv](https://docs.astral.sh/uv/), and an MCP client. Install the current\
+release from this repository:
 
 ```bash
-pip install git+https://github.com/jonatsu/serial-mcp-server.git@v0.3.2
+uv tool install git+https://github.com/jonatsu/serial-mcp-server.git@v0.3.2
 ```
 
-This installs the `serial_mcp` server and the `serial_mcp_script` command. Without Git, download the wheel from the\
-[releases page](https://github.com/jonatsu/serial-mcp-server/releases) and pass the file to `pip install`. Do not\
-install from PyPI: its `serial-mcp-server` package is the upstream project, which lacks this fork's features.
+This installs the `serial_mcp` server and the `serial_mcp_script` command in their own environment and puts them on\
+your `PATH`, where the MCP client finds them. If uv warns that its tool directory is not on your `PATH`, run the\
+command it suggests. Without Git, download the wheel from the [releases\
+page](https://github.com/jonatsu/serial-mcp-server/releases) and pass the file to `uv tool install`. Do not install\
+from PyPI: its `serial-mcp-server` package is the upstream project, which lacks this fork's features.
 
 Register the server with your client. With Claude Code:
 
