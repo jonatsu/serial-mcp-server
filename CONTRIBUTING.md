@@ -88,6 +88,7 @@ Each kind of text has one home, so a reader knows where to look and a fact is wr
 | `docs/roadmap.md` | Known work that no plan covers yet. |
 | `docs/plans/` | Implementation plans; finished ones move to `docs/plans/archive/`. A plan's design lives in `docs/design/` for good. |
 | `docs/investigations/` | Open investigations of problems whose cause is not yet known. |
+| `docs/reviews/` | Dated reviews of the whole project, kept as written. Their follow-up work goes to the roadmap. |
 | `CHANGELOG.md` | User-visible changes per release. |
 | `SECURITY.md` | How to report a vulnerability privately, and what counts as one. |
 | `CONTRIBUTING.md` | Development: setup, checks, tests, and releases. |
