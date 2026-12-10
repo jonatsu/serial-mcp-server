@@ -139,8 +139,11 @@ connections; `serial.connections.list` reports `server_version`.
 
 ## Check that it works
 
-Ask the agent to list the serial ports. It calls `serial.list_ports` and shows the ports it found, or an empty list on\
-a machine with none. With Claude Code, `claude mcp list` also shows whether the server connected.
+`serial_mcp --version` prints the installed version, which shows that the command is on your `PATH`. Run by hand\
+without an option, the server prints nothing and waits for a client on standard input; press Ctrl-C to end it.
+
+Then ask the agent to list the serial ports. It calls `serial.list_ports` and shows the ports it found, or an empty\
+list on a machine with none. With Claude Code, `claude mcp list` also shows whether the server connected.
 
 ## If the client cannot start the server
 

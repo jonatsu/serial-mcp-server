@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import copy
 import logging
 import re
@@ -286,7 +287,27 @@ def _end_on_sigterm() -> None:
         signal.signal(signal.SIGTERM, _forward_to_sigint_handler)
 
 
-def main() -> None:
+def _answer_options(argv: list[str] | None) -> None:
+    """Answer --help and --version, which exit, before anything waits for a client on standard input.
+
+    Other arguments are ignored, as they always were, so a client configuration that passes some keeps working.
+    """
+    parser = argparse.ArgumentParser(
+        prog="serial_mcp",
+        description=(
+            "The serial-mcp-server MCP server. It talks MCP over standard input and output, so an MCP client starts "
+            "it; run by hand, it waits for a client. SERIAL_MCP_* environment variables configure it."
+        ),
+        epilog="Documentation: https://github.com/jonatsu/serial-mcp-server/blob/main/docs/README.md",
+        # Without this, an unrelated argument such as --ver would be read as --version.
+        allow_abbrev=False,
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.parse_known_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    _answer_options(argv)
     try:
         settings = config.load()
     except ConfigError as exc:

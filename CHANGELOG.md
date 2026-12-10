@@ -5,6 +5,12 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ## Unreleased
 
+### Added
+
+- `serial_mcp --version` prints the installed version, and `serial_mcp --help` says what the server is and how a client\
+  starts it. Before, both started the server, which waited for a client on standard input without a word. Other\
+  arguments are still ignored.
+
 ### Fixed
 
 - The demo device answers a command you type through the mirror in `screen` or `minicom`. Before, it waited for a line\

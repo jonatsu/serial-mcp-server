@@ -63,12 +63,6 @@ The reply carries the whole file as `content` and the same text without its fron
 the agent the spec's tokens twice. `serial.spec.search` reads `content`. Dropping one key changes the tool's result, so\
 it needs a minor release.
 
-### `serial_mcp --help` waits on standard input
-
-The server takes no options, so `--help` and `--version` start it, and it waits for an MCP client on standard input\
-with no output. A person checking the install sees nothing happen. Answering both flags before the server starts would\
-fix it.
-
 ## Security and Operations
 
 ### Log and result rotation
