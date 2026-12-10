@@ -224,7 +224,7 @@ Returns:
     "pending_bytes": 0,
     "undelivered_bytes": 0
   },
-  "server_version": "0.3.0"
+  "server_version": "0.3.2"
 }
 ```
 
@@ -978,7 +978,7 @@ Returns:
     }
   ],
   "count": 1,
-  "server_version": "0.3.0"
+  "server_version": "0.3.2"
 }
 ```
 
