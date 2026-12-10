@@ -874,8 +874,9 @@ A run that starts can still end `failed`, `errored`, or `cancelled`; [How a run 
 the reasons. Two of them concern files and patterns. A `@send_file` file that exists but cannot be read passes the\
 parser's check. When its step runs, the run ends `errored` with the reason `file_error` if the file is unreadable by\
 permission, or is missing or a directory because it changed after parsing. Any other read error ends it `errored` with\
-the reason `serial_error`. A pattern search longer than the limit (`SERIAL_MCP_SCRIPT_PATTERN_SECONDS`, default\
-2 s) ends the run `errored` with the reason `regex_timeout`; see\
+the reason `serial_error`. A result file that cannot be written also ends the run `errored` with `file_error`, whatever\
+its outcome before; [How a run ends](scripts.md#how-a-run-ends) lists the rest. A pattern search longer than the limit\
+(`SERIAL_MCP_SCRIPT_PATTERN_SECONDS`, default 2 s) ends the run `errored` with the reason `regex_timeout`; see\
 [Timeouts and cancelling](scripts.md#timeouts-and-cancelling).
 
 `script_running` blocks `serial.write`, `serial.send_file`, `serial.configure`, `serial.flush`, `serial.set_dtr`,\

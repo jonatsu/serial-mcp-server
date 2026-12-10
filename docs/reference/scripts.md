@@ -139,8 +139,8 @@ into its exit status.
 | `failed` | `max_duration` | The run passed [`SERIAL_MCP_SCRIPT_MAX_SECONDS`](configuration.md#environment-variables). | `1` |
 | `errored` | `regex_timeout` | A pattern search passed its time limit. | `2` |
 | `errored` | `end_of_stream` | The port stopped delivering data, for example because the device was unplugged. | `2` |
-| `errored` | `serial_error` | A write was not fully accepted, a serial call failed, or text could not be encoded. | `2` |
-| `errored` | `file_error` | The `@send_file` file was missing, unreadable, or a directory when its step ran. | `2` |
+| `errored` | `serial_error` | A write was not fully accepted, a serial call failed, or text could not be encoded. A run that otherwise passed also ends this way when the port log cannot record its end, or the run cannot detach from the connection. | `2` |
+| `errored` | `file_error` | The `@send_file` file was missing, unreadable, or a directory when its step ran, or the result file could not be written, whatever the run's outcome before. A run that otherwise passed also ends this way when the paths of its port logs cannot be read. | `2` |
 | `cancelled` | `cancelled` | [`serial.script.cancel`](tools.md#serialscriptcancel), [`serial.close`](tools.md#serialclose), Ctrl-C, or SIGTERM stopped the run. | `130` after Ctrl-C, `143` after SIGTERM, else `2` |
 | `cancelled` | `writer_closed` | The connection's writer closed under the run. | `2` |
 
