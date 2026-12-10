@@ -89,7 +89,8 @@ counts whether it is a directory or the file that a Git worktree or submodule ha
 
 Specs, plugins, scripts, and files are project material worth keeping in version control. Port logs, script results,\
 and the trace hold device output and what was sent to the device, so keep `logs/` and `traces/` out of it; the server\
-never deletes those files.
+never deletes those files. Leave `index.json` out too: it records each spec by its absolute path on this machine, so a\
+clone elsewhere registers its specs again with `serial.spec.register`.
 
 ## Fixed limits
 
