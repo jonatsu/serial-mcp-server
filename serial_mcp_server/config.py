@@ -74,13 +74,21 @@ class PluginPolicy:
         return cls(enabled=True, allowlist=names) if names else cls()
 
 
+def data_root_search_path(start: Path) -> list[Path]:
+    """The directories `find_data_root` looks in, nearest first: *start* and every parent up to the root.
+
+    Tests replace it to stop the search at their own temporary directory, which may lie inside a checkout.
+    """
+    return [start, *start.parents]
+
+
 def find_data_root(start: Path) -> Path:
     """The ``.serial_mcp`` directory for a working directory *start*.
 
     The first existing ``.serial_mcp`` from *start* upwards, else one next to the nearest ``.git``, else one in
     *start*. ``.git`` counts as a directory or a file, because a Git worktree or submodule has a file there.
     """
-    ancestors = [start, *start.parents]
+    ancestors = data_root_search_path(start)
     for directory in ancestors:
         if (directory / DATA_DIR_NAME).is_dir():
             return directory / DATA_DIR_NAME

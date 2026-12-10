@@ -33,6 +33,20 @@ def load(**environ: str) -> config.Settings:
     return config.load(environ)
 
 
+@pytest.fixture(autouse=True)
+def data_root_search_stops_at_tmp_path(monkeypatch, tmp_path):
+    """Keep the data directory search inside tmp_path.
+
+    pytest's temporary directory can sit inside a checkout, such as under a TMPDIR in the repository, where the
+    search would find the checkout's own ``.git`` or ``.serial_mcp``.
+    """
+
+    def search_path(start: Path) -> list[Path]:
+        return [directory for directory in [start, *start.parents] if directory.is_relative_to(tmp_path)]
+
+    monkeypatch.setattr(config, "data_root_search_path", search_path)
+
+
 class TestDefaults:
     def test_every_field_has_a_default(self, monkeypatch, tmp_path):
         monkeypatch.chdir(tmp_path)
@@ -314,4 +328,13 @@ def test_every_variable_is_documented_once_and_nothing_else_is():
     )
     documented = re.findall(r"^\| `(SERIAL_MCP_[A-Z_]+)` \|", table, flags=re.MULTILINE)
 
-    assert sorted(documented) == sorted({config.env_name(name) for name in config.Settings.model_fields})
+    read = {config.env_name(name) for name in config.Settings.model_fields}
+    duplicated = sorted({name for name in documented if documented.count(name) > 1})
+
+    assert not read - set(documented), (
+        f"Settings reads variables the table lacks: {sorted(read - set(documented))}"
+    )
+    assert not set(documented) - read, (
+        f"The table lists variables Settings does not read: {sorted(set(documented) - read)}"
+    )
+    assert not duplicated, f"The table lists variables more than once: {duplicated}"
