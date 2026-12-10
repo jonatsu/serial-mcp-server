@@ -5,6 +5,8 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-11
+
 ### Added
 
 - `serial_mcp --version` prints the installed version, and `serial_mcp --help` says what the server is and how a client\
