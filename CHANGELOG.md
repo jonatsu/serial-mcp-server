@@ -11,6 +11,13 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   starts it. Before, both started the server, which waited for a client on standard input without a word. Other\
   arguments are still ignored.
 
+### Changed
+
+- **Breaking:** a tool call with an argument the tool does not take returns `invalid_params`, and the message lists the\
+  arguments the tool does take. Before, the tool ran as if the argument were absent, so `serial.trace.tail` with\
+  `limit` instead of `n` silently returned 50 events. Plugin tools follow the same rule: declare every argument a\
+  handler reads under `properties`, or set `additionalProperties` in the tool's `inputSchema` to take any.
+
 ### Fixed
 
 - The demo device answers a command you type through the mirror in `screen` or `minicom`. Before, it waited for a line\

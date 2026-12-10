@@ -344,3 +344,52 @@ async def test_trace_tail_bad_count_becomes_invalid_params(settings, enabled, co
     payload = json.loads(result.root.content[0].text)
     assert payload["ok"] is False
     assert payload["error"]["code"] == "invalid_params"
+
+
+async def _call(server, name: str, arguments: dict) -> dict:
+    from mcp.types import CallToolRequest, CallToolRequestParams, CallToolResult, TextContent
+
+    request = CallToolRequest(
+        method="tools/call", params=CallToolRequestParams(name=name, arguments=arguments)
+    )
+    result = await server.request_handlers[CallToolRequest](request)
+    assert isinstance(result.root, CallToolResult)
+    assert isinstance(result.root.content[0], TextContent)
+    return json.loads(result.root.content[0].text)
+
+
+async def test_an_undeclared_argument_is_rejected_with_the_accepted_ones(settings):
+    from serial_mcp_server.mcp.server import build_server
+
+    server, _state = build_server(settings)
+
+    payload = await _call(server, "serial.trace.tail", {"limit": 3})
+
+    assert payload["error"]["code"] == "invalid_params"
+    assert "has no argument limit" in payload["error"]["message"]
+    assert "Its arguments: n." in payload["error"]["message"]
+
+
+async def test_declared_arguments_still_reach_the_tool(settings):
+    from serial_mcp_server.mcp.server import build_server
+
+    server, _state = build_server(settings)
+
+    payload = await _call(server, "serial.trace.tail", {"n": 3})
+
+    assert payload["ok"] is True
+
+
+def test_a_schema_with_additional_properties_takes_extra_arguments():
+    from mcp.types import Tool
+
+    from serial_mcp_server.mcp.server import _unknown_arguments_message
+
+    open_schema = Tool(
+        name="plugin.any",
+        inputSchema={"type": "object", "properties": {"a": {}}, "additionalProperties": True},
+    )
+    no_properties = Tool(name="plugin.bare", inputSchema={"type": "object"})
+
+    assert _unknown_arguments_message(open_schema, {"a": 1, "b": 2}) is None
+    assert _unknown_arguments_message(no_properties, {"b": 2}) is None

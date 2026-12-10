@@ -43,13 +43,6 @@ the run releases its connection. Synchronous file reads also finish before runti
 therefore does not bound these operations. Investigate bounded I/O or safe interruption without releasing ownership\
 while a writer can still touch the port.
 
-### Tools ignore unknown arguments
-
-A tool call with an argument the schema does not name runs as if the argument were absent. `serial.trace.tail` with\
-`limit` instead of `n` returns the default 50 events, and the agent cannot tell that its argument was dropped.\
-Rejecting unknown arguments with `invalid_params` would surface the mistake, but it breaks any client or plugin that\
-sends extra keys today, so it needs a minor release.
-
 ### Log and result file names do not sort by date
 
 `private_files.py` names port logs and result files with the date as day, month, year, such as\

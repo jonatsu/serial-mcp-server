@@ -20,6 +20,10 @@ A plugin module defines these names at the top level of `<name>.py`, or of `<nam
 The set of names in `TOOLS` must equal the set of keys in `HANDLERS`. A tool without a handler, or a handler without a\
 tool, makes the load fail with `plugin_error`.
 
+Declare every argument a handler reads under `properties` in the tool's `inputSchema`. The server rejects a call with\
+an argument the schema does not name, with `invalid_params`, before the handler runs. A schema that sets\
+`additionalProperties`, or has no `properties`, takes any arguments, and the handler then checks them itself.
+
 A handler is an `async` function with this signature:
 
 ```python

@@ -51,6 +51,7 @@ TOOLS = [
         # Lead with when the agent should use the tool, then what it returns and changes on the device.
         description="Use to ... Returns ... Changes nothing on the device.",
         annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True),
+        # Declare every argument the handler reads: the server rejects a call with any other one (invalid_params).
         inputSchema={{
             "type": "object",
             "properties": {{

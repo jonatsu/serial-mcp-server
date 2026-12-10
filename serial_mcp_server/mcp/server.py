@@ -92,6 +92,25 @@ def _renamed_tool(tool: Tool, sep: str, rename: Callable[[str], str]) -> Tool:
     )
 
 
+def _unknown_arguments_message(tool: Tool | None, arguments: dict[str, Any]) -> str | None:
+    """Name the arguments *tool*'s input schema does not declare, and the ones it does, or None when all are known.
+
+    A misspelled argument would otherwise run the tool as if it were absent. A schema that sets
+    ``additionalProperties`` takes extra arguments as it says, and one without ``properties`` declares none to check
+    against, so neither rejects anything.
+    """
+    if tool is None:
+        return None
+    properties = tool.inputSchema.get("properties")
+    if properties is None or "additionalProperties" in tool.inputSchema:
+        return None
+    unknown = sorted(set(arguments) - set(properties))
+    if not unknown:
+        return None
+    accepted = ", ".join(sorted(properties)) or "none"
+    return f"{tool.name} has no argument {', '.join(unknown)}. Its arguments: {accepted}."
+
+
 def build_server(settings: Settings) -> tuple[Server, SerialState]:
     state = SerialState(settings)
     # Without a version the SDK reports its own version to clients as the server's.
@@ -173,9 +192,14 @@ def build_server(settings: Settings) -> tuple[Server, SerialState]:
             buf.emit({"event": "tool_call_start", "tool": name, "args": safe_args, "connection_id": cid})
 
         handler = handlers.get(name)
+        unknown = _unknown_arguments_message(
+            next((tool for tool in tools if tool.name == name), None), arguments
+        )
         if handler is None:
             # Still falls through to the end event, so a trace reader never sees a call that did not end.
             result = _err("unknown_tool", f"No tool named {name}")
+        elif unknown is not None:
+            result = _err("invalid_params", unknown)
         else:
             result = _with_renamed_mentions(await _invoke(handler, name, arguments), rename_mentions)
             if result.get("ok") and "connection_id" in arguments:

@@ -3,7 +3,8 @@
 Every tool returns one JSON object as a single text content block. Success is `{ "ok": true, ... }`. Failure is\
 `{ "ok": false, "error": { "code": "...", "message": "..." } }`, and [Errors](#errors) lists every code. A call whose\
 arguments fail the tool's input schema, such as one that leaves out a required argument, is rejected by the MCP SDK\
-before the tool runs, and that rejection does not use this format.
+before the tool runs, and that rejection does not use this format. An argument the tool's schema does not name returns\
+`invalid_params` in this format, with a message that lists the arguments the tool takes.
 
 Tool names here use dots, as in `serial.open`. When `SERIAL_MCP_TOOL_SEPARATOR` is set, the server replaces the dots in\
 every tool name, plugin tools included, and in the tool names that its messages and hints mention.
@@ -1333,7 +1334,7 @@ The server maps an exception that a tool raises to one of these codes. The same 
 | -- | -- | -- |
 | `unknown_tool` | The name matches no registered tool. A plugin tool that is not loaded counts, and so does a dotted name when `SERIAL_MCP_TOOL_SEPARATOR` renamed the tools. | Use a name from the client's tool list. |
 | `not_found` | A lookup fails: an unknown `connection_id`, `spec_id`, or `run_id`, a spec file that no longer exists, a plugin that is not loaded, or a connection that closed while a log or script was starting. | Call `serial.connections.list` for connection IDs, or the matching list tool. |
-| `invalid_params` | An argument is the wrong type, is out of range, or conflicts with another argument. This includes a script that fails to parse, which adds an `errors` array. | Read the message, and correct the argument. |
+| `invalid_params` | An argument is the wrong type, is out of range, conflicts with another argument, or is not one the tool takes. This includes a script that fails to parse, which adds an `errors` array. | Read the message, and correct the argument. |
 | `io_error` | The serial layer failed: the port cannot be opened (it does not exist, you lack permission, or another process holds its lock), or an I/O call on an open port failed. | Check the port with `serial.list_ports`, and reopen it. |
 | `disconnected` | A Python `ConnectionError`, such as a broken pipe from the operating system or one a plugin tool raised, escaped the tool. No built-in tool raises one on purpose. | Check `serial.connection_status`, and reopen the connection if it is gone. |
 | `timeout` | A Python `TimeoutError` escaped the tool. No built-in tool raises one on purpose. The message is `Serial operation timed out.` A read that finds no data does not return this: it returns an empty result. | Retry, or check the device. |
@@ -1343,6 +1344,9 @@ The server maps an exception that a tool raises to one of these codes. The same 
 
 Changed in 0.3.0: a `RuntimeError` returns `internal`, and only the connection limit returns `limit_reached`. See the\
 [0.3.0 changelog](../../CHANGELOG.md#030---2026-12-03).
+
+Changed in 0.4.0: an argument the tool does not take returns `invalid_params`; before, the tool ran as if it were\
+absent. See the [CHANGELOG](../../CHANGELOG.md).
 
 ### Errors that belong to specific tools
 
