@@ -17,19 +17,24 @@ cd serial-mcp-server
 uv sync --extra test
 
 # Run tests (no serial hardware needed)
-uv run --extra test python -m pytest tests -q
+just test
 ```
 
 `uv.lock` is committed, and the development tools (Ruff, basedpyright, import-linter, pre-commit, pip-audit, twine) are\
 the `dev` dependency group in `pyproject.toml`, so `just`, CI, and every contributor run the same versions. After\
-changing a dependency, run `uv lock` and commit the lock with it; CI installs with `--locked` and fails on a stale\
-lock. Ruff is pinned twice, in the `dev` group and as the ruff-pre-commit `rev`; change both together.
+changing a dependency in `pyproject.toml`, run `uv lock` and commit the lock with it; CI installs with `--locked` and\
+fails on a stale lock. `uv lock` keeps every locked version it can, so to move a dependency to its newest allowed\
+version, run `uv lock --upgrade-package <name>`, or `uv lock --upgrade` for all of them. Then run `just check`,\
+`just test`, and `just audit`, and commit `uv.lock` alone. Raising a lower bound in `pyproject.toml` changes what the\
+CI job `test-lowest` installs, because it tests the lowest version each bound allows. Ruff is pinned twice, in the\
+`dev` group and as the ruff-pre-commit `rev`; change both together.
 
 ## Pre-commit hooks
 
 ```bash
 uv run pre-commit install                    # run the hooks on every commit
 uv run pre-commit run --files <changed files>
+just pre-commit                              # every hook on every file, as CI runs them
 ```
 
 The hooks check generic hygiene (whitespace, final newlines, merge markers, large files, private keys), scan the staged\
@@ -44,13 +49,16 @@ trailing spaces.
 ## Checks and type checking
 
 `just check` runs Ruff, the formatting check, the import-layer contracts, and basedpyright, the type checker. Run it\
-with the tests before every commit.
+with `just test` before every commit.
 
-CI (`.github/workflows/cicd.yml`) runs these checks, and more, on every push to `main` and every pull request against\
-it. A release tag needs all of them to pass, including pip-audit on the locked runtime dependencies, which elsewhere\
-only reports. CodeQL (`.github/workflows/codeql.yml`) analyzes the Python code and the workflows for security flaws;\
-its findings appear in the repository's code scanning alerts. Dependabot keeps the actions, which are pinned to commit\
-SHAs, and `uv.lock` current.
+CI (`.github/workflows/cicd.yml`) runs on every push to `main` and every pull request against it, and covers more than\
+those two recipes. It runs every pre-commit hook on every file, as `just pre-commit` does, so Markdown and secret-scan\
+failures in files a commit did not touch fail it too. It runs the tests on each supported Python version, 3.11 to 3.14,\
+and again against the lowest dependency versions `pyproject.toml` allows. It also runs `just integration`, builds the\
+package, and runs pip-audit on the locked runtime dependencies, as `just audit` does. A release tag needs all of them\
+to pass; elsewhere pip-audit only reports. CodeQL (`.github/workflows/codeql.yml`) analyzes the Python code and the\
+workflows for security flaws; its findings appear in the repository's code scanning alerts. Dependabot keeps the\
+actions, which are pinned to commit SHAs, and `uv.lock` current.
 
 basedpyright runs in `standard` mode, configured in `[tool.basedpyright]` in `pyproject.toml`, which the basedpyright\
 editor extension reads as well. It checks types and control flow, such as a name that may be unbound or a value that\
@@ -65,7 +73,9 @@ unless you are already changing that code. The checker assumes Linux, the platfo
 
 ## Sending a change
 
-Run `just check` and the tests before you open a pull request, because CI runs the same checks. The history uses\
+Run `just check` and `just test` before you open a pull request, and `just integration` after changing `port/`,\
+`portlog/`, `script/`, or the server's stdio handling. [Checks and type checking](#checks-and-type-checking) lists what\
+CI runs beyond them. The history uses\
 [Conventional Commits](https://www.conventionalcommits.org/) subjects, `type(scope): summary`, so write yours the same\
 way. Put `!` after the type or scope for a breaking change, as in `feat(open)!: lock the port by default`. Record a\
 user-visible change under `## Unreleased` in `CHANGELOG.md`, and see [Documentation](#documentation) for where each\
@@ -122,13 +132,20 @@ its tools.
 1. Add the `Tool(...)` definition to the appropriate `mcp/tools/*.py` `TOOLS` list
 2. Write the handler function with the signature\
    [Internals](docs/design/internals.md#how-a-tool-call-reaches-its-handler) gives
-3. Add the mapping to the `HANDLERS` dict
-4. Add tests in the corresponding `test_*.py`
-5. Keep the text the MCP client sees in step with the behavior: the tool `description` and each property `description`\
+3. Add the mapping to the `HANDLERS` dict. A new module under `mcp/tools/` also needs its `TOOLS` and `HANDLERS`\
+   added to `build_server` in `serial_mcp_server/mcp/server.py`.
+4. Add the tool's annotations to `EXPECTED_TOOL_HINTS` in `tests/mcp/test_server.py`; three tests there fail until you\
+   do.
+5. Add tests in the corresponding `test_*.py`.
+6. If an argument can carry device input or credentials, name it `data`, `source`, or `vars`, or add its name to\
+   `_PAYLOAD_KEYS` in `serial_mcp_server/mcp/trace.py`. The trace leaves out only those arguments.
+7. Keep the text the MCP client sees in step with the behavior: the tool `description` and each property `description`\
    in the `Tool(...)` definition. Change them in the same commit as any change to what a tool does, accepts, returns,\
    or fails with. Write them as instructions for the agent: lead with the trigger ("Use it when the user asks to ..."),\
    state each fact once, phrase the target behavior positively, and share a schema between tools rather than copying\
    it.
+8. Add the tool to the index and to its section in `docs/reference/tools.md`, and add a CHANGELOG entry. No test checks\
+   either.
 
 Tool names follow the convention `serial.<action>` for core tools (e.g., `serial.read`, `serial.open`) and\
 `serial.<category>.<action>` for subsystems (e.g., `serial.spec.read`, `serial.plugin.reload`).
@@ -138,7 +155,10 @@ Tool names follow the convention `serial.<action>` for core tools (e.g., `serial
 1. Add a field to `Settings` in `serial_mcp_server/config.py`, with its default and validation.
 2. Add its row to the variable table of `docs/reference/configuration.md`; a test fails without it.
 3. Pass the value to the code that uses it, as a parameter; handlers read `state.settings`.
-4. In tests, build settings with `config.load({...})`, or change one value of a test's state with\
+4. If `serial_mcp_script` uses the setting too, add the field's name to `_RUN_SETTINGS` in `serial_mcp_server/cli.py`,\
+   and say so in the table's "Used by" column. The command reads and validates only the settings listed there, and no\
+   test checks the list.
+5. In tests, build settings with `config.load({...})`, or change one value of a test's state with\
    `tests.helpers.reconfigure`, instead of setting environment variables.
 
 ## Roadmap
@@ -154,14 +174,17 @@ needs a port the operating system sees, and `tmp_path` fixtures for filesystem i
 
 ```bash
 # Run all tests
-uv run --extra test python -m pytest tests -q
+just test
 
 # Run a specific test file
-uv run --extra test python -m pytest tests/mcp/test_plugins.py -v
+just test tests/mcp/test_plugins.py -v
 
 # Run a specific test
-uv run --extra test python -m pytest tests/mcp/test_plugins.py::TestPluginManager::test_load_adds_tools_and_handlers -v
+just test tests/mcp/test_plugins.py::TestPluginManager::test_load_adds_tools_and_handlers -v
 ```
+
+`tests/test_demo_plugin.py` tests the demo device's plugin against a mocked port, with the `connected_entry` and\
+`mock_serial` fixtures from `tests/conftest.py`. Copy it to test a plugin of your own.
 
 ### Integration harness
 
@@ -215,3 +238,17 @@ To release, on an up-to-date `main` with CI green:
 4. Tag `vX.Y.Z` on the commit on `main` that holds the final CHANGELOG section, and push the tag. CI runs the checks,\
    builds the package, and creates the release with the CHANGELOG section as its notes. It fails when the CHANGELOG has\
    no section for `X.Y.Z`.
+
+Run `just audit` before you push the tag. On a tag, a known vulnerability in a runtime dependency fails the audit job,\
+which elsewhere only reports.
+
+If a job fails on the tag, CI creates no release, because the release job runs only after every other job passes and\
+checks the CHANGELOG before it creates anything. Fix the cause on `main`, then move the tag to the fixed commit and\
+push it again:
+
+```bash
+git tag -d vX.Y.Z
+git push origin :refs/tags/vX.Y.Z
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```

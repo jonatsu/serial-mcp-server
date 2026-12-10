@@ -56,8 +56,8 @@ The code is Python; documents are Markdown; CI (GitHub Actions) and pre-commit a
 
 ## Before you commit
 
-- Run `just check` (Ruff, formatting, import layers, basedpyright) and `uv run --extra test python -m pytest tests -q`.\
-  Both must pass; CI runs the same.
+- Run `just check` (Ruff, formatting, import layers, basedpyright) and `just test`. Both must pass. CI also runs every\
+  hook on every file, as `just pre-commit` does, and the tests on each supported Python.
 - Run `just integration` after changing `port/`, `portlog/`, `script/`, or the server's stdio handling. It drives real\
   processes on pseudo-terminals for about 90 seconds and needs Linux.
 
