@@ -47,6 +47,7 @@ class DemoDevice:
     def __init__(self, send_fn):
         self._send = send_fn
         self._buf = b""
+        self._skip_lf = False
         self._authenticated = False
         self._logging = False
         self._last_log_ts = 0.0
@@ -75,6 +76,11 @@ class DemoDevice:
     def feed(self, data: bytes) -> None:
         """Feed raw bytes from the serial port. Buffers until a line terminator."""
         self._buf += data
+        if self._skip_lf and self._buf:
+            # The \n of a \r\n that arrived split across two reads; its \r already ended the line.
+            if self._buf.startswith(b"\n"):
+                self._buf = self._buf[1:]
+            self._skip_lf = False
         while True:
             # Accept \r\n, \n, or bare \r as line terminators.
             idx_rn = self._buf.find(b"\r\n")
@@ -93,9 +99,9 @@ class DemoDevice:
                 break
 
             idx, sep_len = min(candidates, key=lambda c: c[0])
-            # If we found a bare \r and the next byte could be \n, wait for more data.
-            if sep_len == 1 and self._buf[idx : idx + 1] == b"\r" and idx + 1 == len(self._buf):
-                break
+            # A bare \r ends the line at once, because Enter in screen or minicom sends \r alone. When it is the
+            # last byte so far, a \n that starts the next read belongs to it.
+            self._skip_lf = self._buf[idx : idx + sep_len] == b"\r" and idx + 1 == len(self._buf)
 
             line = self._buf[:idx].decode(errors="replace").strip()
             self._buf = self._buf[idx + sep_len :]

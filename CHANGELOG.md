@@ -5,6 +5,11 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
 
 ## Unreleased
 
+### Fixed
+
+- The demo device answers a command you type through the mirror in `screen` or `minicom`. Before, it waited for a line\
+  feed after the carriage return that Enter sends, so the command got no reply until the next key.
+
 ## 0.3.2 - 2026-12-03
 
 ### Added
