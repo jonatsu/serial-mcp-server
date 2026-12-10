@@ -17,6 +17,10 @@ something broke; [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases) lists wha
   arguments the tool does take. Before, the tool ran as if the argument were absent, so `serial.trace.tail` with\
   `limit` instead of `n` silently returned 50 events. Plugin tools follow the same rule: declare every argument a\
   handler reads under `properties`, or set `additionalProperties` in the tool's `inputSchema` to take any.
+- **Breaking:** port logs and script result files carry the date as year, month, day, such as\
+  `serial-mcp-log-20261211-0039.txt`, so a directory listing sorts them by time. Before, the date was day, month, year\
+  (`serial-mcp-log-11122026-0039.txt`). Update any script or CI step that matches the old names. Files already\
+  written keep their names.
 
 ### Fixed
 

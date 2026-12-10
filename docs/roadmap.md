@@ -43,13 +43,6 @@ the run releases its connection. Synchronous file reads also finish before runti
 therefore does not bound these operations. Investigate bounded I/O or safe interruption without releasing ownership\
 while a writer can still touch the port.
 
-### Log and result file names do not sort by date
-
-`private_files.py` names port logs and result files with the date as day, month, year, such as\
-`serial-mcp-log-11122026-0039.txt`, so a directory listing does not sort them by date, and the date reads differently\
-by locale. `YYYYMMDD` would sort. Scripts that match the current names break, so the change needs a minor release and a\
-CHANGELOG entry under Changed.
-
 ### `serial.spec.read` returns the spec twice
 
 The reply carries the whole file as `content` and the same text without its front matter as `body`, so every read costs\

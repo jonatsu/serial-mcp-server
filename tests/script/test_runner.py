@@ -226,7 +226,7 @@ def test_result_file_keeps_metadata_and_numbers_name_collisions(
 ) -> None:
     fixed_start = datetime(2026, 10, 8, 14, 5, tzinfo=UTC)
     local_start = fixed_start.astimezone()
-    base = f"serial-mcp-script-{local_start:%d%m%Y-%H%M}"
+    base = f"serial-mcp-script-{local_start:%Y%m%d-%H%M}"
     result_directory = tmp_path / "logs"
     result_directory.mkdir()
     (result_directory / f"{base}.json").write_text("occupied", encoding="utf-8")
@@ -267,7 +267,7 @@ def test_result_file_keeps_metadata_and_numbers_name_collisions(
 def test_first_result_file_uses_unnumbered_base_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     fixed_start = datetime(2026, 10, 8, 14, 5, tzinfo=UTC)
     local_start = fixed_start.astimezone()
-    expected_path = tmp_path / "logs" / f"serial-mcp-script-{local_start:%d%m%Y-%H%M}.json"
+    expected_path = tmp_path / "logs" / f"serial-mcp-script-{local_start:%Y%m%d-%H%M}.json"
     monkeypatch.setattr(script_runner, "utc_now", lambda: fixed_start)
     runner, _ = make_runner("@mark done", FakePortSession(), expected_path.parent)
 

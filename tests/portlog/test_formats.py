@@ -402,8 +402,8 @@ class TestThroughPortLog:
         log.close()
 
         assert sorted(p.name for p in tmp_path.iterdir()) == [
-            "serial-mcp-log-08102026-1405.lines.jsonl",
-            "serial-mcp-log-08102026-1405.txt",
+            "serial-mcp-log-20261008-1405.lines.jsonl",
+            "serial-mcp-log-20261008-1405.txt",
         ]
         assert log.files["text"].read_bytes() == b"hello\r\n"
         assert read_jsonl(log.files["lines"])[0]["text"] == "hello"

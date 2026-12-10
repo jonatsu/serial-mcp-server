@@ -35,14 +35,14 @@ class TestOpenLogFiles:
         opened = open_log_files(tmp_path / "logs", ("text",), NOW)
         self.close_all(opened)
 
-        assert opened["text"][0].name == "serial-mcp-log-08102026-1405.txt"
+        assert opened["text"][0].name == "serial-mcp-log-20261008-1405.txt"
 
     def test_second_log_in_the_same_minute_takes_the_next_number(self, tmp_path):
         self.close_all(open_log_files(tmp_path, ("text",), NOW))
         opened = open_log_files(tmp_path, ("text",), NOW)
         self.close_all(opened)
 
-        assert opened["text"][0].name == "serial-mcp-log-08102026-1405-1.txt"
+        assert opened["text"][0].name == "serial-mcp-log-20261008-1405-1.txt"
 
     def test_all_formats_of_one_log_share_the_same_number(self, tmp_path):
         self.close_all(open_log_files(tmp_path, ("jsonl",), NOW))  # takes only the .jsonl name
@@ -51,8 +51,8 @@ class TestOpenLogFiles:
         self.close_all(opened)
 
         assert sorted(path.name for path, _ in opened.values()) == [
-            "serial-mcp-log-08102026-1405-1.jsonl",
-            "serial-mcp-log-08102026-1405-1.txt",
+            "serial-mcp-log-20261008-1405-1.jsonl",
+            "serial-mcp-log-20261008-1405-1.txt",
         ]
 
     @POSIX_ONLY
@@ -81,20 +81,20 @@ class TestOpenLogFiles:
         outside.write_text("keep me")
         logs = tmp_path / "logs"
         logs.mkdir()
-        (logs / "serial-mcp-log-08102026-1405.txt").symlink_to(outside)
+        (logs / "serial-mcp-log-20261008-1405.txt").symlink_to(outside)
 
         opened = open_log_files(logs, ("text",), NOW)
         opened["text"][1].write(b"logged")
         self.close_all(opened)
 
         assert outside.read_text() == "keep me"
-        assert opened["text"][0].name == "serial-mcp-log-08102026-1405-1.txt"
+        assert opened["text"][0].name == "serial-mcp-log-20261008-1405-1.txt"
 
     @POSIX_ONLY
     def test_a_dangling_symlink_is_skipped_too(self, tmp_path):
         logs = tmp_path / "logs"
         logs.mkdir()
-        (logs / "serial-mcp-log-08102026-1405.txt").symlink_to(tmp_path / "missing" / "target")
+        (logs / "serial-mcp-log-20261008-1405.txt").symlink_to(tmp_path / "missing" / "target")
 
         opened = open_log_files(logs, ("text",), NOW)
         self.close_all(opened)
@@ -118,8 +118,8 @@ class TestOpenLogFiles:
         self.close_all(opened)
 
         assert sorted(p.name for p in tmp_path.iterdir()) == [
-            "serial-mcp-log-08102026-1405-1.jsonl",
-            "serial-mcp-log-08102026-1405-1.txt",
+            "serial-mcp-log-20261008-1405-1.jsonl",
+            "serial-mcp-log-20261008-1405-1.txt",
         ]
 
     def test_creates_missing_parent_directories(self, tmp_path):

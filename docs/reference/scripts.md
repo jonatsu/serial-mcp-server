@@ -200,7 +200,7 @@ version
     "detail": null
   },
   "log_paths": [
-    "/home/me/project/.serial_mcp/logs/serial-mcp-log-08102026-1200.txt"
+    "/home/me/project/.serial_mcp/logs/serial-mcp-log-20261008-1200.txt"
   ],
   "window_overflow": 0
 }

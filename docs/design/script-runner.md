@@ -346,7 +346,7 @@ A run that lasts longer than `SERIAL_MCP_SCRIPT_MAX_SECONDS` fails with the reas
 the limit between steps, while it waits on the matcher, and every 50 ms while it waits for a write. Because the limit\
 bounds a script's writes, they skip the separate estimate cap that `serial.write` has.
 
-The result file is `serial-mcp-script-<DDMMYYYY>-<HHMM>[-n].json`, created with mode `0600` in the log directory and\
+The result file is `serial-mcp-script-<YYYYMMDD>-<HHMM>[-n].json`, created with mode `0600` in the log directory and\
 numbered like port logs. The command's `--result` path replaces that name, and the file is created exclusively, so an\
 existing result is never overwritten. [The run result](../reference/scripts.md#run-result) lists its keys.\
 `serial.script.status` returns the same structure while the server still holds the run, and the failure carries the\

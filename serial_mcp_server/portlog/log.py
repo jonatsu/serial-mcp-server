@@ -54,7 +54,7 @@ QUEUE_LIMIT_METADATA_BYTES = 1024 * 1024
 # How long ``close`` waits for the disk thread to write the queue and close the files. After that ``close``
 # returns while the thread finishes on its own, so file sizes read right then can fall short.
 CLOSE_JOIN_TIMEOUT_S = 5.0
-# Log files are named ``<prefix>-<DDMMYYYY>-<HHMM>[-<n>]``; see ``private_files.MAX_NAME_COLLISIONS``.
+# Log files are named ``<prefix>-<YYYYMMDD>-<HHMM>[-<n>]``; see ``private_files.MAX_NAME_COLLISIONS``.
 LOG_FILE_PREFIX = "serial-mcp-log"
 
 # ---------------------------------------------------------------------------

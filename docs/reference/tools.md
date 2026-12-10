@@ -642,7 +642,7 @@ through its JSON encoding.
 ### Log files
 
 The agent never chooses the directory or file names. Files go to `SERIAL_MCP_LOG_DIR` (default `.serial_mcp/logs/`) and\
-are named `serial-mcp-log-<DDMMYYYY>-<HHMM>[-<n>].<extension>` in local time; all formats of one log share the name.\
+are named `serial-mcp-log-<YYYYMMDD>-<HHMM>[-<n>].<extension>` in local time; all formats of one log share the name.\
 Files are created with mode `0600`, because a console log can capture passwords. The server never deletes log files or\
 script result files. Each `serial.script.run` adds a result file and, when the connection has no active log, a port\
 log. Point `SERIAL_MCP_LOG_DIR` at a directory you clean. The server does not rotate log files.

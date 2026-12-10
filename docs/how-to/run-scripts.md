@@ -106,7 +106,7 @@ Device output before it stopped:
 DemoDevice v1.0.0
 
 Result: results/smoke.json
-Log: logs/serial-mcp-log-30112026-2004-1.txt
+Log: logs/serial-mcp-log-20261130-2004-1.txt
 ```
 
 The command opens the port at 8 data bits, no parity, and one stop bit, with UTF-8 text and the newline `\r\n`; only\

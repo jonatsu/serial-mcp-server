@@ -20,8 +20,8 @@ MAX_NAME_COLLISIONS = 1000
 
 
 def log_base_name(prefix: str, now: datetime, number: int) -> str:
-    """``<prefix>-<DDMMYYYY>-<HHMM>`` with ``-<number>`` appended after the first."""
-    base = f"{prefix}-{now:%d%m%Y-%H%M}"
+    """``<prefix>-<YYYYMMDD>-<HHMM>`` with ``-<number>`` appended after the first."""
+    base = f"{prefix}-{now:%Y%m%d-%H%M}"
     return base if number == 0 else f"{base}-{number}"
 
 
