@@ -21,7 +21,7 @@ The people the review judged for:
   variable, or a script feature.
 
 Each scenario ran in a throwaway clone, against the demo device on a pseudo-terminal. No real serial device was opened,\
-and no real MCP client was registered: `tools/serial_cli.py` stood in for the client.
+and `tools/serial_cli.py` stood in for the MCP client.
 
 | Scenario or quality | State |
 | -- | -- |
@@ -89,7 +89,8 @@ Five smaller findings were left out, such as the `server_version` example in the
 
 ## Unverified
 
-- Registering the server with a real MCP client, and the client-specific paths and keys in the client setup guide.
+- The setup guide's paths and keys for clients other than Claude Code. Claude Code runs the server in daily use, from a\
+  project `.mcp.json` in the guide's `uvx --from …@v0.3.2` form.
 - `screen` and `minicom` against the mirror, including the display fixes in the share-a-port guide.
 
 ## What holds
