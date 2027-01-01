@@ -18,7 +18,8 @@ Every change keeps these limits:
 
 - Linux is the only tested platform; Windows is unsupported until CI tests it. Python 3.11 or newer.
 - The agent using the server is untrusted: plugins stay opt-in, file access stays inside the data directories, and\
-  every tool call is traceable.
+  every tool call is traceable. Specs are the one exception: the agent can register and read a spec file from anywhere\
+  in the project directory.
 - Releases go to GitHub only. Never publish to PyPI or the MCP registry.
 - Never open a real serial device. Tests and the harness use pseudo-terminals, and a device attached to this machine\
   may be in use.
